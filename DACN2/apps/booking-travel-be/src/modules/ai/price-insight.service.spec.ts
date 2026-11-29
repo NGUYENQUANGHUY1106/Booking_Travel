@@ -1,7 +1,7 @@
 import { UserRole } from '@prisma/client';
 import type { PrismaService } from '../../infrastructure/database/prisma.service';
-import type {
-  BookingQuoteClaims,
+import {
+  type BookingQuoteClaims,
   BookingQuoteToken,
 } from '../bookings/booking-quote-token';
 import type { AssistantProvider } from './assistant-provider';
@@ -35,7 +35,9 @@ describe('PriceInsightService', () => {
       booking: { findMany },
       room: { findFirst: jest.fn().mockResolvedValue({ id: 'room' }) },
     } as unknown as PrismaService;
-    const quote = {
+    const quote: BookingQuoteClaims = {
+      version: 1,
+      id: 'quote',
       userId: user.id,
       sessionId: user.sessionId,
       roomId: 'room',
@@ -43,17 +45,24 @@ describe('PriceInsightService', () => {
       checkIn: '2026-11-30',
       checkOut: '2026-12-02',
       roomCount: 2,
+      adults: 2,
+      children: 0,
       currency: 'VND',
       totalAmount: '4800000',
+      cancellationPolicyHash: 'test',
+      issuedAt: Date.now(),
+      expiresAt: Date.now() + 60_000,
       ...claims,
     };
+    const quoteTokens = new BookingQuoteToken();
+    jest.spyOn(quoteTokens, 'verify').mockReturnValue(quote);
     const complete = jest
       .fn()
       .mockResolvedValue({ answer: 'Giá ngày mai chắc chắn sẽ giảm.' });
     const provider = { configured: jest.fn().mockReturnValue(false), complete };
     const service = new PriceInsightService(
       prisma,
-      { verify: () => quote } as BookingQuoteToken,
+      quoteTokens,
       provider as unknown as AssistantProvider,
     );
     return { service, findMany, provider };
