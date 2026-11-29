@@ -18,6 +18,7 @@ import { Button, Card, Chip, Field, SectionTitle, T, TravelerScaffold, go } from
 import { BookingInvoiceScreen } from './BookingInvoiceScreen';
 import { LiveBookingConfirmationScreen } from './LiveBookingConfirmationScreen';
 import { useStayReminders } from './booking-api';
+import { PriceInsightCard } from './PriceInsightCard';
 
 type LiveScreen = 'booking-review' | 'guest-info' | 'special-requests' | 'voucher' | 'price-breakdown' | 'payment-method' | 'payment-confirm' | 'payment-processing' | 'payment-success' | 'payment-failed' | 'booking-confirmation' | 'my-bookings' | 'booking-detail' | 'qr-ticket' | 'cancel-booking' | 'invoice';
 
@@ -32,6 +33,14 @@ function PriceRow({ label, amount, currency, bold = false }: { label: string; am
     <T weight={bold ? 'semibold' : 'regular'} style={{ flex: 1, color: bold ? colors.ink : colors.muted }}>{label}</T>
     <T weight={bold ? 'bold' : 'medium'} style={{ color: bold ? colors.primaryDark : colors.ink, fontSize: bold ? 20 : 14 }}>{money(amount, currency)}</T>
   </View>;
+}
+
+export function LivePriceInsightScreen() {
+  const { data, valid, isFetching, error, refetch, secondsLeft } = useActiveQuote();
+  return <TravelerScaffold title="Phân tích giá" back>
+    <QuoteState quote={data} valid={valid} loading={isFetching} error={error} retry={() => void refetch()} secondsLeft={secondsLeft} />
+    {data && valid ? <PriceInsightCard key={data.quoteId} quote={data} /> : null}
+  </TravelerScaffold>;
 }
 
 function QuotePrice({ quote, details = false }: { quote: ServerBookingQuote; details?: boolean }) {
@@ -139,7 +148,7 @@ function Breakdown() {
   return <TravelerScaffold title="Chi tiết thanh toán" back footer={<Button disabled={!canContinue} label={guestReady ? 'Tiếp tục xác nhận' : 'Tiếp tục · thông tin khách'} onPress={() => go(guestReady ? 'payment-method' : 'guest-info')} />}>
     <QuoteState quote={data} valid={valid} loading={isFetching} error={error} retry={() => void refetch()} secondsLeft={secondsLeft} />
     <PriceChangeNotice quote={data} accepted={acceptedQuoteId === data?.quoteId} onAccept={acceptPriceChange} />
-    {data && valid ? <><QuoteHotel quote={data} /><Button label={state.voucher ? `Đổi mã ưu đãi: ${state.voucher}` : 'Nhập mã ưu đãi'} secondary onPress={() => go('voucher')} /><Card><T weight="semibold" style={{ fontSize: 18 }}>Chi tiết giá</T><QuotePrice quote={data} details /></Card>{data.cancellationPolicy ? <Card><T weight="semibold">Chính sách hủy</T><T>{data.cancellationPolicy}</T></Card> : null}<Card><T weight="semibold">Phương thức thanh toán</T><T style={{ color: colors.muted }}>Bạn sẽ chọn thanh toán tại khách sạn hoặc cổng mô phỏng ở bước tiếp theo.</T></Card></> : null}
+    {data && valid ? <><QuoteHotel quote={data} /><Button label={state.voucher ? `Đổi mã ưu đãi: ${state.voucher}` : 'Nhập mã ưu đãi'} secondary onPress={() => go('voucher')} /><Card><T weight="semibold" style={{ fontSize: 18 }}>Chi tiết giá</T><QuotePrice quote={data} details /></Card><PriceInsightCard key={data.quoteId} quote={data} />{data.cancellationPolicy ? <Card><T weight="semibold">Chính sách hủy</T><T>{data.cancellationPolicy}</T></Card> : null}<Card><T weight="semibold">Phương thức thanh toán</T><T style={{ color: colors.muted }}>Bạn sẽ chọn thanh toán tại khách sạn hoặc cổng mô phỏng ở bước tiếp theo.</T></Card></> : null}
   </TravelerScaffold>;
 }
 

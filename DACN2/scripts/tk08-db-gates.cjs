@@ -59,6 +59,7 @@ async function main() {
     await testDb.$disconnect();
     run('Database and HTTP integration regression', [path.join(root, 'node_modules', 'jest', 'bin', 'jest.js'), '--config', './test/jest-e2e.json', '--runInBand'], {
       RUN_DB_INVENTORY_E2E: '1',
+      RUN_DB_PRICE_INSIGHT_E2E: '1',
       RUN_DB_PAYMENT_E2E: '1',
       RUN_DB_AUTH_E2E: '1',
       RUN_DB_HTL09_E2E: '1',

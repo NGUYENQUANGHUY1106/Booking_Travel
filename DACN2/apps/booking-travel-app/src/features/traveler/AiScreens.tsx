@@ -6,6 +6,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View, type ScrollViewInstanc
 
 import { AMENITIES, currency, nights } from './data';
 import { publicHotelPrice } from './hotel-discovery';
+import { LivePriceInsightScreen } from './LiveBookingFlow';
 import { PublicHotelCard } from './PublicHotelCard';
 import { usePublicHotelDiscovery, useTravelAssistant, type PublicHotel } from './public-hotels';
 import { validStayDates } from './stay-context';
@@ -229,12 +230,6 @@ function SmartPackingScreen() {
   return <TravelerScaffold title="Danh sách hành lý" back><Field label="Thêm đồ cần mang" onChangeText={setNewItem} value={newItem} /><Button label="Thêm" disabled={!newItem.trim()} onPress={add} />{packingItems.map((item) => <Card key={item.id} onPress={() => togglePackingItem(item.id)}><T>{item.checked ? '☑' : '☐'} {item.label}</T><Button compact secondary label="Xóa" onPress={() => removePackingItem(item.id)} /></Card>)}</TravelerScaffold>;
 }
 
-function PriceInsightScreen() {
-  const hotels = useSelectedDatabaseHotel();
-  const hotel = hotels.hotel;
-  return <TravelerScaffold title="Thông tin giá" back><DatabaseHotelState hotel={hotel} pending={hotels.isPending} error={hotels.isError} />{hotel ? <AiCard title="Giá từ cơ sở dữ liệu" detail={publicHotelPrice(hotel) ? `${currency(publicHotelPrice(hotel)!)} / đêm` : 'Khách sạn chưa công bố giá phòng.'} /> : null}</TravelerScaffold>;
-}
-
 function AiHistoryScreen() {
   const messages = useTravelerStore((state) => state.aiMessages);
   return <TravelerScaffold title="Lịch sử trò chuyện" back>{messages.length ? messages.map((message) => <Card key={message.id}><T weight="semibold">{message.mine ? 'Bạn' : 'Gợi ý'}</T><T>{message.text}</T></Card>) : <EmptyState title="Chưa có lịch sử" detail="Hãy hỏi trợ lý để bắt đầu." action="Bắt đầu hỏi" onPress={() => go('ai-search')} />}</TravelerScaffold>;
@@ -249,7 +244,7 @@ export function AiScreen({ id }: { id: AiScreenId }) {
   if (id === 'travel-plan-result') return <TravelPlanResultScreen />;
   if (id === 'budget-planner') return <BudgetPlannerScreen />;
   if (id === 'smart-packing') return <SmartPackingScreen />;
-  if (id === 'price-insight') return <PriceInsightScreen />;
+  if (id === 'price-insight') return <LivePriceInsightScreen />;
   if (id === 'ai-history') return <AiHistoryScreen />;
   return <TravelerScaffold title="Trợ lý tạm ngưng" back><EmptyState action="Tìm khách sạn" detail="Bạn vẫn có thể tìm trong dữ liệu hệ thống." onPress={() => go('search-entry')} title="Trợ lý chưa khả dụng" /></TravelerScaffold>;
 }
