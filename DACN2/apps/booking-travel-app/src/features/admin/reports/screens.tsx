@@ -242,7 +242,7 @@ function AdminReviewsScreen() {
             }
           />
           {summaryHotel === review.id ? (
-            <ReviewSummaryCard hotelId={review.hotel.id} />
+            <ReviewSummaryCard hotelId={review.hotel.id} loadOnMount />
           ) : null}
           <AdminText>
             {review.author.fullName} · {review.rating}/10 ·{" "}

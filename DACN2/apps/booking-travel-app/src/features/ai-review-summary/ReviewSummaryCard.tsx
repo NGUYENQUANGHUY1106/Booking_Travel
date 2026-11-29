@@ -1,5 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useTravelerStore } from "@/features/traveler/store";
 import { apiClient } from "@/services/api-client";
 
@@ -35,7 +44,14 @@ type SummaryResponse = {
     }
 );
 
-export function ReviewSummaryCard({ hotelId }: { hotelId: string }) {
+export function ReviewSummaryCard({
+  hotelId,
+  loadOnMount = false,
+}: {
+  hotelId: string;
+  loadOnMount?: boolean;
+}) {
+  const [reportOpen, setReportOpen] = useState(false);
   const session = useTravelerStore((state) => state.session);
   const query = useQuery({
     queryKey: [
@@ -50,7 +66,7 @@ export function ReviewSummaryCard({ hotelId }: { hotelId: string }) {
           { signal },
         )
       ).data,
-    enabled: false,
+    enabled: loadOnMount,
     retry: false,
     staleTime: Infinity,
     gcTime: 0,
@@ -68,6 +84,60 @@ export function ReviewSummaryCard({ hotelId }: { hotelId: string }) {
     .sort((a, b) => b.negative - a.negative)
     .slice(0, 3)
     .map((item) => item.label);
+  const details =
+    result?.status === "READY" ? (
+      <>
+        <Text style={styles.muted}>
+          Phân tích {result.stats.sampleCount} nhận xét gần nhất ·{" "}
+          {new Date(result.generatedAt).toLocaleDateString("vi-VN")}
+        </Text>
+        {result.summary.sentiment.map((item) => (
+          <View key={item.label} style={styles.metric}>
+            <Text
+              style={[styles.label, { color: sentiment[item.label].color }]}
+            >
+              {sentiment[item.label].label}
+            </Text>
+            <View style={styles.track}>
+              <View
+                style={[
+                  styles.bar,
+                  {
+                    width: `${item.percent}%`,
+                    backgroundColor: sentiment[item.label].color,
+                  },
+                ]}
+              />
+            </View>
+            <Text style={styles.muted}>
+              {item.count} · {item.percent.toLocaleString("vi-VN")}%
+            </Text>
+          </View>
+        ))}
+        {highlights.length ? (
+          <Text style={styles.muted}>
+            <Text style={styles.label}>Được khen nhiều · </Text>
+            {highlights.join(", ")}
+          </Text>
+        ) : null}
+        {improvements.length ? (
+          <Text style={styles.muted}>
+            <Text style={styles.label}>Cần cải thiện · </Text>
+            {improvements.join(", ")}
+          </Text>
+        ) : null}
+        {topics.length ? (
+          <Text style={styles.label}>Chủ đề được nhắc đến</Text>
+        ) : null}
+        {topics.map((item) => (
+          <Text key={item.topic} style={styles.muted}>
+            {item.label} · {item.count} lượt nhắc · {item.positive} khen ·{" "}
+            {item.negative} chê
+          </Text>
+        ))}
+      </>
+    ) : null;
+
   return (
     <View style={styles.card}>
       <Text style={styles.title}>AI tóm tắt đánh giá</Text>
@@ -79,58 +149,45 @@ export function ReviewSummaryCard({ hotelId }: { hotelId: string }) {
             : ""}
         </Text>
       ) : null}
+      {reportOpen ? null : details}
       {result?.status === "READY" ? (
-        <>
-          <Text style={styles.muted}>
-            Phân tích {result.stats.sampleCount} nhận xét gần nhất ·{" "}
-            {new Date(result.generatedAt).toLocaleDateString("vi-VN")}
-          </Text>
-          {result.summary.sentiment.map((item) => (
-            <View key={item.label} style={styles.metric}>
-              <Text
-                style={[styles.label, { color: sentiment[item.label].color }]}
-              >
-                {sentiment[item.label].label}
-              </Text>
-              <View style={styles.track}>
-                <View
-                  style={[
-                    styles.bar,
-                    {
-                      width: `${item.percent}%`,
-                      backgroundColor: sentiment[item.label].color,
-                    },
-                  ]}
-                />
-              </View>
-              <Text style={styles.muted}>
-                {item.count} · {item.percent.toLocaleString("vi-VN")}%
-              </Text>
-            </View>
-          ))}
-          {highlights.length ? (
-            <Text style={styles.muted}>
-              <Text style={styles.label}>Được khen nhiều · </Text>
-              {highlights.join(", ")}
-            </Text>
-          ) : null}
-          {improvements.length ? (
-            <Text style={styles.muted}>
-              <Text style={styles.label}>Cần cải thiện · </Text>
-              {improvements.join(", ")}
-            </Text>
-          ) : null}
-          {topics.length ? (
-            <Text style={styles.label}>Chủ đề được nhắc đến</Text>
-          ) : null}
-          {topics.map((item) => (
-            <Text key={item.topic} style={styles.muted}>
-              {item.label} · {item.count} lượt nhắc · {item.positive} khen ·{" "}
-              {item.negative} chê
-            </Text>
-          ))}
-        </>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setReportOpen(true)}
+          style={styles.button}
+        >
+          <Text style={styles.buttonText}>Xem báo cáo tóm tắt</Text>
+        </Pressable>
       ) : null}
+      <Modal
+        visible={reportOpen && result?.status === "READY"}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setReportOpen(false)}
+      >
+        <SafeAreaView style={styles.reportOverlay}>
+          <View style={[styles.card, styles.report]}>
+            <View style={styles.reportHeader}>
+              <Text accessibilityRole="header" style={styles.title}>
+                Báo cáo tóm tắt đánh giá
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setReportOpen(false)}
+                style={styles.button}
+              >
+                <Text style={styles.buttonText}>Đóng báo cáo</Text>
+              </Pressable>
+            </View>
+            <ScrollView
+              style={styles.reportScroll}
+              contentContainerStyle={styles.reportContent}
+            >
+              {reportOpen ? details : null}
+            </ScrollView>
+          </View>
+        </SafeAreaView>
+      </Modal>
       {result?.status === "INSUFFICIENT" ? (
         <Text style={styles.muted}>
           Cần ít nhất 3 đánh giá công khai có nhận xét để phân tích.
@@ -170,6 +227,23 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 10,
   },
+  reportOverlay: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 16,
+    backgroundColor: "#0f172a88",
+  },
+  report: { width: "100%", maxWidth: 640, maxHeight: "90%" },
+  reportHeader: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 10,
+  },
+  reportScroll: { flexGrow: 0, flexShrink: 1 },
+  reportContent: { gap: 10 },
   title: { fontSize: 17, fontWeight: "700", color: "#17243b" },
   label: { fontSize: 14, fontWeight: "600", color: "#17243b" },
   muted: { fontSize: 14, lineHeight: 20, color: "#526279" },
