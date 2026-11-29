@@ -8,9 +8,12 @@ import {
 import { HotelEmbeddingService } from './hotel-embedding.service';
 
 const testDb = process.env.AI_TEST_DATABASE_URL;
-const describeDb = testDb?.includes('booking_travel_ai14_test')
-  ? describe
-  : describe.skip;
+const databaseName = testDb ? new URL(testDb).pathname : '';
+const describeDb =
+  databaseName === '/booking_travel_ai14_test' ||
+  /^\/booking_travel_tk08_[0-9a-f]{8}$/.test(databaseName)
+    ? describe
+    : describe.skip;
 
 describeDb('hotel embedding PostgreSQL/pgvector integration', () => {
   let prisma: PrismaService;
