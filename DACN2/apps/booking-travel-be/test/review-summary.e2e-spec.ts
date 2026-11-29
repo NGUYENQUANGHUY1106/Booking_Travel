@@ -18,22 +18,20 @@ const live = process.env.RUN_GEMINI_REVIEW_E2E === '1';
   let app: INestApplication<App>;
   let prisma: PrismaService;
   const testId = 'ai-review-' + randomUUID();
-  const classify = jest.fn(
-    (comments: string[]): Promise<ReviewLabel[]> => {
-      const fixtures = new Map<string, ReviewLabel['sentiment']>([
-        ['Phòng rất sạch, nhân viên thân thiện! 😍', 'POSITIVE'],
-        ['The room was dirty and the staff were rude.', 'NEGATIVE'],
-        ['Khách sạn cách ga khoảng 200 mét.', 'NEUTRAL'],
-      ]);
-      expect(comments.toSorted()).toEqual([...fixtures.keys()].sort());
-      return Promise.resolve(
-        comments.map((comment, index) => {
-          const sentiment = fixtures.get(comment)!;
-          return { index, sentiment, topics: [{ topic: 'ROOM', sentiment }] };
-        }),
-      );
-    },
-  );
+  const classify = jest.fn((comments: string[]): Promise<ReviewLabel[]> => {
+    const fixtures = new Map<string, ReviewLabel['sentiment']>([
+      ['Phòng rất sạch, nhân viên thân thiện! 😍', 'POSITIVE'],
+      ['The room was dirty and the staff were rude.', 'NEGATIVE'],
+      ['Khách sạn cách ga khoảng 200 mét.', 'NEUTRAL'],
+    ]);
+    expect(comments.toSorted()).toEqual([...fixtures.keys()].sort());
+    return Promise.resolve(
+      comments.map((comment, index) => {
+        const sentiment = fixtures.get(comment)!;
+        return { index, sentiment, topics: [{ topic: 'ROOM', sentiment }] };
+      }),
+    );
+  });
 
   beforeAll(async () => {
     const builder = Test.createTestingModule({
