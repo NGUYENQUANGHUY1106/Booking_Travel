@@ -26,6 +26,11 @@ import {
   PricingRuleDto,
 } from './pricing.dto';
 import { PricingService } from './pricing.service';
+import { PricingSuggestionService } from './pricing-suggestion.service';
+import {
+  ApplyPricingSuggestionDto,
+  GeneratePricingSuggestionDto,
+} from './pricing-suggestion.dto';
 
 @ApiTags('Owner room pricing')
 @Roles(UserRole.HOTEL_OWNER)
@@ -112,5 +117,67 @@ export class PublicPricingController {
   @Get()
   range(@Param('roomId') roomId: string, @Query() query: PricingRangeDto) {
     return this.pricing.publicRange(roomId, query);
+  }
+}
+
+@ApiTags('Owner pricing suggestions')
+@Roles(UserRole.HOTEL_OWNER)
+@UseGuards(AccessTokenGuard, RolesGuard)
+@Controller('owner/hotels/:hotelId/rooms/:roomId/pricing/suggestions')
+export class OwnerPricingSuggestionController {
+  constructor(private readonly suggestions: PricingSuggestionService) {}
+
+  @Post()
+  generate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('hotelId') hotelId: string,
+    @Param('roomId') roomId: string,
+    @Body() input: GeneratePricingSuggestionDto,
+  ) {
+    return this.suggestions.generate(
+      user,
+      hotelId,
+      roomId,
+      input.startDate,
+      input.endDateExclusive,
+    );
+  }
+
+  @Get(':id')
+  detail(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('hotelId') hotelId: string,
+    @Param('roomId') roomId: string,
+    @Param('id') id: string,
+  ) {
+    return this.suggestions.get(user, hotelId, roomId, id);
+  }
+
+  @Post(':id/apply')
+  apply(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('hotelId') hotelId: string,
+    @Param('roomId') roomId: string,
+    @Param('id') id: string,
+    @Body() input: ApplyPricingSuggestionDto,
+  ) {
+    return this.suggestions.apply(
+      user,
+      hotelId,
+      roomId,
+      id,
+      input.nights,
+      input.requestId,
+    );
+  }
+
+  @Post(':id/dismiss')
+  dismiss(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('hotelId') hotelId: string,
+    @Param('roomId') roomId: string,
+    @Param('id') id: string,
+  ) {
+    return this.suggestions.dismiss(user, hotelId, roomId, id);
   }
 }

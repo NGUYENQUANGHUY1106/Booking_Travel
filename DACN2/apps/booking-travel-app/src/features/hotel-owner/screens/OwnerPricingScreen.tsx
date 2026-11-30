@@ -154,6 +154,7 @@ export function OwnerPricingScreen() {
       <InfoCard><Text style={styles.cardTitle}>{rangeStart ? `${shortDate(rangeStart)}${rangeEnd && rangeEnd !== rangeStart ? ` – ${shortDate(rangeEnd)}` : ''} · ${pricing.data.roomName}` : pricing.data.roomName}</Text>
         <Text style={styles.muted}>{selected.length === 1 ? `Giá hiệu lực ${money(selected[0].price)} / đêm` : selected.length > 1 ? `${selected.length} ngày đã chọn · giá từng ngày hiển thị trên lịch` : `Giá chuẩn ${money(pricing.data.basePrice)} / đêm`}</Text>
         <OwnerButton label="Cập nhật giá" onPress={() => openNew()} />
+        <OwnerButton label="Xem gợi ý giá AI" secondary disabled={!rangeStart || !rangeEnd || !hotelId || !roomId} onPress={() => router.push({ pathname: '/hotel-owner/screen/[id]', params: { id: 'pricing-ai', hotelId, roomId, startDate: rangeStart, endDateExclusive: rangeEnd ? addDay(rangeEnd) : undefined } } as never)} />
         <OwnerButton label="Đổi giá chuẩn" secondary onPress={() => openNew('BASE')} />
       </InfoCard>
       <Text style={styles.sectionTitle}>Quy tắc giá đang áp dụng</Text>

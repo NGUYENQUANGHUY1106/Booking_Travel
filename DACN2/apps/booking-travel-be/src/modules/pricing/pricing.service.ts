@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   HotelStatus,
+  PricingSuggestionStatus,
   Prisma,
   RoomPricingRuleKind,
   RoomStatus,
@@ -25,6 +26,8 @@ import {
   resolveNightlyRates,
   ruleApplies,
 } from './pricing.domain';
+import type { SuggestedNight } from './pricing-suggestion.service';
+import type { ConfirmedSuggestionNightDto } from './pricing-suggestion.dto';
 
 type Db = Prisma.TransactionClient | PrismaService;
 type OwnedRoom = Prisma.RoomGetPayload<{
@@ -432,5 +435,248 @@ export class PricingService {
         return { result: { ruleId }, before: previous, after: rule };
       },
     );
+  }
+
+  async applySuggestion(
+    user: AuthenticatedUser,
+    hotelId: string,
+    roomId: string,
+    suggestionId: string,
+    confirmedNights: ConfirmedSuggestionNightDto[],
+    requestId: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${roomId}))`;
+      const room = await this.ownedRoom(tx, user, hotelId, roomId);
+      const suggestion = await tx.pricingSuggestion.findFirst({
+        where: { id: suggestionId, hotelId, roomId, ownerId: user.id },
+      });
+      if (!suggestion)
+        throw new NotFoundException('Không tìm thấy gợi ý giá của bạn.');
+      if (
+        suggestion.status === PricingSuggestionStatus.APPLIED &&
+        suggestion.applyRequestId === requestId
+      )
+        return {
+          id: suggestion.id,
+          status: suggestion.status,
+          ruleIds: suggestion.appliedRuleIds,
+          version: room.pricingVersion,
+        };
+      this.assertEditable(room);
+      if (
+        room.status !== RoomStatus.ACTIVE ||
+        room.hotel.status !== HotelStatus.APPROVED
+      )
+        throw new ConflictException('Hạng phòng không còn mở bán.');
+      const reusedKey = await tx.pricingSuggestion.findFirst({
+        where: { applyRequestId: requestId, id: { not: suggestionId } },
+        select: { id: true },
+      });
+      if (reusedKey)
+        throw new ConflictException('Mã xác nhận đã dùng cho gợi ý khác.');
+      if (
+        suggestion.status !== PricingSuggestionStatus.CREATED ||
+        suggestion.expiresAt <= new Date() ||
+        suggestion.pricingVersion !== room.pricingVersion
+      )
+        throw new ConflictException(
+          'Gợi ý đã cũ hoặc giá đã thay đổi. Hãy tạo gợi ý mới.',
+        );
+      const nights = suggestion.nights as SuggestedNight[];
+      if (
+        !Array.isArray(nights) ||
+        !nights.length ||
+        nights.some(
+          (night) =>
+            !night?.date || !night.currentPrice || !night.suggestedPrice,
+        )
+      )
+        throw new ConflictException(
+          'Có đêm không thể áp dụng. Hãy chọn khoảng ngày khác.',
+        );
+      if (
+        confirmedNights.length !== nights.length ||
+        new Set(confirmedNights.map((night) => night.date)).size !==
+          nights.length ||
+        nights.some(
+          (night) =>
+            !confirmedNights.some(
+              (item) =>
+                item.date === night.date && item.price === night.suggestedPrice,
+            ),
+        )
+      )
+        throw new BadRequestException(
+          'Cần xác nhận toàn bộ ngày và giá trong gợi ý.',
+        );
+      if (
+        nights.some((night) => night.date < todayInVietnam() || !night.canApply)
+      )
+        throw new ConflictException('Có ngày đã qua hoặc không còn mở bán.');
+      const dates = pricingDates(
+        suggestion.startDate.toISOString().slice(0, 10),
+        suggestion.endDateExclusive.toISOString().slice(0, 10),
+      );
+      const [rates, inventory, existing, confirmed] = await Promise.all([
+        this.loadRates(tx, roomId, room.basePrice, dates),
+        loadInventoryDays(tx, roomId, room.quantity, dates),
+        tx.roomPricingRule.findMany({
+          where: {
+            roomId,
+            active: true,
+            startDate: { lt: suggestion.endDateExclusive },
+            endDateExclusive: { gt: suggestion.startDate },
+          },
+        }),
+        tx.booking.findMany({
+          where: {
+            roomId,
+            status: { in: ['CONFIRMED', 'CHECKED_IN'] },
+            checkIn: { lt: suggestion.endDateExclusive },
+            checkOut: { gt: suggestion.startDate },
+          },
+          select: { checkIn: true, checkOut: true, roomCount: true },
+        }),
+      ]);
+      const ruleIds: string[] = [];
+      for (let index = 0; index < nights.length; index++) {
+        const night = nights[index];
+        const date = dates[index];
+        if (
+          night.date !== date.toISOString().slice(0, 10) ||
+          rates[index].price.toFixed(0) !== night.currentPrice
+        )
+          throw new ConflictException(
+            `Giá ngày ${night.date} đã thay đổi. Hãy tạo gợi ý mới.`,
+          );
+        if (
+          inventory[index].available <= 0 ||
+          inventory[index].effectiveCapacity - inventory[index].blocked <= 0
+        )
+          throw new ConflictException(`Ngày ${night.date} không còn mở bán.`);
+        const sellableRooms = Math.max(
+          0,
+          inventory[index].effectiveCapacity - inventory[index].blocked,
+        );
+        const confirmedRooms = confirmed.reduce(
+          (sum, booking) =>
+            sum +
+            (booking.checkIn <= date && booking.checkOut > date
+              ? booking.roomCount
+              : 0),
+          0,
+        );
+        if (
+          sellableRooms !== night.sellableRooms ||
+          confirmedRooms !== night.confirmedRooms
+        )
+          throw new ConflictException(
+            `Tồn phòng hoặc booking ngày ${night.date} đã thay đổi. Hãy tạo gợi ý mới.`,
+          );
+        const end = new Date(date.getTime() + 86_400_000);
+        const validated = this.validateRule({
+          kind: RoomPricingRuleKind.DATE,
+          startDate: night.date,
+          endDateExclusive: end.toISOString().slice(0, 10),
+          price: night.suggestedPrice!,
+          expectedVersion: room.pricingVersion,
+        });
+        const price = validated.price;
+        const current = rates[index].price;
+        if (
+          price.lt(50_000) ||
+          price.gt(100_000_000) ||
+          price.lt(current.mul(0.8)) ||
+          price.gt(current.mul(1.2))
+        )
+          throw new ConflictException(
+            `Giá đề xuất ngày ${night.date} vượt giới hạn an toàn.`,
+          );
+        const dateRule = existing.find(
+          (rule) =>
+            rule.kind === RoomPricingRuleKind.DATE &&
+            rule.startDate <= date &&
+            rule.endDateExclusive > date,
+        );
+        if (
+          dateRule &&
+          (dateRule.startDate.getTime() !== date.getTime() ||
+            dateRule.endDateExclusive.getTime() !== end.getTime())
+        )
+          throw new ConflictException(
+            `Quy tắc giá ngày ${night.date} áp dụng nhiều đêm; hãy sửa thủ công trước.`,
+          );
+        const conflict = findRuleConflict(
+          { id: dateRule?.id ?? '__new__', ...validated, active: true },
+          existing,
+        );
+        if (conflict)
+          throw new ConflictException(
+            `Quy tắc giá ngày ${conflict.date} đang chồng lấn; hãy xem lịch giá trước.`,
+          );
+        if (price.eq(current)) continue;
+        const rule = dateRule
+          ? await tx.roomPricingRule.update({
+              where: { id: dateRule.id },
+              data: { price, updatedById: user.id },
+            })
+          : await tx.roomPricingRule.create({
+              data: {
+                roomId,
+                kind: RoomPricingRuleKind.DATE,
+                startDate: validated.startDate,
+                endDateExclusive: validated.endDateExclusive,
+                price,
+                createdById: user.id,
+                updatedById: user.id,
+                label: 'Owner xác nhận gợi ý giá',
+              },
+            });
+        ruleIds.push(rule.id);
+      }
+      await tx.room.update({
+        where: { id: roomId },
+        data: { pricingVersion: { increment: 1 } },
+      });
+      await tx.roomPricingAudit.create({
+        data: {
+          roomId,
+          actorId: user.id,
+          action: 'AI_SUGGESTION_APPLY',
+          before: {
+            suggestionId,
+            nights: nights.map((night) => ({
+              date: night.date,
+              price: night.currentPrice,
+            })),
+          },
+          after: {
+            requestId,
+            ruleIds,
+            nights: nights.map((night) => ({
+              date: night.date,
+              price: night.suggestedPrice,
+            })),
+          },
+        },
+      });
+      await tx.pricingSuggestion.update({
+        where: { id: suggestionId },
+        data: {
+          status: PricingSuggestionStatus.APPLIED,
+          decidedAt: new Date(),
+          decidedById: user.id,
+          appliedRuleIds: ruleIds,
+          applyRequestId: requestId,
+        },
+      });
+      return {
+        id: suggestionId,
+        status: PricingSuggestionStatus.APPLIED,
+        ruleIds,
+        version: room.pricingVersion + 1,
+      };
+    });
   }
 }

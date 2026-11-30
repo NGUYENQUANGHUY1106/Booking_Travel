@@ -4,9 +4,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { InfoCard, OwnerButton, OwnerScaffold, SectionTitle, StatusPanel } from '../components';
 import { ownerColors } from '../styles/tokens';
 import type { OwnerScreenId } from '../types';
-import { ownerScreenHref, ownerTabHref } from '../navigation';
+import { ownerScreenHref } from '../navigation';
 import { OwnerInventoryScreen } from './OwnerInventoryScreen';
 import { OwnerPricingScreen } from './OwnerPricingScreen';
+import { OwnerPricingAiScreen } from './OwnerPricingAiScreen';
 import { OwnerPromotionsScreen, OwnerPromotionEditScreen } from './OwnerPromotionsScreen';
 
 const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -43,7 +44,7 @@ export function BlockRoomScreen() {
 }
 
 export function PricingAiScreen() {
-  return <OwnerScaffold title="Gợi ý giá AI"><StatusPanel title="Chưa khả dụng" body="Chưa có dịch vụ gợi ý giá AI từ dữ liệu thực. Bạn có thể cập nhật giá thủ công trên Lịch giá phòng." tone="blue" /><OwnerButton label="Về lịch giá phòng" onPress={() => router.replace(ownerTabHref('pricing'))} /></OwnerScaffold>;
+  return <OwnerPricingAiScreen />;
 }
 
 export function CalendarRouter({ id }: { id: OwnerScreenId }) {
