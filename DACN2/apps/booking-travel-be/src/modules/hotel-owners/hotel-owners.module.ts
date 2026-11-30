@@ -15,6 +15,8 @@ import {
 import { NotificationsModule } from '../notifications/notifications.module';
 import { OwnerAnalyticsController } from './owner-analytics.controller';
 import { OwnerAnalyticsService } from './owner-analytics.service';
+import { OwnerForecastController } from './owner-forecast.controller';
+import { OwnerForecastService } from './owner-forecast.service';
 
 @Module({
   imports: [AuthModule, StorageModule, NotificationsModule],
@@ -23,12 +25,14 @@ import { OwnerAnalyticsService } from './owner-analytics.service';
     AdminOwnerApplicationsController,
     OwnerDashboardController,
     OwnerAnalyticsController,
+    OwnerForecastController,
   ],
   providers: [
     OwnerApplicationsService,
     OwnerVerificationService,
     OwnerDashboardService,
     OwnerAnalyticsService,
+    OwnerForecastService,
     { provide: OWNER_DASHBOARD_CLOCK, useValue: () => new Date() },
   ],
 })

@@ -362,6 +362,7 @@ model User {
   reportedReplies                ReviewReplyReport[]
   reviewActions                  ReviewActionAudit[]
   ownerReplies                   ReviewReply[]                  @relation("ReplyAuthor")
+  forecastResults                OwnerForecastResult[]
 
   @@index([role, isActive])
   @@index([status])
@@ -628,6 +629,7 @@ model Hotel {
   ownerPromotions    OwnerPromotion[]
   embeddingState     HotelEmbeddingState[]
   embeddingChunks    HotelEmbeddingChunk[]
+  forecastResults    OwnerForecastResult[]
 
   @@unique([ownerId, clientDraftId])
   @@index([ownerId, deletedAt])
@@ -994,6 +996,25 @@ model Room {
   pricingAudits      RoomPricingAudit[]
 
   @@index([hotelId, status, deletedAt])
+}
+
+model OwnerForecastResult {
+  id           String   @id @default(cuid())
+  ownerId      String
+  hotelId      String?
+  roomId       String?
+  horizonStart DateTime @db.Date
+  horizonEnd   DateTime @db.Date
+  generatedAt  DateTime @default(now())
+  dataAsOf     DateTime
+  expiresAt    DateTime
+  version      String   @db.VarChar(64)
+  result       Json
+  owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  hotel        Hotel?   @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, hotelId, roomId, horizonStart, horizonEnd, generatedAt])
+  @@index([expiresAt])
 }
 
 model PlatformVoucher {

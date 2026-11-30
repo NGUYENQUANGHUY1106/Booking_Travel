@@ -243,6 +243,7 @@ function DashboardContent({
         ) : data ? (
           <>
             <DashboardMetrics data={data} onRevenue={openRevenue} />
+            <OwnerButton secondary label="Dự báo công suất và doanh thu" onPress={() => router.push(ownerScreenHref('forecast', data.scope.hotel?.id))} />
             <OwnerButton secondary label="Khách lưu trú" onPress={() => router.push(ownerScreenHref('guests', data.scope.hotel?.id))} />
             <OwnerButton secondary label="Đánh giá và phản hồi" onPress={() => router.push(ownerScreenHref('reviews', data.scope.hotel?.id))} />
             <OwnerButton secondary label="Quản lý booking" onPress={() => router.push({ pathname: '/hotel-owner/bookings', params: data.scope.hotel?.id ? { hotelId: data.scope.hotel.id } : {} } as never)} />
