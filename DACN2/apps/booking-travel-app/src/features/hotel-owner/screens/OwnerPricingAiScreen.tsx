@@ -43,12 +43,13 @@ const errorMessage = (error: unknown) => {
 };
 
 export function OwnerPricingAiScreen() {
-  const { hotelId, roomId, startDate, endDateExclusive } =
+  const { hotelId, roomId, startDate, endDateExclusive, returnTo } =
     useLocalSearchParams<{
       hotelId?: string;
       roomId?: string;
       startDate?: string;
       endDateExclusive?: string;
+      returnTo?: string;
     }>();
   const session = useTravelerStore((state) => state.session);
   const queryClient = useQueryClient();
@@ -192,8 +193,17 @@ export function OwnerPricingAiScreen() {
   };
   const back = () =>
     router.push({
-      pathname: "/hotel-owner/pricing",
-      params: { hotelId, roomId },
+      pathname: returnTo === "availability" ? "/hotel-owner/availability" : "/hotel-owner/pricing",
+      params: {
+        hotelId,
+        roomId,
+        date: startDate,
+        endDate: endDateExclusive
+          ? new Date(Date.parse(`${endDateExclusive}T00:00:00Z`) - 86_400_000)
+              .toISOString()
+              .slice(0, 10)
+          : undefined,
+      },
     } as never);
 
   return (
@@ -320,7 +330,7 @@ export function OwnerPricingAiScreen() {
           </Text>
         </InfoCard>
       ) : null}
-      <OwnerButton label="Về lịch giá phòng" secondary onPress={back} />
+      <OwnerButton label={returnTo === "availability" ? "Về lịch phòng trống" : "Về lịch giá phòng"} secondary onPress={back} />
     </OwnerScaffold>
   );
 }

@@ -2,7 +2,7 @@
 
 ## Luồng và dữ liệu
 
-Tại **Chủ khách sạn → Lịch giá phòng**, chọn hạng phòng và một hoặc nhiều ngày rồi bấm **Xem gợi ý giá AI**. Khoảng gửi lên server dùng `startDate` bao gồm và `endDateExclusive` không bao gồm. API chỉ trả dữ liệu phòng của Owner đang đăng nhập. Màn xem trước liệt kê từng ngày, giá hiệu lực trước/sau và tổng giá cho **một phòng**; Owner phải bấm xác nhận lần cuối mới ghi giá.
+Tại **Chủ khách sạn → Lịch phòng trống**, chọn hạng phòng và một hoặc nhiều ngày. Trong thẻ **Đêm đã chọn**, bấm **Xem gợi ý giá AI cho ngày đã chọn**. Cũng có thể mở **Lịch giá phòng của hạng phòng này**; khoảng ngày đã chọn được chuyển sang lịch giá và nút **Xem gợi ý giá AI** nằm trong thẻ giá của ngày đã chọn. Khoảng gửi lên server dùng `startDate` bao gồm và `endDateExclusive` không bao gồm. API chỉ trả dữ liệu phòng của Owner đang đăng nhập. Màn xem trước liệt kê từng ngày, giá hiệu lực trước/sau và tổng giá cho **một phòng**; Owner phải bấm xác nhận lần cuối mới ghi giá.
 
 Giá gốc của từng đêm do `PricingService.loadRates` tính theo thứ tự ST-OWN-09. Số phòng có thể bán lấy từ inventory: `effectiveCapacity - blocked`. Tử số lấp đầy chỉ gồm booking `CONFIRMED` và `CHECKED_IN`, loại booking chờ thanh toán/hold ra khỏi doanh số đã bán. Hold vẫn có thể làm giảm số phòng còn trống. Thuật toán v1 tăng 5% khi lấp đầy đã xác nhận ≥80%, giảm 5% khi ≤25%, còn lại giữ giá. Giá được chặn trong 50.000–100.000.000 VND, thay đổi tối đa 20% và làm tròn 10.000 VND. Tối đa 14 đêm/lần, gợi ý hết hạn sau 15 phút.
 
@@ -21,7 +21,7 @@ Apply tạo/cập nhật rule `DATE` một đêm qua cùng transaction và kiể
 ## Kiểm tra thủ công
 
 1. Từ `DACN2`, chạy `npm.cmd run prisma:generate`, `npm.cmd run prisma:migrate`, `npm.cmd run dev:api`; terminal khác chạy `npm.cmd run dev:mobile`.
-2. Đăng nhập Owner có khách sạn và hạng phòng ACTIVE/APPROVED. Vào **Lịch giá phòng**, chọn ngày tương lai còn bán, bấm **Xem gợi ý giá AI**. So giá hiện tại với lịch và `GET /api/rooms/:roomId/pricing?checkIn=...&checkOut=...`.
+2. Đăng nhập Owner có khách sạn và hạng phòng ACTIVE/APPROVED. Vào **Lịch phòng trống**, chọn ngày tương lai còn bán, cuộn tới thẻ **Đêm đã chọn** và bấm **Xem gợi ý giá AI cho ngày đã chọn**. Hoặc bấm **Lịch giá phòng của hạng phòng này**, rồi **Xem gợi ý giá AI**. So giá hiện tại với lịch và `GET /api/rooms/:roomId/pricing?checkIn=...&checkOut=...`.
 3. Rời màn hoặc bấm Hủy ở bước xác nhận: giá hiệu lực không đổi. Tạo lại, xác nhận và xem lịch giá, quote mới; booking cũ không đổi.
 4. Thử Owner khác, ngày khóa bán, đổi giá thủ công giữa lúc tạo và Apply, hoặc chờ quá 15 phút: Apply phải bị từ chối. Thử gửi lại cùng `requestId`: không thêm rule/audit lần hai.
 
