@@ -8,7 +8,7 @@ import { ownerColors } from '../styles/tokens';
 
 type Hotel = { id: string; name: string };
 type Setup = {
-  hotelId: string; enabled: boolean; mode: 'OWNER_APPROVAL'; available: boolean;
+  hotelId: string; enabled: boolean; mode: 'AUTO_APPROVED_FACTS'; available: boolean;
   reason: string | null; sourceVersion: number | null;
   officialInformation: Record<string, string> | null;
 };
@@ -64,8 +64,8 @@ export function OwnerAiSupportScreen({ initialHotelId }: { initialHotelId?: stri
     {setup.data ? <>
       <InfoCard>
         <SectionTitle>{setup.data.available ? (setup.data.enabled ? 'Đang bật' : 'Bản nháp') : 'Chưa khả dụng'}</SectionTitle>
-        <Text style={styles.muted}>{setup.data.reason ?? 'Câu trả lời đề xuất cần Chủ khách sạn kiểm tra trước khi gửi.'}</Text>
-        <Text style={styles.muted}>Nguồn công khai: hồ sơ duyệt phiên bản {setup.data.sourceVersion ?? '—'}. Chế độ: Owner duyệt từng câu trả lời.</Text>
+        <Text style={styles.muted}>{setup.data.reason ?? 'Trợ lý tự gửi câu trả lời có dữ kiện rõ trong hồ sơ đã duyệt. Câu ngoài phạm vi chuyển Chủ khách sạn.'}</Text>
+        <Text style={styles.muted}>Nguồn công khai: hồ sơ duyệt phiên bản {setup.data.sourceVersion ?? '—'}. Chế độ: Tự trả lời thông tin đã duyệt.</Text>
       </InfoCard>
       <InfoCard>
         <SectionTitle>Thông tin chính thức trợ lý sử dụng</SectionTitle>

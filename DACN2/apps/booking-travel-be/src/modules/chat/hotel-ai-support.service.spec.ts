@@ -13,6 +13,7 @@ describe('HotelAiSupportService', () => {
   const submissionFindFirst = jest.fn();
   const configFindUnique = jest.fn();
   const messageFindUnique = jest.fn();
+  const messageCreate = jest.fn();
   const draftCreate = jest.fn();
   const draftFindFirst = jest.fn();
   const draftCount = jest.fn();
@@ -39,7 +40,7 @@ describe('HotelAiSupportService', () => {
       updateMany: draftUpdateMany,
       findMany: draftFindMany,
     },
-    message: { findUnique: messageFindUnique },
+    message: { findUnique: messageFindUnique, create: messageCreate },
     conversation: {
       findFirst: conversationFindFirst,
       update: conversationUpdate,
@@ -59,7 +60,12 @@ describe('HotelAiSupportService', () => {
     providerConfigured.mockReturnValue(true);
     providerReady.mockResolvedValue(true);
     hotelFindFirst.mockImplementation(({ where }: { where: { id: string } }) =>
-      Promise.resolve({ id: where.id, name: where.id, profileVersion: 3 }),
+      Promise.resolve({
+        id: where.id,
+        ownerId: 'owner-a',
+        name: where.id,
+        profileVersion: 3,
+      }),
     );
     submissionFindFirst.mockResolvedValue({
       id: 'submission-hotel-a-v3',
@@ -83,6 +89,10 @@ describe('HotelAiSupportService', () => {
       provider: 'test',
     });
     draftCount.mockResolvedValue(0);
+    messageCreate.mockResolvedValue({
+      id: 'ai-msg-1',
+      conversationId: 'conv-a',
+    });
     draftUpdateMany.mockResolvedValue({ count: 1 });
   });
 
@@ -299,7 +309,7 @@ describe('HotelAiSupportService', () => {
     expect(draftCreate).not.toHaveBeenCalled();
   });
 
-  it('stores a reviewable draft for a public question when the model is unavailable', async () => {
+  it('sends a labeled, grounded answer for a public question when the model is unavailable', async () => {
     messageFindUnique.mockResolvedValue({
       id: 'msg-public',
       senderId: 'guest-a',
@@ -314,13 +324,51 @@ describe('HotelAiSupportService', () => {
     configFindUnique.mockResolvedValue({ enabled: true });
     providerComplete.mockRejectedValueOnce(new Error('provider unavailable'));
 
-    await service.processMessage('msg-public');
+    await expect(service.processMessage('msg-public')).resolves.toMatchObject({
+      id: 'ai-msg-1',
+    });
 
     expect(draftUpdate.mock.calls[0]?.[0]).toMatchObject({
       data: {
-        status: HotelAiDraftStatus.PENDING,
+        status: HotelAiDraftStatus.SENT,
         answer: 'Giờ nhận phòng theo hồ sơ khách sạn đã duyệt: 14:00.',
         sourceVersion: 3,
+        sentMessageId: 'ai-msg-1',
+      },
+    });
+    expect(messageCreate.mock.calls[0]?.[0]).toMatchObject({
+      data: {
+        senderId: 'owner-a',
+        isAiGenerated: true,
+        content: 'Giờ nhận phòng theo hồ sơ khách sạn đã duyệt: 14:00.',
+      },
+    });
+    expect(conversationUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps questions outside the approved hotel profile for the owner', async () => {
+    messageFindUnique.mockResolvedValue({
+      id: 'msg-outside',
+      senderId: 'guest-a',
+      content: 'Thời tiết hôm nay và Wi-Fi?',
+      conversation: {
+        id: 'conv-a',
+        userId: 'guest-a',
+        hotelId: 'hotel-a',
+        aiAwaitingOwner: false,
+      },
+    });
+    configFindUnique.mockResolvedValue({ enabled: true });
+
+    await expect(
+      service.processMessage('msg-outside'),
+    ).resolves.toBeUndefined();
+
+    expect(messageCreate).not.toHaveBeenCalled();
+    expect(draftUpdate.mock.calls[0]?.[0]).toMatchObject({
+      data: {
+        status: HotelAiDraftStatus.HANDOFF,
+        intent: 'OUT_OF_SCOPE',
       },
     });
     expect(conversationUpdate.mock.calls[0]?.[0]).toMatchObject({

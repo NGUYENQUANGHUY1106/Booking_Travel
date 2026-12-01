@@ -759,6 +759,7 @@ model Message {
   id             String       @id @default(cuid())
   conversationId String
   senderId       String
+  isAiGenerated  Boolean      @default(false)
   clientRequestId String? @unique @db.VarChar(80)
   content        String       @db.VarChar(2000)
   createdAt      DateTime     @default(now())

@@ -22,6 +22,7 @@ export type ChatMessage = {
   id: string;
   conversationId: string;
   senderId: string;
+  isAiGenerated: boolean;
   content: string;
   createdAt: string;
   readAt: string | null;

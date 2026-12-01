@@ -229,7 +229,9 @@ export function ConversationScreen({
                     mine ? styles.bubbleMine : styles.bubbleOther,
                   ]}
                 >
-                  {!mine ? (
+                  {message.isAiGenerated ? (
+                    <T weight="semibold" style={styles.sender}>Trợ lý AI · {data.hotel.name}</T>
+                  ) : !mine ? (
                     <T weight="semibold" style={styles.sender}>
                       {message.sender.fullName}
                     </T>

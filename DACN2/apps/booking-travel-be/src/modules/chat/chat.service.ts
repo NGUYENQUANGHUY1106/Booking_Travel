@@ -36,6 +36,7 @@ const MESSAGE_SELECT = {
   id: true,
   conversationId: true,
   senderId: true,
+  isAiGenerated: true,
   content: true,
   createdAt: true,
   readAt: true,

@@ -2,16 +2,15 @@
 
 ## Luồng hiện tại
 
-- Chủ khách sạn mở **Thiết lập hỗ trợ AI cho khách sạn** ở dashboard Owner, chọn khách sạn, xem phiên bản hồ sơ đã duyệt và bật trợ lý. Chỉ Chủ sở hữu khách sạn đó được đổi cấu hình. Mặc định trợ lý **tắt** và chế độ duy nhất là **Owner duyệt từng câu trả lời**.
-- Khách gửi tin trong conversation hiện có. Backend lấy `hotelId` và người tham gia từ database, không nhận các ID này từ payload AI. Câu hỏi công khai đủ dữ liệu tạo một draft trong chính conversation; draft chỉ hiện trong màn chat Owner. Khách chỉ thấy trạng thái chuyển tới Chủ khách sạn. Chủ sửa và gửi thì một tin nhắn của Chủ xuất hiện trong lịch sử chung.
-- Câu hỏi về booking, thanh toán, hoàn tiền, giá, phòng trống, hủy/đổi booking, yêu cầu người thật, câu hỏi ngoài thông tin khách sạn, câu hỏi không xác định, thiếu nguồn hoặc nguồn rủi ro được chuyển cho Owner. Nếu provider lỗi nhưng đã xác định chắc chắn một thông tin công khai trong hồ sơ duyệt, backend tạo dự thảo xác định từ thông tin đó để Owner kiểm tra và gửi. Không có thao tác tự động lên booking, giá hay thanh toán. Owner trả lời bằng tay sẽ kết thúc handoff và bỏ draft chưa gửi.
-- Chưa có chế độ tự gửi FAQ trong dự án. Không có message AI tự gửi, nên không phát sinh nhãn AI trong lịch sử khách. Nút preview và draft được ghi rõ là **đề xuất AI** để Owner nhận diện.
+- Chủ khách sạn mở **Thiết lập hỗ trợ AI cho khách sạn** ở dashboard Owner, chọn khách sạn, xem phiên bản hồ sơ đã duyệt và bật trợ lý. Chỉ Chủ sở hữu khách sạn đó được đổi cấu hình. Mặc định trợ lý **tắt**. Khi bật, thông tin chắc chắn trong hồ sơ đã duyệt được trả lời tự động.
+- Khách gửi tin trong conversation hiện có. Backend lấy `hotelId` và người tham gia từ database. Câu hỏi khớp đúng một dữ kiện công khai sẽ nhận câu trả lời xác định từ snapshot đã duyệt. Tin nhắn được đánh dấu `isAiGenerated` và hiện nhãn **Trợ lý AI · tên khách sạn** cho cả khách lẫn Owner; không giả làm câu trả lời thủ công của Owner. LLM có thể tạo bản xem trước, nhưng tin tự gửi dùng nội dung xác định để tránh thêm dữ kiện không có trong hồ sơ.
+- Câu hỏi về booking, thanh toán, hoàn tiền, giá, phòng trống, hủy/đổi booking, yêu cầu người thật, câu hỏi ngoài thông tin khách sạn, câu hỏi không xác định, thiếu nguồn hoặc nguồn rủi ro được chuyển cho Owner. Nếu provider lỗi nhưng một dữ kiện công khai đã được xác định, câu trả lời xác định vẫn được gửi. Không có thao tác tự động lên booking, giá hay thanh toán. Owner trả lời bằng tay sẽ kết thúc handoff.
 
 ## Nguồn và đồng bộ
 
 Nguồn là snapshot `HotelSubmission` **mới nhất đã được duyệt** với phiên bản không vượt `Hotel.profileVersion`, khi Hotel đang `APPROVED`, hiển thị và chưa bị xóa. Owner có thể sửa hồ sơ làm tăng `profileVersion`; trợ lý vẫn chỉ dùng bản đã duyệt trước đó và không đọc nội dung mới chưa được duyệt. Chỉ trích xuất tên, mô tả, giờ nhận/trả phòng, tiện nghi, hạng phòng, địa chỉ, liên hệ công khai, nội quy lưu trú và chính sách hủy từ snapshot. Mỗi draft lưu `hotelId`, `recordId` của submission, `sourceType` và **phiên bản được duyệt**. Khi gửi draft, backend kiểm tra lại bản được duyệt mới nhất; khách sạn bị đình chỉ hoặc ẩn không được dùng. Đây là truy vấn có cấu trúc trên nguồn chính thức; không dùng kết quả embedding có thể đã cũ. Chưa có kho FAQ được Owner tạo và Admin duyệt, nên FAQ tự do không được lấy làm chính sách.
 
-Provider dùng cấu hình server hiện có `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` (xem `.env.example`). Chỉ intent và một fact công khai đi tới provider, không gửi lịch sử chat, mã booking, token hoặc PII của khách. Provider không cấu hình thì trạng thái setup `UNAVAILABLE`; cuộc trò chuyện đang bật trợ lý sẽ tạo handoff nếu provider lỗi.
+Provider dùng cấu hình server hiện có `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` (xem `.env.example`). Chỉ intent và một fact công khai đi tới provider, không gửi lịch sử chat, mã booking, token hoặc PII của khách. Provider không cấu hình thì trạng thái setup `UNAVAILABLE`; câu hỏi ngoài nguồn công khai luôn handoff.
 
 ### Dùng khóa Gemini đã có trong `.env`
 
@@ -32,9 +31,10 @@ Nếu Docker Desktop không chạy được, có thể dùng dịch vụ AI tư�
 - `POST /owner/ai-drafts/:draftId/send|dismiss`: gửi nội dung đã sửa hoặc bỏ đề xuất.
 - WebSocket chat vẫn dùng `message:send`/`message:new`; sự kiện `conversation:ai-status` cập nhật trạng thái. `requestId` ổn định khi gửi lại tin, và `sourceMessageId` duy nhất cho mỗi draft ngăn tạo trùng.
 - Migration `20261201000000_hotel_ai_support` thêm cấu hình theo hotel, audit bật/tắt/draft/gửi, draft, trạng thái handoff và request ID, không xóa dữ liệu chat cũ.
+- Migration `20261201160000_hotel_ai_auto_reply` thêm cờ `Message.isAiGenerated` với mặc định `false`, giữ nguyên tin nhắn cũ.
 
 ## Chạy thử
 
-Tại `DACN2`: chạy `npm.cmd install`, `npm.cmd run prisma:generate`, `npm.cmd run prisma:migrate`, `npm.cmd run dev:api`, rồi ở terminal khác `npm.cmd run dev:mobile`. Cấu hình provider trong `.env` phía server. Đăng nhập Owner có khách sạn đã duyệt, bật trợ lý; đăng nhập User khác và hỏi giờ nhận phòng trong chat khách sạn; Owner mở inbox, kiểm tra nguồn và gửi draft. Hỏi về refund để xác nhận handoff. Thử tắt trợ lý và hỏi tiếp để xác nhận không tạo draft mới. Không dùng `.env.example` để lưu khóa thật.
+Tại `DACN2`: chạy `npm.cmd install`, `npm.cmd run prisma:generate`, `npm.cmd run prisma:migrate`, `npm.cmd run dev:api`, rồi ở terminal khác `npm.cmd run dev:mobile`. Cấu hình provider trong `.env` phía server. Đăng nhập Owner có khách sạn đã duyệt, bật trợ lý; đăng nhập User khác và hỏi giờ nhận phòng trong chat khách sạn. User phải thấy tin nhắn nhãn **Trợ lý AI** có giờ đúng hồ sơ đã duyệt mà không cần Owner gửi. Hỏi về thời tiết hoặc refund để xác nhận handoff tới Owner. Thử tắt trợ lý và hỏi tiếp để xác nhận không có phản hồi tự động. Không dùng `.env.example` để lưu khóa thật.
 
 Kiểm chứng tự động: `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd run test --workspace @booking-travel/api -- --runInBand`; `node --env-file=<đường dẫn .env local> scripts/tk08-db-gates.cjs` tạo PostgreSQL tạm để áp migration, seed và chạy E2E, sau đó xóa DB tạm. Chưa kiểm thử trực quan trên iPhone/Android hoặc đối chiếu pixel Figma vì chưa có thiết bị và kết nối Figma trong phiên này.

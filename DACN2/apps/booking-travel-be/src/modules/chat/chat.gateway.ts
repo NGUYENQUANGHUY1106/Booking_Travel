@@ -99,12 +99,19 @@ export class ChatGateway implements OnGatewayInit {
         await this.broadcastAiStatus(input.conversationId);
       if (user.role === UserRole.USER && this.aiSupport) {
         void this.aiSupport.processMessage(message.id).then(
-          () =>
-            this.emitToCurrentParticipants(
+          async (reply) => {
+            if (reply)
+              await this.emitToCurrentParticipants(
+                input.conversationId,
+                'message:new',
+                reply,
+              );
+            await this.emitToCurrentParticipants(
               input.conversationId,
               'conversation:ai-status',
               { conversationId: input.conversationId },
-            ),
+            );
+          },
           () => undefined,
         );
       }

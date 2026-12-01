@@ -16,6 +16,7 @@ import { publicText } from '../ai/hotel-embedding-source';
 
 type Source = {
   hotelId: string;
+  ownerId: string;
   recordId: string;
   version: number;
   name: string;
@@ -130,7 +131,7 @@ export class HotelAiSupportService {
         isVisible: true,
         deletedAt: null,
       },
-      select: { id: true, profileVersion: true },
+      select: { id: true, ownerId: true, profileVersion: true },
     });
     if (!hotel) return null;
     const submission = await this.prisma.hotelSubmission.findFirst({
@@ -211,6 +212,7 @@ export class HotelAiSupportService {
     };
     return {
       hotelId,
+      ownerId: hotel.ownerId,
       recordId: submission.id,
       version: submission.version,
       name: publicText(snapshot.name),
@@ -310,7 +312,7 @@ export class HotelAiSupportService {
     return {
       hotelId,
       enabled: config?.enabled ?? false,
-      mode: 'OWNER_APPROVAL' as const,
+      mode: 'AUTO_APPROVED_FACTS' as const,
       available: !!source && providerReady,
       reason: !source
         ? 'Khách sạn chưa có hồ sơ công khai được duyệt.'
@@ -375,12 +377,20 @@ export class HotelAiSupportService {
       return {
         intent: classified.intent,
         answer: generated.answer,
+        autoAnswer: fallbackAnswer(
+          classified.intent,
+          classified.fact.slice(0, 1800),
+        ),
         sourceRefs: [ref],
       };
     } catch {
       return {
         intent: classified.intent,
         answer: fallbackAnswer(
+          classified.intent,
+          classified.fact.slice(0, 1800),
+        ),
+        autoAnswer: fallbackAnswer(
           classified.intent,
           classified.fact.slice(0, 1800),
         ),
@@ -458,7 +468,7 @@ export class HotelAiSupportService {
       throw error;
     }
     const source = await this.source(hotelId);
-    const proposal =
+    let proposal =
       recent >= 5 || message.content.length > 500
         ? {
             intent: 'RATE_LIMIT',
@@ -471,35 +481,87 @@ export class HotelAiSupportService {
               reason:
                 'Trợ lý không còn dữ liệu được duyệt hoặc provider khả dụng.',
             };
-    const reason =
-      'answer' in proposal ? 'AI_DRAFT_REQUIRES_OWNER' : proposal.reason;
+    if ('answer' in proposal) {
+      const [latestSource, latestConfig] = await Promise.all([
+        this.source(hotelId),
+        this.prisma.hotelAiSupportConfig.findUnique({ where: { hotelId } }),
+      ]);
+      if (!latestConfig?.enabled || latestSource?.recordId !== source?.recordId)
+        proposal = {
+          intent: 'SOURCE_CHANGED',
+          reason: 'Nguồn khách sạn đã thay đổi; cần Chủ khách sạn tiếp nhận.',
+        };
+    }
+    const autoAnswer = 'autoAnswer' in proposal ? proposal.autoAnswer : null;
+    if (typeof autoAnswer === 'string' && source) {
+      return this.prisma.$transaction(async (tx) => {
+        const aiMessage = await tx.message.create({
+          data: {
+            conversationId,
+            senderId: source.ownerId,
+            content: autoAnswer,
+            isAiGenerated: true,
+          },
+          select: {
+            id: true,
+            conversationId: true,
+            senderId: true,
+            isAiGenerated: true,
+            content: true,
+            createdAt: true,
+            readAt: true,
+            sender: { select: { id: true, fullName: true, avatarUrl: true } },
+          },
+        });
+        await tx.hotelAiSupportDraft.update({
+          where: { sourceMessageId: messageId },
+          data: {
+            status: HotelAiDraftStatus.SENT,
+            intent: proposal.intent,
+            answer: autoAnswer,
+            sourceRefs: proposal.sourceRefs,
+            sourceVersion: source.version,
+            sentMessageId: aiMessage.id,
+          },
+        });
+        await tx.conversation.update({
+          where: { id: conversationId },
+          data: { updatedAt: new Date() },
+        });
+        await tx.hotelAiSupportAudit.create({
+          data: {
+            hotelId,
+            action: 'AUTO_REPLY',
+            draftId: messageId,
+          },
+        });
+        return aiMessage;
+      });
+    }
     await this.prisma.$transaction(async (tx) => {
       await tx.hotelAiSupportDraft.update({
         where: { sourceMessageId: messageId },
         data: {
-          status:
-            'answer' in proposal
-              ? HotelAiDraftStatus.PENDING
-              : HotelAiDraftStatus.HANDOFF,
+          status: HotelAiDraftStatus.HANDOFF,
           intent: proposal.intent,
-          answer: 'answer' in proposal ? proposal.answer : null,
-          sourceRefs: 'sourceRefs' in proposal ? proposal.sourceRefs : [],
+          answer: null,
+          sourceRefs: [],
           sourceVersion: source?.version,
-          handoffReason: 'answer' in proposal ? null : proposal.reason,
+          handoffReason: proposal.reason,
         },
       });
       await tx.conversation.update({
         where: { id: conversationId },
         data: {
           aiAwaitingOwner: true,
-          aiHandoffReason: reason,
+          aiHandoffReason: proposal.reason,
           aiHandoffAt: new Date(),
         },
       });
       await tx.hotelAiSupportAudit.create({
         data: {
           hotelId,
-          action: 'answer' in proposal ? 'DRAFT_CREATED' : 'HANDOFF',
+          action: 'HANDOFF',
           draftId: messageId,
         },
       });
@@ -649,6 +711,7 @@ export class HotelAiSupportService {
           id: true,
           conversationId: true,
           senderId: true,
+          isAiGenerated: true,
           content: true,
           createdAt: true,
           readAt: true,

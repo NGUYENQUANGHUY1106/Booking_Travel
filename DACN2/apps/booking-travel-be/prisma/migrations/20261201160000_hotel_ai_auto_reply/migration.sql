@@ -1,0 +1,1 @@
+ALTER TABLE "Message" ADD COLUMN "isAiGenerated" BOOLEAN NOT NULL DEFAULT false;
