@@ -1,5 +1,9 @@
 import { NotFoundException } from '@nestjs/common';
-import { HotelStatus, HotelSubmissionStatus } from '@prisma/client';
+import {
+  HotelAiDraftStatus,
+  HotelStatus,
+  HotelSubmissionStatus,
+} from '@prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { AssistantProvider } from '../ai/assistant-provider';
 import { HotelAiSupportService } from './hotel-ai-support.service';
@@ -10,6 +14,14 @@ describe('HotelAiSupportService', () => {
   const configFindUnique = jest.fn();
   const messageFindUnique = jest.fn();
   const draftCreate = jest.fn();
+  const draftFindFirst = jest.fn();
+  const draftCount = jest.fn();
+  const draftUpdate = jest.fn<Promise<void>, [unknown]>().mockResolvedValue();
+  const draftUpdateMany = jest.fn<Promise<{ count: number }>, [unknown]>();
+  const conversationUpdate = jest
+    .fn<Promise<void>, [unknown]>()
+    .mockResolvedValue();
+  const auditCreate = jest.fn();
   const draftFindMany = jest.fn();
   const conversationFindFirst = jest.fn();
   const providerComplete = jest.fn();
@@ -19,9 +31,21 @@ describe('HotelAiSupportService', () => {
     hotel: { findFirst: hotelFindFirst },
     hotelSubmission: { findFirst: submissionFindFirst },
     hotelAiSupportConfig: { findUnique: configFindUnique },
-    hotelAiSupportDraft: { create: draftCreate, findMany: draftFindMany },
+    hotelAiSupportDraft: {
+      create: draftCreate,
+      findFirst: draftFindFirst,
+      count: draftCount,
+      update: draftUpdate,
+      updateMany: draftUpdateMany,
+      findMany: draftFindMany,
+    },
     message: { findUnique: messageFindUnique },
-    conversation: { findFirst: conversationFindFirst },
+    conversation: {
+      findFirst: conversationFindFirst,
+      update: conversationUpdate,
+    },
+    hotelAiSupportAudit: { create: auditCreate },
+    $transaction: (callback: (tx: unknown) => unknown) => callback(prisma),
   } as unknown as PrismaService;
   const provider = {
     configured: providerConfigured,
@@ -39,9 +63,12 @@ describe('HotelAiSupportService', () => {
     );
     submissionFindFirst.mockResolvedValue({
       id: 'submission-hotel-a-v3',
+      version: 3,
       snapshot: {
+        name: 'Khách sạn A',
         checkInTime: '14:00',
         checkOutTime: '11:00',
+        contactPhone: '0901234567',
         amenities: [{ name: 'Wi-Fi' }],
         rooms: [{ name: 'Standard Hướng sông', basePrice: '2000000' }],
         policy: {
@@ -55,6 +82,8 @@ describe('HotelAiSupportService', () => {
       model: 'test',
       provider: 'test',
     });
+    draftCount.mockResolvedValue(0);
+    draftUpdateMany.mockResolvedValue({ count: 1 });
   });
 
   it('only offers the enable action when the configured model is running', async () => {
@@ -70,6 +99,33 @@ describe('HotelAiSupportService', () => {
       enabled: false,
       available: false,
     });
+  });
+
+  it('uses the latest approved snapshot after newer owner edits', async () => {
+    hotelFindFirst.mockImplementation(({ where }: { where: { id: string } }) =>
+      Promise.resolve({
+        id: where.id,
+        name: 'Tên đang sửa',
+        profileVersion: 5,
+      }),
+    );
+    configFindUnique.mockResolvedValue(null);
+
+    await expect(service.setup('owner-a', 'hotel-a')).resolves.toMatchObject({
+      available: true,
+      sourceVersion: 3,
+      officialInformation: { name: 'Khách sạn A' },
+    });
+    expect(submissionFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          hotelId: 'hotel-a',
+          version: { lte: 5 },
+          status: HotelSubmissionStatus.APPROVED,
+        },
+        orderBy: { version: 'desc' },
+      }),
+    );
   });
 
   it('uses only the current approved snapshot and includes its version in the answer source', async () => {
@@ -100,7 +156,7 @@ describe('HotelAiSupportService', () => {
       expect.objectContaining({
         where: {
           hotelId: 'hotel-a',
-          version: 3,
+          version: { lte: 3 },
           status: HotelSubmissionStatus.APPROVED,
         },
       }),
@@ -110,6 +166,44 @@ describe('HotelAiSupportService', () => {
     expect(hotelQuery).toMatchObject({
       where: { id: 'hotel-a', status: HotelStatus.APPROVED },
     });
+  });
+
+  it('offers a grounded draft when the model times out', async () => {
+    providerComplete.mockRejectedValueOnce(new Error('timeout'));
+
+    await expect(
+      service.preview('owner-a', 'hotel-a', 'Mấy giờ nhận phòng?'),
+    ).resolves.toMatchObject({
+      status: 'DRAFT',
+      answer: 'Giờ nhận phòng theo hồ sơ khách sạn đã duyệt: 14:00.',
+      sourceRefs: [{ sourceType: 'checkInTime', version: 3 }],
+    });
+  });
+
+  it('answers public contact and combined check-in/check-out from the approved profile', async () => {
+    await expect(
+      service.preview('owner-a', 'hotel-a', 'Số điện thoại khách sạn là gì?'),
+    ).resolves.toMatchObject({
+      status: 'DRAFT',
+      sourceRefs: [{ sourceType: 'contact' }],
+    });
+    expect(providerComplete).toHaveBeenCalledWith(
+      expect.objectContaining({ groundedFacts: ['contact: 0901234567'] }),
+    );
+
+    await expect(
+      service.preview('owner-a', 'hotel-a', 'Giờ nhận phòng và trả phòng?'),
+    ).resolves.toMatchObject({
+      status: 'DRAFT',
+      sourceRefs: [{ sourceType: 'checkInOutTime' }],
+    });
+  });
+
+  it('hands off questions outside hotel information even if they mention an amenity', async () => {
+    await expect(
+      service.preview('owner-a', 'hotel-a', 'Thời tiết hôm nay và Wi-Fi?'),
+    ).resolves.toMatchObject({ status: 'HANDOFF', intent: 'OUT_OF_SCOPE' });
+    expect(providerComplete).not.toHaveBeenCalled();
   });
 
   it('uses approved house rules for public stay guidance', async () => {
@@ -203,6 +297,66 @@ describe('HotelAiSupportService', () => {
     configFindUnique.mockResolvedValue({ enabled: false });
     await service.processMessage('msg-1');
     expect(draftCreate).not.toHaveBeenCalled();
+  });
+
+  it('stores a reviewable draft for a public question when the model is unavailable', async () => {
+    messageFindUnique.mockResolvedValue({
+      id: 'msg-public',
+      senderId: 'guest-a',
+      content: 'Mấy giờ nhận phòng?',
+      conversation: {
+        id: 'conv-a',
+        userId: 'guest-a',
+        hotelId: 'hotel-a',
+        aiAwaitingOwner: false,
+      },
+    });
+    configFindUnique.mockResolvedValue({ enabled: true });
+    providerComplete.mockRejectedValueOnce(new Error('provider unavailable'));
+
+    await service.processMessage('msg-public');
+
+    expect(draftUpdate.mock.calls[0]?.[0]).toMatchObject({
+      data: {
+        status: HotelAiDraftStatus.PENDING,
+        answer: 'Giờ nhận phòng theo hồ sơ khách sạn đã duyệt: 14:00.',
+        sourceVersion: 3,
+      },
+    });
+    expect(conversationUpdate.mock.calls[0]?.[0]).toMatchObject({
+      data: { aiAwaitingOwner: true },
+    });
+  });
+
+  it('lets the owning hotel retry a previous handoff after provider recovery', async () => {
+    draftFindFirst.mockResolvedValue({
+      id: 'draft-a',
+      conversationId: 'conv-a',
+      conversation: { hotelId: 'hotel-a' },
+      sourceMessage: { content: 'Mấy giờ nhận phòng?' },
+    });
+    configFindUnique.mockResolvedValue({ enabled: true });
+    providerComplete.mockRejectedValueOnce(new Error('provider unavailable'));
+
+    await expect(service.retryDraft('owner-a', 'draft-a')).resolves.toEqual({
+      conversationId: 'conv-a',
+      status: 'DRAFT',
+    });
+    expect(draftFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'draft-a',
+          status: HotelAiDraftStatus.HANDOFF,
+          conversation: { hotel: { ownerId: 'owner-a', deletedAt: null } },
+        },
+      }),
+    );
+    expect(draftUpdateMany.mock.calls[0]?.[0]).toMatchObject({
+      data: {
+        status: HotelAiDraftStatus.PENDING,
+        answer: 'Giờ nhận phòng theo hồ sơ khách sạn đã duyệt: 14:00.',
+      },
+    });
   });
 
   it('scopes the owner draft inbox by the current hotel owner', async () => {

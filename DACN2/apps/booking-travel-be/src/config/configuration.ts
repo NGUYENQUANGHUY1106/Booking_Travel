@@ -57,7 +57,10 @@ export default () => ({
       (process.env.AI_PROVIDER === 'gemini-openai'
         ? process.env.GEMINI_REVIEW_MODEL || 'gemini-3.1-flash-lite'
         : undefined),
-    timeoutMs: Number(process.env.AI_TIMEOUT_MS ?? 15_000),
+    timeoutMs: Number(
+      process.env.AI_TIMEOUT_MS ??
+        (process.env.AI_PROVIDER === 'gemini-openai' ? 30_000 : 15_000),
+    ),
     maxContextMessages: Number(process.env.AI_MAX_CONTEXT_MESSAGES ?? 12),
   },
 });

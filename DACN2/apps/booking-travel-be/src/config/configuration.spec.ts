@@ -7,6 +7,7 @@ describe('AI provider configuration', () => {
       'AI_BASE_URL',
       'AI_API_KEY',
       'AI_MODEL',
+      'AI_TIMEOUT_MS',
       'GEMINI_API_KEY',
       'GEMINI_REVIEW_MODEL',
     ] as const;
@@ -18,6 +19,7 @@ describe('AI provider configuration', () => {
       delete process.env.AI_BASE_URL;
       delete process.env.AI_API_KEY;
       delete process.env.AI_MODEL;
+      delete process.env.AI_TIMEOUT_MS;
       process.env.GEMINI_API_KEY = 'test-gemini-key';
       process.env.GEMINI_REVIEW_MODEL = 'gemini-3.1-flash-lite';
 
@@ -26,6 +28,7 @@ describe('AI provider configuration', () => {
         baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
         apiKey: 'test-gemini-key',
         model: 'gemini-3.1-flash-lite',
+        timeoutMs: 30_000,
       });
     } finally {
       for (const name of names) {

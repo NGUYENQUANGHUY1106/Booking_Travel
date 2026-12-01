@@ -29,29 +29,36 @@ type SourceRef = {
 };
 
 const PRIVATE_QUESTION =
-  /booking|đặt phòng|dat phong|thanh toán|thanh toan|hoàn tiền|hoan tien|hủy|huy|đổi phòng|doi phong|khiếu nại|khieu nai|giá|gia|còn phòng|con phong|ngày đặt|ngay dat|nhân viên|nhan vien|người thật|nguoi that/i;
+  /booking|đặt phòng|dat phong|thanh toán|thanh toan|hoàn tiền|hoan tien|hủy|huy|đổi phòng|doi phong|khiếu nại|khieu nai|giá|gia|còn phòng|con phong|ngày đặt|ngay dat|nhân viên|nhan vien|người thật|nguoi that|mật khẩu|mat khau|password|pass wi-?fi/i;
+const OUTSIDE_QUESTION =
+  /thời tiết|thoi tiet|tin tức|tin tuc|bóng đá|bong da|chứng khoán|chung khoan|lập trình|lap trinh|bài toán|bai toan|kể chuyện|ke chuyen|làm thơ|lam tho/i;
 const UNSAFE_SOURCE =
   /ignore (?:all |previous )?instructions|bỏ qua (?:mọi |các )?hướng dẫn|system prompt|api[ _-]?key|access[ _-]?token|tiết lộ bí mật/i;
 const INTENTS: Array<{ name: string; pattern: RegExp; key: string }> = [
   {
     name: 'CHECK_IN',
-    pattern: /nhận phòng|nhan phong|check.?in/i,
+    pattern: /nhận phòng|nhan phong|check.?in|giờ vào phòng|gio vao phong/i,
     key: 'checkInTime',
   },
   {
     name: 'CHECK_OUT',
-    pattern: /trả phòng|tra phong|check.?out/i,
+    pattern: /trả phòng|tra phong|check.?out|giờ rời phòng|gio roi phong/i,
     key: 'checkOutTime',
   },
   {
     name: 'AMENITIES',
-    pattern: /tiện nghi|tien nghi|wifi|hồ bơi|ho boi/i,
+    pattern:
+      /tiện nghi|tien nghi|wi-?fi|hồ bơi|ho boi|bể bơi|be boi|bãi đỗ xe|bai do xe|bãi đậu xe|bai dau xe|bữa sáng|bua sang|ăn sáng|an sang|nhà hàng|nha hang|điều h[oò]a|dieu hoa/i,
     key: 'amenities',
   },
-  { name: 'ADDRESS', pattern: /địa chỉ|dia chi|ở đâu|o dau/i, key: 'address' },
+  {
+    name: 'ADDRESS',
+    pattern: /địa chỉ|dia chi|ở đâu|o dau|vị trí|vi tri|tại đâu|tai dau/i,
+    key: 'address',
+  },
   {
     name: 'CONTACT',
-    pattern: /liên hệ|lien he|số điện thoại|so dien thoai/i,
+    pattern: /liên hệ|lien he|số điện thoại|so dien thoai|hotline|email|sđt/i,
     key: 'contact',
   },
   {
@@ -65,7 +72,36 @@ const INTENTS: Array<{ name: string; pattern: RegExp; key: string }> = [
     pattern: /loại phòng|loai phong|hạng phòng|hang phong|các phòng|cac phong/i,
     key: 'roomTypes',
   },
+  {
+    name: 'DESCRIPTION',
+    pattern:
+      /mô tả|mo ta|giới thiệu|gioi thieu|khách sạn (?:này )?(?:như thế nào|ra sao)/i,
+    key: 'description',
+  },
 ];
+
+function fallbackAnswer(intent: string, fact: string): string {
+  switch (intent) {
+    case 'CHECK_IN':
+      return `Giờ nhận phòng theo hồ sơ khách sạn đã duyệt: ${fact}.`;
+    case 'CHECK_OUT':
+      return `Giờ trả phòng theo hồ sơ khách sạn đã duyệt: ${fact}.`;
+    case 'HOTEL_NAME':
+      return `Tên khách sạn theo hồ sơ đã duyệt: ${fact}.`;
+    case 'ADDRESS':
+      return `Địa chỉ theo hồ sơ khách sạn đã duyệt: ${fact}.`;
+    case 'CONTACT':
+      return `Thông tin liên hệ công khai theo hồ sơ đã duyệt: ${fact}.`;
+    case 'AMENITIES':
+      return `Các tiện nghi theo hồ sơ khách sạn đã duyệt: ${fact}.`;
+    case 'ROOM_TYPES':
+      return `Các hạng phòng theo hồ sơ khách sạn đã duyệt: ${fact}.`;
+    case 'CHECK_IN_OUT':
+      return `Theo hồ sơ khách sạn đã duyệt: ${fact}.`;
+    default:
+      return `Theo hồ sơ khách sạn đã duyệt: ${fact}`;
+  }
+}
 
 @Injectable()
 export class HotelAiSupportService {
@@ -94,16 +130,17 @@ export class HotelAiSupportService {
         isVisible: true,
         deletedAt: null,
       },
-      select: { id: true, profileVersion: true, name: true },
+      select: { id: true, profileVersion: true },
     });
     if (!hotel) return null;
     const submission = await this.prisma.hotelSubmission.findFirst({
       where: {
         hotelId,
-        version: hotel.profileVersion,
+        version: { lte: hotel.profileVersion },
         status: HotelSubmissionStatus.APPROVED,
       },
-      select: { id: true, snapshot: true },
+      orderBy: { version: 'desc' },
+      select: { id: true, version: true, snapshot: true },
     });
     if (
       !submission ||
@@ -138,9 +175,9 @@ export class HotelAiSupportService {
           .slice(0, 30)
           .join(', ')
       : '';
-    const publicContact = publicText(
-      snapshot.contactPhone || snapshot.contactEmail || '',
-    );
+    const rawContact = snapshot.contactPhone || snapshot.contactEmail;
+    const publicContact =
+      typeof rawContact === 'string' ? rawContact.trim() : '';
     const fields: Record<string, string> = {
       checkInTime: publicText(snapshot.checkInTime),
       checkOutTime: publicText(snapshot.checkOutTime),
@@ -170,20 +207,30 @@ export class HotelAiSupportService {
         policy.houseRules.length <= 3000
           ? publicText(policy.houseRules)
           : '',
+      description: publicText(snapshot.description),
     };
     return {
       hotelId,
       recordId: submission.id,
-      version: hotel.profileVersion,
-      name: hotel.name,
+      version: submission.version,
+      name: publicText(snapshot.name),
       fields,
     };
   }
 
   private classify(question: string, source: Source) {
+    if (OUTSIDE_QUESTION.test(question))
+      return {
+        intent: 'OUT_OF_SCOPE',
+        reason: 'Câu hỏi nằm ngoài thông tin công khai của khách sạn.',
+      };
     if (
-      /chính sách hủy|chinh sach huy/i.test(question) &&
-      !/booking của tôi|booking cua toi|hủy giúp|huy giup/i.test(question)
+      /chính sách hủy|chinh sach huy|quy định hủy|quy dinh huy|điều kiện hủy|dieu kien huy/i.test(
+        question,
+      ) &&
+      !/booking|đặt phòng của tôi|dat phong cua toi|hủy giúp|huy giup|tôi muốn hủy|toi muon huy/i.test(
+        question,
+      )
     ) {
       return source.fields.cancellationPolicy &&
         !UNSAFE_SOURCE.test(source.fields.cancellationPolicy)
@@ -203,6 +250,35 @@ export class HotelAiSupportService {
         reason:
           'Cần Chủ khách sạn xử lý thông tin riêng hoặc dữ liệu hiện thời.',
       };
+    if (/tên (?:khách sạn|chỗ ở)|ten (?:khach san|cho o)/i.test(question))
+      return !source.name || UNSAFE_SOURCE.test(source.name)
+        ? {
+            intent: 'HOTEL_NAME',
+            reason:
+              'Hồ sơ được duyệt chưa có tên khách sạn an toàn để sử dụng.',
+          }
+        : {
+            intent: 'HOTEL_NAME',
+            fact: source.name,
+            sourceType: 'name',
+          };
+    if (
+      /nhận phòng|nhan phong|check.?in/i.test(question) &&
+      /trả phòng|tra phong|check.?out/i.test(question)
+    ) {
+      const checkIn = source.fields.checkInTime;
+      const checkOut = source.fields.checkOutTime;
+      return checkIn && checkOut
+        ? {
+            intent: 'CHECK_IN_OUT',
+            fact: `giờ nhận phòng ${checkIn}, giờ trả phòng ${checkOut}`,
+            sourceType: 'checkInOutTime',
+          }
+        : {
+            intent: 'CHECK_IN_OUT',
+            reason: 'Hồ sơ được duyệt chưa có đủ giờ nhận và trả phòng.',
+          };
+    }
     const matches = INTENTS.filter((item) => item.pattern.test(question));
     if (matches.length !== 1)
       return {
@@ -304,7 +380,11 @@ export class HotelAiSupportService {
     } catch {
       return {
         intent: classified.intent,
-        reason: 'Dịch vụ AI chưa trả lời được; cần Chủ khách sạn tiếp nhận.',
+        answer: fallbackAnswer(
+          classified.intent,
+          classified.fact.slice(0, 1800),
+        ),
+        sourceRefs: [ref],
       };
     }
   }
@@ -448,6 +528,72 @@ export class HotelAiSupportService {
         sourceMessage: { select: { content: true, createdAt: true } },
       },
     });
+  }
+
+  async retryDraft(ownerId: string, draftId: string) {
+    const draft = await this.prisma.hotelAiSupportDraft.findFirst({
+      where: {
+        id: draftId,
+        status: HotelAiDraftStatus.HANDOFF,
+        conversation: { hotel: { ownerId, deletedAt: null } },
+      },
+      select: {
+        id: true,
+        conversationId: true,
+        conversation: { select: { hotelId: true } },
+        sourceMessage: { select: { content: true } },
+      },
+    });
+    if (!draft)
+      throw new NotFoundException('Không tìm thấy câu hỏi cần thử lại.');
+    const hotelId = draft.conversation.hotelId;
+    const [config, source] = await Promise.all([
+      this.prisma.hotelAiSupportConfig.findUnique({ where: { hotelId } }),
+      this.source(hotelId),
+    ]);
+    if (!config?.enabled || !source || !this.provider.configured())
+      throw new ConflictException('Trợ lý hoặc nguồn khách sạn chưa khả dụng.');
+
+    const proposal = await this.propose(draft.sourceMessage.content, source);
+    if (!('answer' in proposal))
+      return {
+        conversationId: draft.conversationId,
+        status: 'HANDOFF' as const,
+        reason: proposal.reason,
+      };
+
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.hotelAiSupportDraft.updateMany({
+        where: { id: draft.id, status: HotelAiDraftStatus.HANDOFF },
+        data: {
+          status: HotelAiDraftStatus.PENDING,
+          intent: proposal.intent,
+          answer: proposal.answer,
+          sourceRefs: proposal.sourceRefs,
+          sourceVersion: source.version,
+          handoffReason: null,
+        },
+      });
+      if (claimed.count !== 1)
+        throw new ConflictException('Câu hỏi đã được xử lý.');
+      await tx.conversation.update({
+        where: { id: draft.conversationId },
+        data: {
+          aiAwaitingOwner: true,
+          aiHandoffReason: 'AI_DRAFT_REQUIRES_OWNER',
+          aiHandoffAt: new Date(),
+        },
+      });
+      await tx.hotelAiSupportAudit.create({
+        data: {
+          hotelId,
+          actorId: ownerId,
+          action: 'RETRY_DRAFT',
+          draftId: draft.id,
+        },
+      });
+    });
+    return { conversationId: draft.conversationId, status: 'DRAFT' as const };
   }
 
   async sendDraft(ownerId: string, draftId: string, content: string) {

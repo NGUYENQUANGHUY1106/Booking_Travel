@@ -93,6 +93,16 @@ export class HotelAiSupportController {
     return message;
   }
 
+  @Post('owner/ai-drafts/:draftId/retry')
+  async retry(
+    @CurrentUser() owner: AuthenticatedUser,
+    @Param('draftId') draftId: string,
+  ) {
+    const result = await this.support.retryDraft(owner.id, draftId);
+    await this.gateway.broadcastAiStatus(result.conversationId);
+    return result;
+  }
+
   @Post('owner/ai-drafts/:draftId/dismiss')
   async dismiss(
     @CurrentUser() owner: AuthenticatedUser,

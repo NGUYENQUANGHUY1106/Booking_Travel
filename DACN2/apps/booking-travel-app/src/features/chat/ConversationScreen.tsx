@@ -160,6 +160,20 @@ export function ConversationScreen({
     } catch { setDraftError('Không bỏ được bản đề xuất.'); }
     finally { setSendingDraftId(null); }
   };
+  const retryDraft = async (item: AiDraft) => {
+    if (sendingDraftId) return;
+    setSendingDraftId(item.id); setDraftError('');
+    try {
+      const result = (await apiClient.post<{ status: 'DRAFT' | 'HANDOFF'; reason?: string }>(`/owner/ai-drafts/${item.id}/retry`)).data;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['owner-ai-drafts', conversationId] }),
+        queryClient.invalidateQueries({ queryKey: ['conversation', conversationId] }),
+      ]);
+      if (result.status === 'DRAFT') setOwnerEdits((current) => { const next = { ...current }; delete next[item.id]; return next; });
+      if (result.status === 'HANDOFF') setDraftError(result.reason ?? 'Câu hỏi này cần Chủ khách sạn trả lời trực tiếp.');
+    } catch { setDraftError('Không thử lại được đề xuất. Kiểm tra trạng thái trợ lý và thử lại.'); }
+    finally { setSendingDraftId(null); }
+  };
 
   return (
     <TravelerScaffold title={`Trò chuyện với ${counterpart}`} back>
@@ -172,12 +186,13 @@ export function ConversationScreen({
         </T>
       </Card>
 
-      {data.aiAwaitingOwner ? <Card><T weight="semibold">{isOwner ? 'Cần bạn tiếp nhận câu hỏi này' : 'Yêu cầu đã chuyển tới Chủ khách sạn'}</T><T style={{ color: colors.muted }}>{isOwner ? 'Bản đề xuất AI chỉ hiển thị với bạn. Hãy kiểm tra trước khi gửi.' : 'Chủ khách sạn sẽ kiểm tra và trả lời. Chưa có nhân viên nào trả lời câu hỏi này.'}</T></Card> : null}
+      {data.aiAwaitingOwner ? <Card><T weight="semibold">{isOwner ? (drafts.data?.some((item) => item.status === 'PENDING') ? 'Có đề xuất chờ bạn duyệt' : 'Cần bạn tiếp nhận câu hỏi này') : 'Yêu cầu đã chuyển tới Chủ khách sạn'}</T><T style={{ color: colors.muted }}>{isOwner ? 'Trợ lý chỉ đề xuất thông tin từ hồ sơ đã duyệt. Câu hỏi ngoài phạm vi cần bạn trả lời trực tiếp.' : 'Chủ khách sạn sẽ kiểm tra và trả lời. Chưa có nhân viên nào trả lời câu hỏi này.'}</T></Card> : null}
       {isOwner ? drafts.data?.map((item) => <Card key={item.id}>
-        <T weight="semibold">{item.status === 'PENDING' ? 'Đề xuất của trợ lý AI' : 'Cần trả lời trực tiếp'}</T>
+        <T weight="semibold">{item.status === 'PENDING' ? 'Đề xuất từ hồ sơ khách sạn' : 'Cần trả lời trực tiếp'}</T>
         <T>Khách hỏi: {item.sourceMessage.content}</T>
         {item.handoffReason ? <T style={{ color: colors.muted }}>{item.handoffReason}</T> : null}
         {item.sourceRefs?.length ? <T style={{ color: colors.muted }}>Nguồn: {item.sourceRefs.map((ref) => `${ref.sourceType} v${ref.version}`).join(', ')}</T> : null}
+        {item.status === 'HANDOFF' ? <Pressable disabled={!!sendingDraftId} onPress={() => void retryDraft(item)}><T style={styles.hotelLink}>Thử lại đề xuất từ hồ sơ</T></Pressable> : null}
         <TextInput accessibilityLabel="Chỉnh câu trả lời cho khách" multiline maxLength={2000} value={ownerEdits[item.id] ?? item.answer ?? ''} onChangeText={(text) => setOwnerEdits((current) => ({ ...current, [item.id]: text }))} style={styles.input} placeholder="Nhập câu trả lời của bạn" />
         <Pressable disabled={!!sendingDraftId} onPress={() => void sendDraft(item)}><T weight="semibold" style={styles.hotelLink}>Gửi với tư cách Chủ khách sạn</T></Pressable>
         <Pressable disabled={!!sendingDraftId} onPress={() => void dismissDraft(item)}><T style={styles.hotelLink}>Bỏ đề xuất, tự trả lời bên dưới</T></Pressable>
