@@ -6,6 +6,7 @@ const { PrismaClient } = require('@prisma/client');
 
 const root = path.resolve(__dirname, '..');
 const backend = path.join(root, 'apps', 'booking-travel-be');
+const jest = path.join(root, 'node_modules', 'jest', 'bin', 'jest.js');
 const databaseName = `booking_travel_tk08_${randomBytes(4).toString('hex')}`;
 const sourceUrl = process.env.DATABASE_URL;
 
@@ -57,7 +58,7 @@ async function main() {
       sourceId: source.id, validFrom: new Date('2025-01-01T00:00:00.000Z'),
     } });
     await testDb.$disconnect();
-    run('Database and HTTP integration regression', [path.join(root, 'node_modules', 'jest', 'bin', 'jest.js'), '--config', './test/jest-e2e.json', '--runInBand'], {
+    run('Core and AI HTTP/PostgreSQL regression', [jest, '--config', './test/jest-e2e.json', '--runInBand', '--testTimeout', '30000'], {
       RUN_DB_INVENTORY_E2E: '1',
       RUN_DB_PAYMENT_E2E: '1',
       RUN_DB_AUTH_E2E: '1',
@@ -68,7 +69,18 @@ async function main() {
       RUN_DB_STAY_E2E: '1',
       RUN_DB_PRICING_E2E: '1',
       RUN_DB_REV01_E2E: '1',
+      RUN_DB_AI01_E2E: '1',
+      RUN_DB_AI02_E2E: '1',
+      RUN_DB_HISTORY_E2E: '1',
+      RUN_DB_RECOMMENDATIONS_E2E: '1',
+      RUN_DB_REVIEW_SUMMARY_E2E: '1',
+      RUN_GEMINI_REVIEW_E2E: '0',
+      AI_EMBEDDING_ENABLED: 'false',
     });
+    run('Hotel embeddings with pgvector and fixture vectors', [
+      jest, '--runInBand', '--testTimeout', '30000', '--runTestsByPath',
+      'src/modules/ai/hotel-embedding.integration.spec.ts',
+    ], { AI_TEST_DATABASE_URL: testUrl.toString() });
     console.log('[TK-08] Database gates passed.');
   } finally {
     if (created) {

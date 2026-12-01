@@ -233,6 +233,8 @@ npm.cmd run dev:api
 
 ## Kiểm tra chất lượng
 
+Xem [hướng dẫn kiểm thử core và AI cơ bản](docs/testing/SCRUM-102-TK-09-TEST-GUIDE.md) để chạy E2E trên PostgreSQL riêng và kiểm tra các luồng trước khi phát hành.
+
 ```powershell
 npm.cmd run build
 npm.cmd run lint
