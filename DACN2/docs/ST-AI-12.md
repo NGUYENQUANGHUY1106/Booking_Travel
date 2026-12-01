@@ -13,6 +13,12 @@ Nguồn là snapshot của `HotelSubmission` trạng thái `APPROVED`, đúng `H
 
 Provider dùng cấu hình server hiện có `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` (xem `.env.example`). Chỉ intent và một fact công khai đi tới provider, không gửi lịch sử chat, mã booking, token hoặc PII của khách. Provider không cấu hình thì trạng thái setup `UNAVAILABLE`; cuộc trò chuyện đang bật trợ lý sẽ tạo handoff nếu provider lỗi.
 
+### AI local không cần khóa trả phí
+
+Máy phát triển có thể chạy Ollama qua `docker compose --profile ai up -d ollama` tại `DACN2`, rồi tải model bằng `docker compose exec ollama ollama pull qwen2.5:1.5b`. Backend chạy trên Windows dùng `AI_PROVIDER=ollama`, `AI_BASE_URL=http://127.0.0.1:11434/v1`, `AI_API_KEY=ollama`, `AI_MODEL=qwen2.5:1.5b`, `AI_TIMEOUT_MS=60000` trong `.env`. `AI_API_KEY=ollama` là chuỗi giả theo giao thức tương thích OpenAI; Ollama local bỏ qua giá trị này. Không đặt khóa thật vào Git hoặc `EXPO_PUBLIC_*`. Sau khi sửa `.env`, **khởi động lại `dev:api`** để backend đọc cấu hình mới. Màn Owner chỉ cho bật khi Ollama đang chạy và model đã tải.
+
+Nếu Docker Desktop không chạy được, có thể dùng dịch vụ AI tương thích OpenAI: thay các giá trị `AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` trong `.env` bằng thông số của dịch vụ đó; không thêm dòng trùng khóa ở cuối file. Khóa phải do chủ tài khoản dịch vụ cấp, không thể sinh từ mã nguồn. Backend gọi `/chat/completions` từ server; ứng dụng Expo không nhận khóa. Với provider không phải Ollama, nút Bật kiểm tra đủ cấu hình; hãy dùng **Xem trước** để xác nhận kết nối và model trước khi bật.
+
 ## API và dữ liệu
 
 - `GET/PATCH /owner/hotels/:hotelId/ai-support`: đọc hoặc bật/tắt cấu hình.

@@ -16,6 +16,35 @@ describe('AssistantProvider', () => {
     expect(provider.configured()).toBe(false);
   });
 
+  it('checks that a local Ollama model is downloaded before enabling support', async () => {
+    const values: Record<string, string> = {
+      'ai.provider': 'ollama',
+      'ai.baseUrl': 'http://127.0.0.1:11434/v1',
+      'ai.apiKey': 'ollama',
+      'ai.model': 'qwen2.5:1.5b',
+    };
+    const config = { get: jest.fn((key: string) => values[key]) };
+    const provider = new AssistantProvider(config as unknown as ConfigService);
+    const fetchMock = jest
+      .fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ models: [{ name: 'qwen2.5:1.5b' }] }), {
+          status: 200,
+        }),
+      );
+    global.fetch = fetchMock;
+
+    await expect(provider.ready()).resolves.toBe(true);
+    expect(fetchMock.mock.calls[0]?.[0]).toEqual(
+      new URL('http://127.0.0.1:11434/api/tags'),
+    );
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ models: [] }), { status: 200 }),
+    );
+    await expect(provider.ready()).resolves.toBe(false);
+  });
+
   it('calls an OpenAI-compatible endpoint without exposing the key in output', async () => {
     const values: Record<string, string | number> = {
       'ai.baseUrl': 'https://provider.example/v1/',

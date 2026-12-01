@@ -226,19 +226,20 @@ export class HotelAiSupportService {
 
   async setup(ownerId: string, hotelId: string) {
     await this.owned(ownerId, hotelId);
-    const [config, source] = await Promise.all([
+    const [config, source, providerReady] = await Promise.all([
       this.prisma.hotelAiSupportConfig.findUnique({ where: { hotelId } }),
       this.source(hotelId),
+      this.provider.ready(),
     ]);
     return {
       hotelId,
       enabled: config?.enabled ?? false,
       mode: 'OWNER_APPROVAL' as const,
-      available: !!source && this.provider.configured(),
+      available: !!source && providerReady,
       reason: !source
         ? 'Khách sạn chưa có hồ sơ công khai được duyệt.'
-        : !this.provider.configured()
-          ? 'Chưa cấu hình AI provider trên server.'
+        : !providerReady
+          ? 'AI provider chưa chạy hoặc chưa có model đã cấu hình.'
           : null,
       sourceVersion: source?.version ?? null,
       officialInformation: source
@@ -251,7 +252,7 @@ export class HotelAiSupportService {
     await this.owned(ownerId, hotelId);
     if (
       enabled &&
-      (!(await this.source(hotelId)) || !this.provider.configured())
+      (!(await this.source(hotelId)) || !(await this.provider.ready()))
     ) {
       throw new ConflictException(
         'Cần hồ sơ khách sạn được duyệt và AI provider trước khi bật.',

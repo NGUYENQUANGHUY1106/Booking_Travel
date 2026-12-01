@@ -14,6 +14,7 @@ describe('HotelAiSupportService', () => {
   const conversationFindFirst = jest.fn();
   const providerComplete = jest.fn();
   const providerConfigured = jest.fn(() => true);
+  const providerReady = jest.fn<Promise<boolean>, []>();
   const prisma = {
     hotel: { findFirst: hotelFindFirst },
     hotelSubmission: { findFirst: submissionFindFirst },
@@ -24,6 +25,7 @@ describe('HotelAiSupportService', () => {
   } as unknown as PrismaService;
   const provider = {
     configured: providerConfigured,
+    ready: providerReady,
     complete: providerComplete,
   } as unknown as AssistantProvider;
   const service = new HotelAiSupportService(prisma, provider);
@@ -31,6 +33,7 @@ describe('HotelAiSupportService', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     providerConfigured.mockReturnValue(true);
+    providerReady.mockResolvedValue(true);
     hotelFindFirst.mockImplementation(({ where }: { where: { id: string } }) =>
       Promise.resolve({ id: where.id, name: where.id, profileVersion: 3 }),
     );
@@ -51,6 +54,21 @@ describe('HotelAiSupportService', () => {
       answer: 'Khách sạn nhận phòng lúc 14:00.',
       model: 'test',
       provider: 'test',
+    });
+  });
+
+  it('only offers the enable action when the configured model is running', async () => {
+    configFindUnique.mockResolvedValue(null);
+    await expect(service.setup('owner-a', 'hotel-a')).resolves.toMatchObject({
+      enabled: false,
+      available: true,
+      sourceVersion: 3,
+    });
+
+    providerReady.mockResolvedValue(false);
+    await expect(service.setup('owner-a', 'hotel-a')).resolves.toMatchObject({
+      enabled: false,
+      available: false,
     });
   });
 

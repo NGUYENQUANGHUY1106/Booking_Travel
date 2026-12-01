@@ -32,6 +32,33 @@ export class AssistantProvider {
     );
   }
 
+  async ready() {
+    if (!this.configured()) return false;
+    if (this.config.get<string>('ai.provider') !== 'ollama') return true;
+
+    const baseUrl = this.config.get<string>('ai.baseUrl');
+    const model = this.config.get<string>('ai.model');
+    if (!baseUrl || !model) return false;
+
+    try {
+      const response = await fetch(new URL('/api/tags', baseUrl), {
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!response.ok) return false;
+      const payload = (await response.json()) as {
+        models?: Array<{ name?: unknown; model?: unknown }>;
+      };
+      return (
+        Array.isArray(payload.models) &&
+        payload.models.some(
+          (item) => item.name === model || item.model === model,
+        )
+      );
+    } catch {
+      return false;
+    }
+  }
+
   async complete(
     input: AssistantProviderInput,
   ): Promise<AssistantProviderOutput> {
