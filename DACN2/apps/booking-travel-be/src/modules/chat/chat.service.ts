@@ -4,10 +4,21 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { HotelStatus } from '@prisma/client';
+import { ChatMessageType, HotelStatus, Prisma } from '@prisma/client';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { CreateConversationDto } from './dto/create-conversation.dto';
+import type { SendChatAttachmentDto } from './dto/chat-attachment.dto';
+
+const BOOKING_CARD_SELECT = {
+  id: true,
+  code: true,
+  hotelNameSnapshot: true,
+  roomNameSnapshot: true,
+  checkIn: true,
+  checkOut: true,
+  status: true,
+} as const;
 
 const CONVERSATION_SELECT = {
   id: true,
@@ -34,6 +45,11 @@ const MESSAGE_SELECT = {
   conversationId: true,
   senderId: true,
   content: true,
+  type: true,
+  payload: true,
+  attachment: {
+    select: { id: true, fileName: true, mimeType: true, sizeBytes: true },
+  },
   createdAt: true,
   readAt: true,
   sender: { select: { id: true, fullName: true, avatarUrl: true } },
@@ -149,7 +165,7 @@ export class ChatService {
         id,
         OR: [{ userId }, { hotel: { ownerId: userId, deletedAt: null } }],
       },
-      select: { id: true },
+      select: { id: true, userId: true, hotelId: true },
     });
     if (!conversation) {
       throw new ForbiddenException('Bạn không thuộc cuộc trò chuyện này.');
@@ -177,13 +193,118 @@ export class ChatService {
       throw new BadRequestException('Nội dung tin nhắn không hợp lệ.');
     }
 
+    return this.persist({
+      conversationId,
+      senderId,
+      content: normalizedContent,
+    });
+  }
+
+  async bookingCards(conversationId: string, requesterId: string) {
+    const { userId, hotelId } = await this.assertParticipant(
+      conversationId,
+      requesterId,
+    );
+    return this.prisma.booking.findMany({
+      where: { userId, hotelId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 30,
+      select: BOOKING_CARD_SELECT,
+    });
+  }
+
+  async sendAttachment(input: SendChatAttachmentDto, senderId: string) {
+    const { conversationId, kind, id, latitude, longitude } = input;
+    const { userId, hotelId } = await this.assertParticipant(
+      conversationId,
+      senderId,
+    );
+    if (kind === 'LOCATION') {
+      if (
+        typeof latitude !== 'number' ||
+        typeof longitude !== 'number' ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        Math.abs(latitude) > 90 ||
+        Math.abs(longitude) > 180
+      )
+        throw new BadRequestException('Tọa độ không hợp lệ.');
+      return this.persist({
+        conversationId,
+        senderId,
+        type: 'LOCATION',
+        content: 'Vị trí',
+        payload: { latitude, longitude },
+      });
+    }
+    if (kind === 'BOOKING_CARD') {
+      if (!id) throw new BadRequestException('Hãy chọn một đặt phòng.');
+      const booking = await this.prisma.booking.findFirst({
+        where: { id, userId, hotelId },
+        select: BOOKING_CARD_SELECT,
+      });
+      if (!booking)
+        throw new NotFoundException(
+          'Không tìm thấy đặt phòng của cuộc trò chuyện.',
+        );
+      return this.persist({
+        conversationId,
+        senderId,
+        type: 'BOOKING_CARD',
+        content: 'Thẻ đặt phòng',
+        payload: {
+          ...booking,
+          checkIn: booking.checkIn.toISOString(),
+          checkOut: booking.checkOut.toISOString(),
+        },
+      });
+    }
+    if (!id || kind !== 'MEDIA')
+      throw new BadRequestException('Hãy chọn một tệp.');
+    const media = await this.prisma.chatAttachment.findFirst({
+      where: {
+        id,
+        conversationId,
+        uploaderId: senderId,
+        objectKey: { not: null },
+      },
+      select: { id: true, mimeType: true },
+    });
+    if (!media) throw new NotFoundException('Không tìm thấy tệp đã xác minh.');
+    const type = media.mimeType.startsWith('image/')
+      ? ChatMessageType.IMAGE
+      : ChatMessageType.FILE;
+    try {
+      return await this.persist({
+        conversationId,
+        senderId,
+        attachmentId: media.id,
+        type,
+        content: type === 'IMAGE' ? 'Ảnh' : 'Tệp đính kèm',
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        const existing = await this.prisma.message.findUnique({
+          where: { attachmentId: media.id, conversationId, senderId },
+          select: MESSAGE_SELECT,
+        });
+        if (existing) return existing;
+      }
+      throw error;
+    }
+  }
+
+  private async persist(data: Prisma.MessageUncheckedCreateInput) {
     const [message] = await this.prisma.$transaction([
       this.prisma.message.create({
-        data: { conversationId, senderId, content: normalizedContent },
+        data,
         select: MESSAGE_SELECT,
       }),
       this.prisma.conversation.update({
-        where: { id: conversationId },
+        where: { id: data.conversationId },
         data: { updatedAt: new Date() },
       }),
     ]);

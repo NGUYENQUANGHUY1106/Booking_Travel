@@ -60,6 +60,7 @@ async function main() {
     await testDb.$disconnect();
     run('Core and AI HTTP/PostgreSQL regression', [jest, '--config', './test/jest-e2e.json', '--runInBand', '--testTimeout', '30000'], {
       RUN_DB_INVENTORY_E2E: '1',
+      RUN_DB_CHAT_ATTACHMENTS_E2E: '1',
       RUN_DB_PRICE_INSIGHT_E2E: '1',
       RUN_DB_PAYMENT_E2E: '1',
       RUN_DB_AUTH_E2E: '1',

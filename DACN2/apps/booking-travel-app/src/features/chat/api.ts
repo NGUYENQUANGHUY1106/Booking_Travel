@@ -20,10 +20,28 @@ export type ChatMessage = {
   conversationId: string;
   senderId: string;
   content: string;
+  type?: "TEXT" | "IMAGE" | "FILE" | "LOCATION" | "BOOKING_CARD";
+  payload?: BookingCard | ChatLocation | null;
+  attachment?: { id: string; fileName: string; mimeType: string; sizeBytes: number } | null;
   createdAt: string;
   readAt: string | null;
   sender: { id: string; fullName: string; avatarUrl: string | null };
 };
+
+export type BookingCard = {
+  id: string;
+  code: string;
+  hotelNameSnapshot: string;
+  roomNameSnapshot: string;
+  checkIn: string;
+  checkOut: string;
+  status: string;
+};
+
+export type ChatLocation = { latitude: number; longitude: number };
+export type AttachmentInput =
+  | { kind: "MEDIA" | "BOOKING_CARD"; id: string }
+  | ({ kind: "LOCATION" } & ChatLocation);
 
 export type ConversationSummary = Conversation & {
   lastMessage: ChatMessage | null;

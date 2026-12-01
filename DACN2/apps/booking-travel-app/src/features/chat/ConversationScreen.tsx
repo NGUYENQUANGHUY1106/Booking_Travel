@@ -23,6 +23,7 @@ import {
   useConversationMessages,
 } from "./api";
 import { type ReadReceipt, useConversationRealtime } from "./realtime";
+import { ChatAttachmentComposer, ChatAttachmentMessage } from "./ChatAttachments";
 
 function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
   const messages = new Map(current.map((message) => [message.id, message]));
@@ -171,9 +172,9 @@ export function ConversationScreen({
                       {message.sender.fullName}
                     </T>
                   ) : null}
-                  <T style={mine ? styles.mineText : undefined}>
+                  {message.type && message.type !== "TEXT" ? <ChatAttachmentMessage message={message} /> : <T style={mine ? styles.mineText : undefined}>
                     {message.content}
-                  </T>
+                  </T>}
                   <T style={[styles.time, mine ? styles.mineTime : undefined]}>
                     {mine && message.readAt
                       ? "Đã đọc"
@@ -194,6 +195,7 @@ export function ConversationScreen({
       )}
 
       {realtime.error ? <T style={styles.error}>{realtime.error}</T> : null}
+      <ChatAttachmentComposer key={conversationId} conversationId={conversationId} disabled={!realtime.connected || realtime.sending} send={realtime.send} />
       <View style={styles.composer}>
         <TextInput
           accessibilityLabel="Nội dung tin nhắn"
