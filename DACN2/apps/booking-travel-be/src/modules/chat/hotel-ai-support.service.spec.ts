@@ -13,7 +13,10 @@ describe('HotelAiSupportService', () => {
   const submissionFindFirst = jest.fn();
   const configFindUnique = jest.fn();
   const messageFindUnique = jest.fn();
-  const messageCreate = jest.fn();
+  const messageCreate = jest.fn<
+    Promise<{ id: string; conversationId: string }>,
+    [unknown]
+  >();
   const draftCreate = jest.fn();
   const draftFindFirst = jest.fn();
   const draftCount = jest.fn();
