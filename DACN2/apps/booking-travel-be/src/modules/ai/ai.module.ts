@@ -1,6 +1,7 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from '../auth/auth.module';
+import { BookingsModule } from '../bookings/bookings.module';
 import { HotelsModule } from '../hotels/hotels.module';
 import { AssistantProvider } from './assistant-provider';
 import { AssistantRetrievalService } from './assistant-retrieval.service';
@@ -14,14 +15,21 @@ import { HotelEmbeddingService } from './hotel-embedding.service';
 import { SmartSearchService } from './smart-search.service';
 import { ReviewSummaryService } from './review-summary.service';
 import { ReviewSummaryProvider } from './review-summary.provider';
+import { PriceInsightController } from './price-insight.controller';
+import { PriceInsightService } from './price-insight.service';
 
 @Module({
   imports: [
     forwardRef(() => HotelsModule),
     AuthModule,
+    BookingsModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 20 }]),
   ],
-  controllers: [AiController, HotelRecommendationsController],
+  controllers: [
+    AiController,
+    HotelRecommendationsController,
+    PriceInsightController,
+  ],
   providers: [
     SmartSearchService,
     ReviewSummaryService,
@@ -33,6 +41,7 @@ import { ReviewSummaryProvider } from './review-summary.provider';
     HotelEmbeddingService,
     HotelEmbeddingQueueService,
     HotelRecommendationsService,
+    PriceInsightService,
   ],
   exports: [HotelEmbeddingService, HotelEmbeddingQueueService],
 })

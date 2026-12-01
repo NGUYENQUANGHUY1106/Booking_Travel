@@ -57,5 +57,6 @@ import { StayCompletionService } from './stay-completion.service';
     StayReminderService,
     StayCompletionService,
   ],
+  exports: [BookingQuoteToken],
 })
 export class BookingsModule {}
