@@ -52,6 +52,18 @@ type Preferences = Pick<
   | 'tripTypes'
 >;
 
+type MatchFactor = {
+  code: 'BUDGET' | 'ACCOMMODATION' | 'AMENITIES' | 'AREA' | 'TRIP_TYPE';
+  points: number;
+  maxPoints: number;
+  label: string;
+};
+
+const RANKING_CAPS: Partial<Record<MatchFactor['code'], number>> = {
+  AMENITIES: 6,
+  AREA: 4,
+};
+
 const normalize = (text: string) =>
   text
     .normalize('NFD')
@@ -69,9 +81,8 @@ function matchPreferences(
   stayNights?: number,
   roomCount = 1,
 ) {
-  let points = 0;
-  const reasons: string[] = [];
-  if (!preference) return { points, reasons };
+  const factors: MatchFactor[] = [];
+  if (!preference) return factors;
   const price =
     stayNights && hotel.stayPriceFrom
       ? Number(hotel.stayPriceFrom) / (stayNights * roomCount)
@@ -82,56 +93,91 @@ function matchPreferences(
     hotel.amenities.map(({ name }) => [normalize(name), name]),
   );
 
-  if (
-    price !== null &&
-    hotel.currency === preference.currency &&
-    (preference.budgetMin !== null || preference.budgetMax !== null) &&
-    price >= (preference.budgetMin ?? 0) &&
-    price <= (preference.budgetMax ?? Infinity)
-  ) {
-    points += 5;
-    reasons.push(
-      stayNights
-        ? 'Giá trung bình mỗi phòng mỗi đêm phù hợp ngân sách'
-        : 'Giá phòng từ phù hợp với ngân sách đã chọn',
-    );
+  if (preference.budgetMin !== null || preference.budgetMax !== null) {
+    const comparable =
+      price !== null &&
+      Number.isFinite(price) &&
+      hotel.currency === preference.currency;
+    const matched =
+      comparable &&
+      price >= (preference.budgetMin ?? 0) &&
+      price <= (preference.budgetMax ?? Infinity);
+    const matchLabel = stayNights
+      ? 'Giá trung bình mỗi phòng mỗi đêm phù hợp ngân sách'
+      : 'Giá phòng từ phù hợp với ngân sách đã chọn';
+    factors.push({
+      code: 'BUDGET',
+      points: matched ? 5 : 0,
+      maxPoints: 5,
+      label: matched
+        ? matchLabel
+        : comparable
+          ? 'Giá ngoài khoảng ngân sách đã chọn'
+          : 'Chưa có giá cùng đơn vị tiền tệ để đối chiếu ngân sách',
+    });
   }
-  if (
-    hotel.accommodationType &&
-    preference.accommodationTypes.includes(hotel.accommodationType)
-  ) {
-    points += 4;
-    reasons.push('Đúng loại chỗ ở bạn đã chọn');
+  if (preference.accommodationTypes.length) {
+    const matched =
+      hotel.accommodationType &&
+      preference.accommodationTypes.includes(hotel.accommodationType);
+    factors.push({
+      code: 'ACCOMMODATION',
+      points: matched ? 4 : 0,
+      maxPoints: 4,
+      label: matched
+        ? 'Đúng loại chỗ ở bạn đã chọn'
+        : 'Chưa xác nhận khớp loại chỗ ở đã chọn',
+    });
   }
 
   const selectedAmenities = preference.preferredAmenities.flatMap((amenity) => {
     const name = matchName(AMENITY_NAMES[amenity], amenities);
     return name ? [name] : [];
   });
-  if (selectedAmenities.length) {
-    points += Math.min(selectedAmenities.length, 3) * 2;
-    reasons.push(
-      'Có tiện nghi bạn chọn: ' + selectedAmenities.slice(0, 3).join(', '),
-    );
+  if (preference.preferredAmenities.length) {
+    factors.push({
+      code: 'AMENITIES',
+      points: selectedAmenities.length * 2,
+      maxPoints: preference.preferredAmenities.length * 2,
+      label: selectedAmenities.length
+        ? 'Có tiện nghi bạn chọn: ' + selectedAmenities.join(', ')
+        : 'Chưa xác nhận có tiện nghi bạn chọn',
+    });
   }
   const selectedAreas = preference.preferredAreas.flatMap((area) => {
     const name = matchName(AREA_NAMES[area], amenities);
     return name ? [name] : [];
   });
-  if (selectedAreas.length) {
-    points += Math.min(selectedAreas.length, 2) * 2;
-    reasons.push('Phù hợp khu vực bạn chọn: ' + selectedAreas.join(', '));
+  if (preference.preferredAreas.length) {
+    factors.push({
+      code: 'AREA',
+      points: selectedAreas.length * 2,
+      maxPoints: preference.preferredAreas.length * 2,
+      label: selectedAreas.length
+        ? 'Phù hợp khu vực bạn chọn: ' + selectedAreas.join(', ')
+        : 'Chưa xác nhận khớp đặc điểm khu vực đã chọn',
+    });
   }
-  for (const trip of preference.tripTypes) {
-    const amenity = TRIP_AMENITIES[trip];
-    const name = amenity && matchName(AMENITY_NAMES[amenity], amenities);
-    if (name && !selectedAmenities.includes(name)) {
-      points += 1;
-      reasons.push(name + ' phù hợp với loại chuyến đi của bạn');
-      break;
-    }
+  const tripAmenities = preference.tripTypes
+    .map((trip) => TRIP_AMENITIES[trip])
+    .filter(
+      (amenity): amenity is TravelAmenityPreference =>
+        !!amenity && !preference.preferredAmenities.includes(amenity),
+    );
+  if (tripAmenities.length) {
+    const name = tripAmenities
+      .map((amenity) => matchName(AMENITY_NAMES[amenity], amenities))
+      .find(Boolean);
+    factors.push({
+      code: 'TRIP_TYPE',
+      points: name ? 1 : 0,
+      maxPoints: 1,
+      label: name
+        ? name + ' phù hợp với loại chuyến đi của bạn'
+        : 'Chưa xác nhận có tiện nghi phù hợp loại chuyến đi',
+    });
   }
-  return { points, reasons };
+  return factors;
 }
 
 @Injectable()
@@ -168,18 +214,38 @@ export class HotelRecommendationsService {
     // Weight very small review samples towards the neutral prior.
     const items = candidates
       .map((hotel) => {
-        const { points, reasons } = matchPreferences(
+        const factors = matchPreferences(
           hotel,
           preference,
           stayNights,
           context.rooms,
+        );
+        const points = factors.reduce((sum, factor) => sum + factor.points, 0);
+        const maxPoints = factors.reduce(
+          (sum, factor) => sum + factor.maxPoints,
+          0,
+        );
+        const reasons = factors
+          .filter((factor) => factor.points > 0)
+          .map((factor) => factor.label);
+        // Keep the existing discovery ranking, even when many preferences are selected.
+        const rankingPoints = factors.reduce(
+          (sum, { code, points }) =>
+            sum + Math.min(points, RANKING_CAPS[code] ?? points),
+          0,
         );
         const quality =
           hotel.reviewScore === null
             ? 0
             : (hotel.reviewScore * hotel.reviewCount + 7 * 5) /
               (hotel.reviewCount + 5);
-        return { hotel, reasons, score: points + quality * 0.25 };
+        return {
+          hotel,
+          reasons,
+          matchBreakdown: factors,
+          matchScore: maxPoints ? Math.round((100 * points) / maxPoints) : null,
+          score: rankingPoints + quality * 0.25,
+        };
       })
       .sort(
         (left, right) =>
@@ -192,7 +258,9 @@ export class HotelRecommendationsService {
       mode: items.some(({ reasons }) => reasons.length)
         ? 'PERSONALIZED'
         : 'DISCOVERY',
-      items: items.map(({ hotel, reasons }) => ({
+      items: items.map(({ hotel, reasons, matchScore, matchBreakdown }) => ({
+        matchScore,
+        matchBreakdown,
         reasons: reasons.length
           ? reasons
           : hotel.reviewCount > 0

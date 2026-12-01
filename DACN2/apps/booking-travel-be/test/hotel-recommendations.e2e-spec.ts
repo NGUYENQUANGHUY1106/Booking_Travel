@@ -15,6 +15,8 @@ type Results = {
   items: {
     hotel: { id: string; stayNights?: number; stayPriceFrom?: string };
     reasons: string[];
+    matchScore: number | null;
+    matchBreakdown: { code: string; points: number; maxPoints: number }[];
   }[];
 };
 
@@ -144,6 +146,10 @@ db('ST-AI-03 recommendations with PostgreSQL', () => {
       premium.id,
       budget.id,
     ]);
+    expect(fallback.items.map(({ matchScore }) => matchScore)).toEqual([
+      null,
+      null,
+    ]);
     const newAccount = await http
       .get(path)
       .query({ search: destination })
@@ -159,6 +165,12 @@ db('ST-AI-03 recommendations with PostgreSQL', () => {
     const economical = forBudget.body as Results;
     expect(economical.mode).toBe('PERSONALIZED');
     expect(economical.items[0].hotel.id).toBe(budget.id);
+    expect(economical.items[0].matchScore).toBe(100);
+    expect(economical.items[0].matchBreakdown).toMatchObject([
+      { code: 'BUDGET', points: 5, maxPoints: 5 },
+      { code: 'ACCOMMODATION', points: 4, maxPoints: 4 },
+    ]);
+    expect(economical.items[1].matchScore).toBe(0);
     expect(economical.items[0].reasons).toContain(
       'Đúng loại chỗ ở bạn đã chọn',
     );
@@ -172,6 +184,7 @@ db('ST-AI-03 recommendations with PostgreSQL', () => {
     const luxury = forPremium.body as Results;
     expect(luxury.mode).toBe('PERSONALIZED');
     expect(luxury.items.map(({ hotel }) => hotel.id)).toEqual([premium.id]);
+    expect(luxury.items[0].matchScore).toBe(100);
 
     const arrivals = new Date(Date.now() + 60 * 86_400_000)
       .toISOString()

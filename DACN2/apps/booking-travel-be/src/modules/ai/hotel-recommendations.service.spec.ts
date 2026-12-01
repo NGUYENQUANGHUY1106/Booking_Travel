@@ -48,6 +48,10 @@ describe('HotelRecommendationsService', () => {
     const result = await service.list({ limit: 1, search: 'Đà Nẵng' });
     expect(result.mode).toBe('DISCOVERY');
     expect(result.items.map(({ hotel }) => hotel.id)).toEqual([topRated.id]);
+    expect(result.items[0]).toMatchObject({
+      matchScore: null,
+      matchBreakdown: [],
+    });
     expect(findUnique).not.toHaveBeenCalled();
     expect(list).toHaveBeenCalledTimes(1);
     expect(list).toHaveBeenCalledWith({ search: 'Đà Nẵng' });
@@ -58,6 +62,12 @@ describe('HotelRecommendationsService', () => {
     const result = await service.list({}, actor);
     expect(result.mode).toBe('PERSONALIZED');
     expect(result.items[0].hotel.id).toBe(preferred.id);
+    expect(result.items[0].matchScore).toBe(100);
+    expect(result.items[0].matchBreakdown).toMatchObject([
+      { code: 'BUDGET', points: 5, maxPoints: 5 },
+      { code: 'AMENITIES', points: 2, maxPoints: 2 },
+      { code: 'AREA', points: 2, maxPoints: 2 },
+    ]);
     expect(result.items[0].reasons).toEqual([
       'Giá phòng từ phù hợp với ngân sách đã chọn',
       'Có tiện nghi bạn chọn: Hồ bơi',
@@ -66,10 +76,65 @@ describe('HotelRecommendationsService', () => {
     expect(result.items[1].reasons).toEqual([
       'Xếp hạng theo điểm và số lượt đánh giá',
     ]);
+    expect(result.items[1].matchScore).toBe(0);
     expect(findUnique).toHaveBeenCalledTimes(1);
     expect(findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: actor.id } }),
     );
     expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it('compares the stay price per room per night, without counting the same amenity twice', async () => {
+    const { service, list, findUnique } = setup();
+    list.mockResolvedValue([
+      {
+        ...preferred,
+        stayPriceFrom: '3200000',
+        amenities: [{ name: 'Wi-Fi' }],
+      },
+    ]);
+    const preferences = (await findUnique()) as {
+      budgetMax: number;
+      preferredAmenities: string[];
+    };
+    findUnique.mockResolvedValue({
+      ...preferences,
+      preferredAmenities: ['WIFI', 'POOL'],
+      preferredAreas: [],
+      tripTypes: ['BUSINESS'],
+    });
+    const { items } = await service.list(
+      { checkIn: '2030-04-01', checkOut: '2030-04-03', rooms: 2 },
+      actor,
+    );
+    expect(items[0].matchScore).toBe(22);
+    expect(items[0].matchBreakdown).toMatchObject([
+      { code: 'BUDGET', points: 0, maxPoints: 5 },
+      { code: 'AMENITIES', points: 2, maxPoints: 4 },
+    ]);
+  });
+
+  it('does not grant a perfect score when additional selected amenities are missing', async () => {
+    const { service, list, findUnique } = setup();
+    list.mockResolvedValue([
+      {
+        ...preferred,
+        amenities: ['Wi-Fi', 'Hồ bơi', 'Bữa sáng'].map((name) => ({ name })),
+      },
+    ]);
+    findUnique.mockResolvedValue({
+      budgetMin: null,
+      budgetMax: null,
+      currency: 'VND',
+      accommodationTypes: [],
+      preferredAmenities: ['WIFI', 'POOL', 'BREAKFAST', 'GYM'],
+      preferredAreas: [],
+      tripTypes: [],
+    });
+    const { items } = await service.list({}, actor);
+    expect(items[0].matchScore).toBe(75);
+    expect(items[0].matchBreakdown).toMatchObject([
+      { code: 'AMENITIES', points: 6, maxPoints: 8 },
+    ]);
   });
 });

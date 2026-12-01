@@ -19,6 +19,7 @@ import {
   type DiscoveryCategory,
 } from "./hotel-discovery";
 import { useHotelRecommendations } from "./hotel-recommendations";
+import { HotelMatchExplanation } from "./HotelMatchExplanation";
 import { PublicHotelCard } from "./PublicHotelCard";
 import {
   publicMediaUrl,
@@ -320,12 +321,10 @@ export function HomeScreen() {
               onPress={() => void recommendations.refetch()}
             />
           ) : null}
-          {suggested?.items.map(({ hotel, reasons }) => (
-            <View key={hotel.id} style={{ gap: 6 }}>
-              <PublicHotelCard hotel={hotel} fromSearch />
-              {reasons.length ? (
-                <T style={styles.stateText}>{reasons.join(" · ")}</T>
-              ) : null}
+          {suggested?.items.map((item) => (
+            <View key={item.hotel.id} style={{ gap: 6 }}>
+              <PublicHotelCard hotel={item.hotel} fromSearch />
+              <HotelMatchExplanation recommendation={item} />
             </View>
           ))}
           {suggested?.items.length === 0 ? (

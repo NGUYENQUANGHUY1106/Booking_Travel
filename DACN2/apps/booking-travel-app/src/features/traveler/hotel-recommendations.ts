@@ -6,9 +6,21 @@ import { useTravelerStore } from "./store";
 
 export const HOTEL_RECOMMENDATIONS_KEY = ["hotel-recommendations"] as const;
 
+export type HotelRecommendation = {
+  hotel: PublicHotel;
+  reasons: string[];
+  matchScore?: number | null;
+  matchBreakdown?: {
+    code: "BUDGET" | "ACCOMMODATION" | "AMENITIES" | "AREA" | "TRIP_TYPE";
+    points: number;
+    maxPoints: number;
+    label: string;
+  }[];
+};
+
 type Recommendations = {
   mode: "PERSONALIZED" | "DISCOVERY";
-  items: { hotel: PublicHotel; reasons: string[] }[];
+  items: HotelRecommendation[];
 };
 
 export function useHotelRecommendations(enabled: boolean) {
