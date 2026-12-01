@@ -60,6 +60,7 @@ export function OwnerInventoryScreen({
     hotelId?: string;
     roomId?: string;
     date?: string;
+    endDate?: string;
   }>();
   const session = useTravelerStore((state) => state.session);
   const userId =
@@ -82,7 +83,7 @@ export function OwnerInventoryScreen({
       : todayInVietnam().slice(0, 7),
   );
   const [start, setStart] = useState<string | undefined>(params.date);
-  const [end, setEnd] = useState<string | undefined>();
+  const [end, setEnd] = useState<string | undefined>(params.endDate);
   const [sheet, setSheet] = useState<SheetMode | null>(
     variant === "block" ? "block" : null,
   );
@@ -422,7 +423,7 @@ export function OwnerInventoryScreen({
           onPress={() =>
             router.push({
               pathname: "/hotel-owner/pricing",
-              params: { hotelId, roomId, date: start?.slice(0, 7) === month ? start : `${month}-01` },
+              params: { hotelId, roomId, date: start?.slice(0, 7) === month ? start : `${month}-01`, ...(end ? { endDate: end } : {}) },
             } as never)
           }
         />
@@ -562,6 +563,30 @@ export function OwnerInventoryScreen({
                 {selectedDays.map((item) => item.effectiveCapacity).join(", ")}{" "}
                 phòng theo từng đêm.
               </Text>
+              {variant === "calendar" ? (
+                <>
+                  <OwnerButton
+                    label="Xem gợi ý giá AI cho ngày đã chọn"
+                    secondary
+                    disabled={selectedDays[0].date < today || selectedDays.length > 14}
+                    onPress={() => {
+                      if (!hotelId || !roomId) return;
+                      router.push({
+                        pathname: "/hotel-owner/screen/[id]",
+                        params: {
+                          id: "pricing-ai",
+                          hotelId,
+                          roomId,
+                          startDate: selectedDays[0].date,
+                          endDateExclusive: nextDate(selectedDays[selectedDays.length - 1].date),
+                          returnTo: "availability",
+                        },
+                      } as never);
+                    }}
+                  />
+                  {selectedDays.length > 14 ? <Text style={styles.muted}>Gợi ý giá tối đa 14 đêm mỗi lần.</Text> : null}
+                </>
+              ) : null}
               <View style={styles.actions}>
                 <View style={styles.flex}>
                   <OwnerButton

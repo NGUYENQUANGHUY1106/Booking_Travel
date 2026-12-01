@@ -35,7 +35,7 @@ const errorText = (cause: unknown) => {
 };
 
 export function OwnerPricingScreen() {
-  const params = useLocalSearchParams<{ hotelId?: string; roomId?: string; date?: string }>();
+  const params = useLocalSearchParams<{ hotelId?: string; roomId?: string; date?: string; endDate?: string }>();
   const session = useTravelerStore((state) => state.session);
   const userId = session?.mode === 'api' && session.role === 'HOTEL_OWNER' ? session.userId : undefined;
   const hotels = useOwnerHotels(userId);
@@ -46,7 +46,7 @@ export function OwnerPricingScreen() {
   const roomId = rooms.data ? [chosenRoom, hotelId === params.hotelId ? params.roomId : undefined].find((id) => rooms.data.some((room) => room.id === id)) ?? rooms.data[0]?.id : undefined;
   const [month, setMonth] = useState(() => params.date?.slice(0, 7) ?? todayVietnam().slice(0, 7));
   const [start, setStart] = useState<string | undefined>(params.date);
-  const [end, setEnd] = useState<string | undefined>();
+  const [end, setEnd] = useState<string | undefined>(params.endDate);
   const [kind, setKind] = useState<PricingKind | 'BASE'>('DATE');
   const [price, setPrice] = useState('');
   const [label, setLabel] = useState('');
@@ -154,6 +154,7 @@ export function OwnerPricingScreen() {
       <InfoCard><Text style={styles.cardTitle}>{rangeStart ? `${shortDate(rangeStart)}${rangeEnd && rangeEnd !== rangeStart ? ` – ${shortDate(rangeEnd)}` : ''} · ${pricing.data.roomName}` : pricing.data.roomName}</Text>
         <Text style={styles.muted}>{selected.length === 1 ? `Giá hiệu lực ${money(selected[0].price)} / đêm` : selected.length > 1 ? `${selected.length} ngày đã chọn · giá từng ngày hiển thị trên lịch` : `Giá chuẩn ${money(pricing.data.basePrice)} / đêm`}</Text>
         <OwnerButton label="Cập nhật giá" onPress={() => openNew()} />
+        <OwnerButton label="Xem gợi ý giá AI" secondary disabled={!rangeStart || !rangeEnd || !hotelId || !roomId} onPress={() => router.push({ pathname: '/hotel-owner/screen/[id]', params: { id: 'pricing-ai', hotelId, roomId, startDate: rangeStart, endDateExclusive: rangeEnd ? addDay(rangeEnd) : undefined } } as never)} />
         <OwnerButton label="Đổi giá chuẩn" secondary onPress={() => openNew('BASE')} />
       </InfoCard>
       <Text style={styles.sectionTitle}>Quy tắc giá đang áp dụng</Text>

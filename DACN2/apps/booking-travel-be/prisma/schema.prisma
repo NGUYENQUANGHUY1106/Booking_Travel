@@ -992,6 +992,7 @@ model Room {
   inventoryAudits    RoomInventoryAudit[]
   pricingRules       RoomPricingRule[]
   pricingAudits      RoomPricingAudit[]
+  pricingSuggestions PricingSuggestion[]
 
   @@index([hotelId, status, deletedAt])
 }
@@ -1573,6 +1574,36 @@ enum RoomPricingRuleKind {
   SEASON
   WEEKDAY
   WEEKEND
+}
+
+enum PricingSuggestionStatus {
+  CREATED
+  APPLIED
+  DISMISSED
+  EXPIRED
+}
+
+model PricingSuggestion {
+  id               String                  @id @default(cuid())
+  hotelId          String
+  roomId           String
+  ownerId          String
+  startDate        DateTime                @db.Date
+  endDateExclusive DateTime                @db.Date
+  pricingVersion   Int
+  algorithmVersion String                 @db.VarChar(32)
+  nights           Json
+  status           PricingSuggestionStatus @default(CREATED)
+  generatedAt      DateTime                @default(now())
+  expiresAt        DateTime
+  decidedAt        DateTime?
+  decidedById      String?
+  appliedRuleIds   String[]                @default([])
+  applyRequestId   String?                 @unique
+  room             Room                    @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@index([ownerId, generatedAt])
+  @@index([roomId, status, expiresAt])
 }
 
 model RoomPricingRule {
