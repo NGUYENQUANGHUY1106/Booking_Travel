@@ -34,17 +34,29 @@ export class AssistantProvider {
 
   async ready() {
     if (!this.configured()) return false;
-    if (this.config.get<string>('ai.provider') !== 'ollama') return true;
+    const provider = this.config.get<string>('ai.provider');
+    if (provider !== 'ollama' && provider !== 'gemini-openai') return true;
 
     const baseUrl = this.config.get<string>('ai.baseUrl');
     const model = this.config.get<string>('ai.model');
-    if (!baseUrl || !model) return false;
+    const apiKey = this.config.get<string>('ai.apiKey');
+    if (!baseUrl || !model || !apiKey) return false;
 
     try {
-      const response = await fetch(new URL('/api/tags', baseUrl), {
-        signal: AbortSignal.timeout(3000),
-      });
+      const response =
+        provider === 'ollama'
+          ? await fetch(new URL('/api/tags', baseUrl), {
+              signal: AbortSignal.timeout(3000),
+            })
+          : await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}`,
+              {
+                headers: { 'x-goog-api-key': apiKey },
+                signal: AbortSignal.timeout(5000),
+              },
+            );
       if (!response.ok) return false;
+      if (provider === 'gemini-openai') return true;
       const payload = (await response.json()) as {
         models?: Array<{ name?: unknown; model?: unknown }>;
       };

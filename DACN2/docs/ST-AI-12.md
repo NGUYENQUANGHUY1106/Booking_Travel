@@ -13,6 +13,10 @@ Nguồn là snapshot của `HotelSubmission` trạng thái `APPROVED`, đúng `H
 
 Provider dùng cấu hình server hiện có `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` (xem `.env.example`). Chỉ intent và một fact công khai đi tới provider, không gửi lịch sử chat, mã booking, token hoặc PII của khách. Provider không cấu hình thì trạng thái setup `UNAVAILABLE`; cuộc trò chuyện đang bật trợ lý sẽ tạo handoff nếu provider lỗi.
 
+### Dùng khóa Gemini đã có trong `.env`
+
+Nếu server đã có `GEMINI_API_KEY` và `GEMINI_REVIEW_MODEL`, thêm `AI_PROVIDER=gemini-openai` vào `.env` rồi khởi động lại `dev:api`. ST-AI-12 tự dùng endpoint tương thích OpenAI của Gemini và hai biến trên khi `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` chưa đặt. Các biến `AI_*` nếu có giá trị sẽ được ưu tiên. Khóa chỉ nằm ở backend, không đưa vào `EXPO_PUBLIC_*`. Màn thiết lập kiểm tra model Gemini qua API trước khi cho bật; nếu khóa hoặc model sai, trạng thái vẫn là `UNAVAILABLE`. Xem trước một câu hỏi công khai để kiểm tra kết nối và dữ liệu đã duyệt.
+
 ### AI local không cần khóa trả phí
 
 Máy phát triển có thể chạy Ollama qua `docker compose --profile ai up -d ollama` tại `DACN2`, rồi tải model bằng `docker compose exec ollama ollama pull qwen2.5:1.5b`. Backend chạy trên Windows dùng `AI_PROVIDER=ollama`, `AI_BASE_URL=http://127.0.0.1:11434/v1`, `AI_API_KEY=ollama`, `AI_MODEL=qwen2.5:1.5b`, `AI_TIMEOUT_MS=60000` trong `.env`. `AI_API_KEY=ollama` là chuỗi giả theo giao thức tương thích OpenAI; Ollama local bỏ qua giá trị này. Không đặt khóa thật vào Git hoặc `EXPO_PUBLIC_*`. Sau khi sửa `.env`, **khởi động lại `dev:api`** để backend đọc cấu hình mới. Màn Owner chỉ cho bật khi Ollama đang chạy và model đã tải.
