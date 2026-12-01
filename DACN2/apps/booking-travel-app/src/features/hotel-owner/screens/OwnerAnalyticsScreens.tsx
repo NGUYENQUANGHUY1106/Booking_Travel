@@ -50,6 +50,7 @@ function RevenueContent({ data }: { data: OwnerAnalytics }) {
 
 function AnalyticsContent({ data }: { data: OwnerAnalytics }) {
   return <>
+    <OwnerButton secondary label="Xem dự báo công suất và doanh thu" onPress={() => router.push({ pathname: '/hotel-owner/screen/[id]', params: { id: 'forecast', ...(data.scope.hotelId ? { hotelId: data.scope.hotelId } : {}), ...(data.scope.roomId ? { roomId: data.scope.roomId } : {}) } })} />
     <View style={styles.grid}>
       <Metric label="Công suất phòng" value={percent(data.summary.occupancyPercent)} note={`${data.summary.soldRoomNights} / ${data.summary.sellableRoomNights} đêm phòng`} />
       <Metric label="Giá phòng bình quân/đêm" value={money(data.summary.adr)} />
