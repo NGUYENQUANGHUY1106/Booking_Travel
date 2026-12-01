@@ -74,6 +74,11 @@ export class ChatService {
         'Khách sạn không tồn tại hoặc chưa được công khai.',
       );
     }
+    if (hotel.ownerId === userId) {
+      throw new BadRequestException(
+        'Bạn đang xem khách sạn của mình. Hãy dùng một tài khoản khách khác để thử nhắn tin.',
+      );
+    }
 
     return this.prisma.conversation.upsert({
       where: { userId_hotelId: { userId, hotelId: hotel.id } },

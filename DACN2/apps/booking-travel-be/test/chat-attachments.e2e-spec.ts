@@ -22,6 +22,7 @@ run('ST-COM-03 attachment transport and access', () => {
   const sockets: Socket[] = [];
   const sent = new Set<string>();
   const mediaIds: string[] = [];
+  const createdConversations: string[] = [];
   const objects = new Map<string, { body: Buffer; type: string }>();
   const storagePort = () => (storage.address() as AddressInfo).port;
   const oldBucket = process.env.R2_CHAT_BUCKET;
@@ -98,6 +99,9 @@ run('ST-COM-03 attachment transport and access', () => {
         await prisma.chatAttachment.deleteMany({
           where: { id: { in: mediaIds } },
         });
+        await prisma.conversation.deleteMany({
+          where: { id: { in: createdConversations } },
+        });
       }
     } finally {
       if (oldBucket === undefined) delete process.env.R2_CHAT_BUCKET;
@@ -136,7 +140,31 @@ run('ST-COM-03 attachment transport and access', () => {
     }
     const guest = await token('traveler@bookingtravel.vn', 'traveler123');
     const owner = await token('owner@bookingtravel.vn', 'owner123');
+    const otherOwner = await token('owner-b@bookingtravel.vn', 'owner123');
     const outsider = await token('traveler-b@bookingtravel.vn', 'traveler123');
+    await http
+      .post('/api/conversations')
+      .auth(owner, { type: 'bearer' })
+      .send({ hotelId: 'seed-hotel-blue-horizon' })
+      .expect(400);
+    const opened = await http
+      .post('/api/conversations')
+      .auth(otherOwner, { type: 'bearer' })
+      .send({ hotelId: 'seed-hotel-blue-horizon' })
+      .expect(201);
+    const openedConversation = opened.body as {
+      id: string;
+      hotelId: string;
+      userId: string;
+      ownerId: string;
+    };
+    createdConversations.push(openedConversation.id);
+    expect(openedConversation.hotelId).toBe('seed-hotel-blue-horizon');
+    expect(openedConversation.userId).not.toBe(openedConversation.ownerId);
+    await http
+      .get('/api/conversations/' + openedConversation.id)
+      .auth(owner, { type: 'bearer' })
+      .expect(200);
     const sender = await connect(guest);
     const recipient = await connect(owner);
     await http

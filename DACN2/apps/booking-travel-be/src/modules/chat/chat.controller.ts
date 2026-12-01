@@ -42,7 +42,7 @@ export class ChatController {
   }
 
   @Post()
-  @Roles(UserRole.USER)
+  @Roles(UserRole.USER, UserRole.HOTEL_OWNER)
   create(
     @Body() input: CreateConversationDto,
     @CurrentUser() user: AuthenticatedUser,

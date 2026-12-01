@@ -1,4 +1,4 @@
-import { router, type Href } from "expo-router";
+import { router } from "expo-router";
 import { useState } from "react";
 
 import { useTravelerStore } from "@/features/traveler/store";
@@ -10,13 +10,16 @@ export function StartConversationButton({ hotelId }: { hotelId: string }) {
   const session = useTravelerStore((state) => state.session);
   const createConversation = useCreateConversation();
   const [error, setError] = useState("");
-  const isTraveler = session?.mode === "api" && session.role === "USER";
+  const authenticated = session?.mode === "api";
+  const canChat = authenticated &&
+    (session.role === "USER" || session.role === "HOTEL_OWNER");
 
   const start = async () => {
-    if (!isTraveler) {
-      router.push("/auth/login" as Href);
+    if (!authenticated) {
+      router.push({ pathname: "/auth/[id]", params: { id: "login", returnTo: "hotel-chat", hotelId } });
       return;
     }
+    if (!canChat) return;
 
     setError("");
     try {
@@ -32,13 +35,15 @@ export function StartConversationButton({ hotelId }: { hotelId: string }) {
   return (
     <>
       <Button
-        disabled={createConversation.isPending}
+        disabled={createConversation.isPending || (authenticated && !canChat)}
         label={
           createConversation.isPending
             ? "Đang mở cuộc trò chuyện..."
-            : isTraveler
+            : canChat
               ? "Liên hệ khách sạn"
-              : "Đăng nhập để trò chuyện"
+              : authenticated
+                ? "Tài khoản quản trị không hỗ trợ chat"
+                : "Đăng nhập để trò chuyện"
         }
         onPress={() => void start()}
         secondary
