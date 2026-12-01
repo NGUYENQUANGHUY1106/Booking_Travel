@@ -1,0 +1,29 @@
+# ST-AI-12 — Trợ lý hỗ trợ khách sạn trong chat
+
+## Luồng hiện tại
+
+- Chủ khách sạn mở **Thiết lập hỗ trợ AI cho khách sạn** ở dashboard Owner, chọn khách sạn, xem phiên bản hồ sơ đã duyệt và bật trợ lý. Chỉ Chủ sở hữu khách sạn đó được đổi cấu hình. Mặc định trợ lý **tắt** và chế độ duy nhất là **Owner duyệt từng câu trả lời**.
+- Khách gửi tin trong conversation hiện có. Backend lấy `hotelId` và người tham gia từ database, không nhận các ID này từ payload AI. Câu hỏi công khai đủ dữ liệu tạo một draft trong chính conversation; draft chỉ hiện trong màn chat Owner. Khách chỉ thấy trạng thái chuyển tới Chủ khách sạn. Chủ sửa và gửi thì một tin nhắn của Chủ xuất hiện trong lịch sử chung.
+- Câu hỏi về booking, thanh toán, hoàn tiền, giá, phòng trống, hủy/đổi booking, yêu cầu người thật, câu hỏi không xác định, thiếu nguồn, nguồn rủi ro hoặc provider lỗi được chuyển cho Owner. Không có thao tác tự động lên booking, giá hay thanh toán. Owner trả lời bằng tay sẽ kết thúc handoff và bỏ draft chưa gửi.
+- Chưa có chế độ tự gửi FAQ trong dự án. Không có message AI tự gửi, nên không phát sinh nhãn AI trong lịch sử khách. Nút preview và draft được ghi rõ là **đề xuất AI** để Owner nhận diện.
+
+## Nguồn và đồng bộ
+
+Nguồn là snapshot của `HotelSubmission` trạng thái `APPROVED`, đúng `Hotel.profileVersion`, với Hotel đang `APPROVED`, hiển thị và chưa bị xóa. Chỉ trích xuất giờ nhận/trả phòng, tiện nghi, địa chỉ, liên hệ, nội quy lưu trú và chính sách hủy từ snapshot công khai. Mỗi draft lưu `hotelId`, `recordId` của submission, `sourceType` và `version`. Mỗi lần hỏi hoặc gửi draft đều kiểm tra lại phiên bản, nên nội dung chưa duyệt, snapshot cũ hoặc khách sạn bị đình chỉ không được dùng. Đây là truy vấn có cấu trúc trên nguồn chính thức; không dùng kết quả embedding có thể đã cũ. Chưa có kho FAQ được Owner tạo và Admin duyệt, nên FAQ tự do không được lấy làm chính sách.
+
+Provider dùng cấu hình server hiện có `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` (xem `.env.example`). Chỉ intent và một fact công khai đi tới provider, không gửi lịch sử chat, mã booking, token hoặc PII của khách. Provider không cấu hình thì trạng thái setup `UNAVAILABLE`; cuộc trò chuyện đang bật trợ lý sẽ tạo handoff nếu provider lỗi.
+
+## API và dữ liệu
+
+- `GET/PATCH /owner/hotels/:hotelId/ai-support`: đọc hoặc bật/tắt cấu hình.
+- `POST /owner/hotels/:hotelId/ai-support/preview`: xem thử, không gửi tin.
+- `GET /owner/conversations/:conversationId/ai-drafts`: Owner lấy draft/handoff của mình.
+- `POST /owner/ai-drafts/:draftId/send|dismiss`: gửi nội dung đã sửa hoặc bỏ đề xuất.
+- WebSocket chat vẫn dùng `message:send`/`message:new`; sự kiện `conversation:ai-status` cập nhật trạng thái. `requestId` ổn định khi gửi lại tin, và `sourceMessageId` duy nhất cho mỗi draft ngăn tạo trùng.
+- Migration `20261201000000_hotel_ai_support` thêm cấu hình theo hotel, audit bật/tắt/draft/gửi, draft, trạng thái handoff và request ID, không xóa dữ liệu chat cũ.
+
+## Chạy thử
+
+Tại `DACN2`: chạy `npm.cmd install`, `npm.cmd run prisma:generate`, `npm.cmd run prisma:migrate`, `npm.cmd run dev:api`, rồi ở terminal khác `npm.cmd run dev:mobile`. Cấu hình provider trong `.env` phía server. Đăng nhập Owner có khách sạn đã duyệt, bật trợ lý; đăng nhập User khác và hỏi giờ nhận phòng trong chat khách sạn; Owner mở inbox, kiểm tra nguồn và gửi draft. Hỏi về refund để xác nhận handoff. Thử tắt trợ lý và hỏi tiếp để xác nhận không tạo draft mới. Không dùng `.env.example` để lưu khóa thật.
+
+Kiểm chứng tự động: `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd run test --workspace @booking-travel/api -- --runInBand`; `node --env-file=<đường dẫn .env local> scripts/tk08-db-gates.cjs` tạo PostgreSQL tạm để áp migration, seed và chạy E2E, sau đó xóa DB tạm. Chưa kiểm thử trực quan trên iPhone/Android hoặc đối chiếu pixel Figma vì chưa có thiết bị và kết nối Figma trong phiên này.

@@ -630,6 +630,8 @@ model Hotel {
   embeddingState     HotelEmbeddingState[]
   embeddingChunks    HotelEmbeddingChunk[]
   forecastResults    OwnerForecastResult[]
+  aiSupportConfig    HotelAiSupportConfig?
+  aiSupportAudits    HotelAiSupportAudit[]
 
   @@unique([ownerId, clientDraftId])
   @@index([ownerId, deletedAt])
@@ -712,6 +714,10 @@ model Conversation {
   owner     User      @relation("ConversationOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   hotel     Hotel     @relation(fields: [hotelId], references: [id], onDelete: Restrict)
   messages  Message[]
+  aiDrafts  HotelAiSupportDraft[]
+  aiAwaitingOwner Boolean @default(false)
+  aiHandoffReason String? @db.VarChar(120)
+  aiHandoffAt DateTime?
 
   @@unique([userId, hotelId])
   @@index([ownerId, updatedAt])
@@ -753,14 +759,64 @@ model Message {
   id             String       @id @default(cuid())
   conversationId String
   senderId       String
+  clientRequestId String? @unique @db.VarChar(80)
   content        String       @db.VarChar(2000)
   createdAt      DateTime     @default(now())
   readAt         DateTime?
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender         User         @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  aiDraft        HotelAiSupportDraft?
 
   @@index([conversationId, createdAt])
   @@index([conversationId, readAt])
+}
+
+model HotelAiSupportConfig {
+  hotelId   String   @id
+  enabled   Boolean  @default(false)
+  updatedById String?
+  updatedAt DateTime @updatedAt
+  hotel     Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+}
+
+model HotelAiSupportAudit {
+  id         String   @id @default(cuid())
+  hotelId    String
+  actorId    String?
+  action     String   @db.VarChar(40)
+  draftId    String?
+  createdAt  DateTime @default(now())
+  hotel      Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@index([hotelId, createdAt])
+}
+
+enum HotelAiDraftStatus {
+  GENERATING
+  PENDING
+  HANDOFF
+  SENT
+  DISMISSED
+}
+
+model HotelAiSupportDraft {
+  id                  String             @id @default(cuid())
+  conversationId      String
+  sourceMessageId     String             @unique
+  status              HotelAiDraftStatus @default(GENERATING)
+  answer              String?            @db.VarChar(2000)
+  sourceRefs          Json               @default("[]")
+  sourceVersion       Int?
+  intent              String             @db.VarChar(40)
+  handoffReason       String?            @db.VarChar(120)
+  decidedById         String?
+  decidedAt           DateTime?
+  sentMessageId       String?
+  createdAt           DateTime           @default(now())
+  conversation        Conversation       @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sourceMessage       Message            @relation(fields: [sourceMessageId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, status, createdAt])
 }
 
 model HotelMedia {

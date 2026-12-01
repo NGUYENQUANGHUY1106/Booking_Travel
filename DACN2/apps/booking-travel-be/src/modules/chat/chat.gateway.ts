@@ -1,4 +1,9 @@
-import { HttpException, UsePipes, ValidationPipe } from '@nestjs/common';
+import {
+  HttpException,
+  Optional,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
   ConnectedSocket,
@@ -16,6 +21,7 @@ import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { ChatService } from './chat.service';
 import { JoinConversationDto } from './dto/join-conversation.dto';
 import { SendMessageDto } from './dto/send-message.dto';
+import { HotelAiSupportService } from './hotel-ai-support.service';
 
 type AccessTokenPayload = { sub?: unknown; sessionId?: unknown };
 type ChatSocket = Omit<Socket, 'data'> & {
@@ -42,6 +48,7 @@ export class ChatGateway implements OnGatewayInit {
     private readonly chat: ChatService,
     private readonly jwt: JwtService,
     private readonly prisma: PrismaService,
+    @Optional() private readonly aiSupport?: HotelAiSupportService,
   ) {}
 
   afterInit(server: Server) {
@@ -81,12 +88,26 @@ export class ChatGateway implements OnGatewayInit {
         input.conversationId,
         user.id,
         input.content,
+        input.requestId,
       );
       await this.emitToCurrentParticipants(
         input.conversationId,
         'message:new',
         message,
       );
+      if (user.role === UserRole.HOTEL_OWNER)
+        await this.broadcastAiStatus(input.conversationId);
+      if (user.role === UserRole.USER && this.aiSupport) {
+        void this.aiSupport.processMessage(message.id).then(
+          () =>
+            this.emitToCurrentParticipants(
+              input.conversationId,
+              'conversation:ai-status',
+              { conversationId: input.conversationId },
+            ),
+          () => undefined,
+        );
+      }
       return { ok: true as const, message };
     } catch (error) {
       return { ok: false as const, error: this.publicError(error) };
@@ -178,6 +199,22 @@ export class ChatGateway implements OnGatewayInit {
 
   private room(conversationId: string) {
     return `conversation:${conversationId}`;
+  }
+
+  async broadcastMessage(conversationId: string, message: unknown) {
+    await this.emitToCurrentParticipants(
+      conversationId,
+      'message:new',
+      message,
+    );
+  }
+
+  async broadcastAiStatus(conversationId: string) {
+    await this.emitToCurrentParticipants(
+      conversationId,
+      'conversation:ai-status',
+      { conversationId },
+    );
   }
 
   private async emitToCurrentParticipants(
