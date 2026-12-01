@@ -133,7 +133,7 @@ db('ST-AI-12 approved source, draft visibility, handoff and ownership', () => {
     expect(other).toMatchObject({ answer: 'Thông tin khách sạn: 16:00' });
   });
 
-  it('keeps draft invisible to guest, lets owner edit/send once, and creates a visible handoff for private questions', async () => {
+  it('auto-sends grounded hotel facts once and hands private questions to the owner', async () => {
     const question = await chat.sendMessage(
       conversationId,
       guest,
@@ -141,32 +141,30 @@ db('ST-AI-12 approved source, draft visibility, handoff and ownership', () => {
       `ai12-${randomUUID()}`,
     );
     await support.processMessage(question.id);
-    const ownerDrafts = await support.ownerDrafts(ownerA, conversationId);
-    expect(ownerDrafts).toHaveLength(1);
-    expect(ownerDrafts[0]).toMatchObject({
-      status: 'PENDING',
-      answer: 'Thông tin khách sạn: 14:00',
-      sourceMessage: { content: 'Mấy giờ nhận phòng?' },
-    });
-    expect(await chat.listMessages(conversationId, guest)).toHaveLength(1);
+    expect(await support.ownerDrafts(ownerA, conversationId)).toHaveLength(0);
     await expect(
       support.ownerDrafts(ownerB, conversationId),
     ).rejects.toBeInstanceOf(NotFoundException);
-    const sent = await support.sendDraft(
-      ownerA,
-      ownerDrafts[0].id,
-      'Khách sạn nhận phòng lúc 14:00.',
-    );
-    expect(sent.senderId).toBe(ownerA);
+    const guestMessages = await chat.listMessages(conversationId, guest);
+    expect(guestMessages).toHaveLength(2);
+    expect(guestMessages[1]).toMatchObject({
+      senderId: ownerA,
+      content: 'Giờ nhận phòng theo hồ sơ khách sạn đã duyệt: 14:00.',
+      isAiGenerated: true,
+    });
+    const sentDraft = await prisma.hotelAiSupportDraft.findUniqueOrThrow({
+      where: { sourceMessageId: question.id },
+    });
+    expect(sentDraft).toMatchObject({
+      status: 'SENT',
+      sourceVersion: 1,
+      sentMessageId: guestMessages[1].id,
+    });
     await expect(
-      support.sendDraft(ownerA, ownerDrafts[0].id, 'Lặp lại'),
+      support.sendDraft(ownerA, sentDraft.id, 'Lặp lại'),
     ).rejects.toThrow();
-    expect(
-      (await chat.listMessages(conversationId, guest)).map(
-        (item) => item.content,
-      ),
-    ).toEqual(['Mấy giờ nhận phòng?', 'Khách sạn nhận phòng lúc 14:00.']);
     await support.processMessage(question.id);
+    expect(await chat.listMessages(conversationId, guest)).toHaveLength(2);
     expect(
       await prisma.hotelAiSupportDraft.count({ where: { conversationId } }),
     ).toBe(1);
@@ -180,6 +178,7 @@ db('ST-AI-12 approved source, draft visibility, handoff and ownership', () => {
     await support.processMessage(privateQuestion.id);
     const handoff = await support.ownerDrafts(ownerA, conversationId);
     expect(handoff).toMatchObject([{ status: 'HANDOFF', answer: null }]);
+    expect(await chat.listMessages(conversationId, guest)).toHaveLength(3);
     expect(
       (
         await prisma.conversation.findUniqueOrThrow({
@@ -187,6 +186,23 @@ db('ST-AI-12 approved source, draft visibility, handoff and ownership', () => {
         })
       ).aiAwaitingOwner,
     ).toBe(true);
+    const ownerReply = await support.sendDraft(
+      ownerA,
+      handoff[0].id,
+      'Tôi sẽ kiểm tra và phản hồi cho bạn.',
+    );
+    expect(ownerReply).toMatchObject({
+      senderId: ownerA,
+      isAiGenerated: false,
+    });
+    expect(await chat.listMessages(conversationId, guest)).toHaveLength(4);
+    expect(
+      (
+        await prisma.conversation.findUniqueOrThrow({
+          where: { id: conversationId },
+        })
+      ).aiAwaitingOwner,
+    ).toBe(false);
     expect(complete).toHaveBeenCalledTimes(3);
     await expect(
       chat.listMessages(conversationId, ownerB),
