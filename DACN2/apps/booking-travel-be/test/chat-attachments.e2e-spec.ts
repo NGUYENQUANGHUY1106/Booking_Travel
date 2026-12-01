@@ -177,13 +177,11 @@ run('ST-COM-03 attachment transport and access', () => {
         );
       });
     expect(
-      await sender
-        .timeout(3_000)
-        .emitWithAck('message:attachment', {
-          conversationId,
-          kind: 'BOOKING_CARD',
-          id: 'seed-booking-owner-b-traveler-b',
-        }),
+      await sender.timeout(3_000).emitWithAck('message:attachment', {
+        conversationId,
+        kind: 'BOOKING_CARD',
+        id: 'seed-booking-owner-b-traveler-b',
+      }),
     ).toMatchObject({ ok: false });
     await send(
       { kind: 'BOOKING_CARD', id: 'seed-booking-confirmed' },
