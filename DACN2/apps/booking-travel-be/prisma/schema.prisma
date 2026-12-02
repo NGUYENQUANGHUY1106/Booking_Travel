@@ -1899,3 +1899,100 @@ model HotelViewHistory {
   @@index([userId, viewedAt(sort: Desc), hotelId(sort: Desc)])
   @@index([hotelId])
 }
+
+enum FraudTargetType {
+  USER
+  PAYMENT
+  REVIEW
+}
+
+enum FraudSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum FraudFlagStatus {
+  OPEN
+  REVIEWED
+  CONFIRMED
+  FALSE_POSITIVE
+  CLEARED
+}
+
+model FraudDetectorConfig {
+  id          String   @id @db.VarChar(64)
+  enabled     Boolean  @default(true)
+  ruleVersion String   @db.VarChar(32)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+  events      FraudDetectorConfigEvent[]
+}
+
+model FraudDetectorConfigEvent {
+  id         String              @id @default(cuid())
+  detectorId String              @db.VarChar(64)
+  actorId    String
+  enabled    Boolean
+  createdAt  DateTime            @default(now())
+  detector   FraudDetectorConfig @relation(fields: [detectorId], references: [id], onDelete: Restrict)
+
+  @@index([detectorId, createdAt])
+}
+
+model FraudScanRun {
+  id         String   @id @default(cuid())
+  dataAsOf   DateTime
+  startedAt  DateTime @default(now())
+  finishedAt DateTime
+  status     String   @db.VarChar(16)
+  flagsCount Int      @default(0)
+  errorCode  String?  @db.VarChar(64)
+
+  @@index([startedAt(sort: Desc)])
+  @@index([status, startedAt(sort: Desc)])
+}
+
+model FraudFlag {
+  id              String          @id @default(cuid())
+  targetType      FraudTargetType
+  targetId        String
+  hotelId         String?
+  bookingId       String?
+  paymentId       String?
+  detectorId      String          @db.VarChar(64)
+  ruleVersion     String          @db.VarChar(32)
+  dedupKey        String          @unique @db.VarChar(128)
+  windowStart     DateTime
+  windowEnd       DateTime
+  score           Int
+  severity        FraudSeverity
+  reasonCodes     String[]        @default([])
+  evidenceRefs    Json
+  featureSummary  Json
+  generatedAt     DateTime        @default(now())
+  dataAsOf        DateTime
+  lastEvaluatedAt DateTime
+  status          FraudFlagStatus @default(OPEN)
+  reviewerId      String?
+  reviewedAt      DateTime?
+  conclusion      String?         @db.VarChar(500)
+  revision        Int             @default(1)
+  events          FraudFlagEvent[]
+
+  @@index([status, severity, generatedAt(sort: Desc)])
+  @@index([targetType, targetId, generatedAt(sort: Desc)])
+  @@index([detectorId, generatedAt(sort: Desc)])
+}
+
+model FraudFlagEvent {
+  id        String    @id @default(cuid())
+  flagId    String
+  action    String    @db.VarChar(40)
+  actorId   String?
+  detail    Json?
+  createdAt DateTime  @default(now())
+  flag      FraudFlag @relation(fields: [flagId], references: [id], onDelete: Restrict)
+
+  @@index([flagId, createdAt])
+}

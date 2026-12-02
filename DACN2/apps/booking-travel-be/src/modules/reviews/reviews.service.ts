@@ -591,4 +591,24 @@ export class ReviewsService {
       isVisible: hiddenAt === null,
     }));
   }
+
+  async adminDetail(id: string) {
+    const row = await this.prisma.review.findFirst({
+      where: { id, deletedAt: null },
+      select: {
+        ...REVIEW_FIELDS,
+        user: { select: { fullName: true } },
+        hiddenAt: true,
+        hotel: { select: { id: true, name: true } },
+      },
+    });
+    if (!row) throw new NotFoundException('Không tìm thấy đánh giá.');
+    const { comment, user, hiddenAt, ...review } = row;
+    return {
+      ...review,
+      content: comment,
+      author: user,
+      isVisible: hiddenAt === null,
+    };
+  }
 }

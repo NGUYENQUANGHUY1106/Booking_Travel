@@ -9,6 +9,12 @@ import { UserRole } from '@prisma/client';
 
 describe('BookingsService hotel restriction gate', () => {
   it('takes the hotel lock before room lock and refuses a room whose hotel is no longer public', async () => {
+    const checkInDate = new Date();
+    checkInDate.setUTCDate(checkInDate.getUTCDate() + 7);
+    const checkOutDate = new Date(checkInDate);
+    checkOutDate.setUTCDate(checkOutDate.getUTCDate() + 1);
+    const checkIn = checkInDate.toISOString().slice(0, 10);
+    const checkOut = checkOutDate.toISOString().slice(0, 10);
     const calls: string[] = [];
     const tx = {
       $queryRaw: jest.fn().mockImplementation(() => {
@@ -66,8 +72,8 @@ describe('BookingsService hotel restriction gate', () => {
             sessionId: 'session-a',
             roomId: 'room-a',
             hotelId: 'hotel-a',
-            checkIn: '2026-12-01',
-            checkOut: '2026-12-02',
+            checkIn,
+            checkOut,
             adults: 1,
             children: 0,
             roomCount: 1,
@@ -76,8 +82,8 @@ describe('BookingsService hotel restriction gate', () => {
             cancellationPolicyHash: policyFingerprint(null),
           }).quoteId,
           roomId: 'room-a',
-          checkIn: '2026-12-01',
-          checkOut: '2026-12-02',
+          checkIn,
+          checkOut,
           adults: 1,
           guestName: 'Guest A',
           guestEmail: 'guest@example.com',

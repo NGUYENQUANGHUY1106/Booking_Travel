@@ -167,6 +167,11 @@ export class AdminReviewsController {
     return this.reviews.adminList(after);
   }
 
+  @Get(':id')
+  detail(@Param('id') id: string) {
+    return this.reviews.adminDetail(id);
+  }
+
   @Patch(':id/moderation')
   moderate(
     @CurrentUserId() actorId: string,

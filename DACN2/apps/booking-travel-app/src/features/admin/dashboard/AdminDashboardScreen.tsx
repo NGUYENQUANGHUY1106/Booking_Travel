@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 're
 
 import { useTravelerStore } from '@/features/traveler/store';
 import { useHotelReviewQueue } from '../hotel-moderation/queries';
+import { useFraudList } from '../fraud/api';
 import { useOwnerReviewQueue } from '../owner-verification/queries';
 import { ADMIN_COLORS } from '../theme';
 import { useAdminDashboardSummary } from './api';
@@ -34,6 +35,7 @@ export function AdminDashboardScreen() {
   const ownerQueue = useOwnerReviewQueue({ status: 'PENDING', page: 1, limit: 1, sortBy: 'submittedAt', sortOrder: 'desc' }, apiMode);
   const hotelQueue = useHotelReviewQueue({ page: 1, limit: 1, sort: 'newest' });
   const summary = useAdminDashboardSummary();
+  const fraudQueue = useFraudList({ page: 1, status: 'OPEN' });
   const mobile = width < 768;
   const desktop = width >= 1024;
   const stacked = width < 900;
@@ -42,6 +44,7 @@ export function AdminDashboardScreen() {
   const headerData = demo.data ?? ADMIN_DASHBOARD_DEMO;
   const hotelCount = hotelQueue.data?.total;
   const ownerCount = ownerQueue.data?.summary.pending;
+  const fraudCount = fraudQueue.data?.open;
   const bookingsCount = summary.data?.bookings.count;
   const monthlyVnd = summary.data?.monthlyTransactions?.values.find((item) => item.currency === 'VND');
   const onlineCollected = monthlyVnd ? `${new Intl.NumberFormat('vi-VN').format(Number(monthlyVnd.collectedOnline))} ₫` : '0 ₫';
@@ -50,12 +53,12 @@ export function AdminDashboardScreen() {
     { id: 'revenue', label: 'Đã thu online tháng', displayValue: summary.isError || summary.isPending ? '—' : onlineCollected, supportingText: summary.isError ? 'Không tải được dữ liệu' : summary.isPending ? 'Đang tải...' : 'Không gồm tiền khách trả trực tiếp khách sạn', tone: 'neutral' },
     { id: 'bookings', label: 'Đặt phòng mới', displayValue: bookingsCount === undefined ? '—' : String(bookingsCount), supportingText: summary.isError ? 'Không tải được dữ liệu' : bookingsCount === undefined ? 'Đang tải...' : 'Trong 7 ngày qua', tone: 'primary' },
     { id: 'hotels', label: 'KS chờ duyệt', displayValue: hotelCount === undefined ? '—' : String(hotelCount), supportingText: hotelQueue.isError ? 'Không tải được hàng chờ' : hotelCount === undefined ? 'Đang tải...' : hotelCount === 0 ? 'Không có hồ sơ chờ' : 'Cần quyết định', tone: 'warning' },
-    { id: 'ai', label: 'Cảnh báo AI', displayValue: '—', supportingText: 'Chưa có dữ liệu cảnh báo', tone: 'neutral' },
+    { id: 'ai', label: 'Cảnh báo bất thường', displayValue: fraudCount === undefined ? '—' : String(fraudCount), supportingText: fraudQueue.isError ? 'Không tải được cảnh báo' : fraudCount === undefined ? 'Đang tải...' : fraudCount === 0 ? 'Không có cảnh báo cần xem' : 'Cần Admin xem xét', tone: fraudCount ? 'warning' : 'neutral' },
   ];
   const pendingTasks: PendingTask[] = apiMode ? [
     { id: 'verify-owner', count: ownerCount ?? null, label: 'Xác minh chủ khách sạn', destination: 'ownerVerification', state: ownerQueue.isError ? 'error' : ownerCount === undefined ? 'loading' : undefined, onRetry: ownerQueue.isError ? () => void ownerQueue.refetch() : undefined },
     { id: 'approve-hotel', count: hotelCount ?? null, label: 'Khách sạn chờ duyệt', destination: 'hotelModeration', state: hotelQueue.isError ? 'error' : hotelCount === undefined ? 'loading' : undefined, onRetry: hotelQueue.isError ? () => void hotelQueue.refetch() : undefined },
-    { id: 'review-flag', count: null, label: 'Cảnh báo cần xem', state: 'unavailable' },
+    { id: 'review-flag', count: fraudCount ?? null, label: 'Cảnh báo cần xem', destination: 'fraud', state: fraudQueue.isError ? 'error' : fraudCount === undefined ? 'loading' : undefined, onRetry: fraudQueue.isError ? () => void fraudQueue.refetch() : undefined },
   ] : demo.data?.pendingTasks ?? [];
   const apiActivities: RecentActivity[] = summary.data?.activities.map((activity) => ({
     id: activity.id,
@@ -64,7 +67,7 @@ export function AdminDashboardScreen() {
     status: activity.action === 'SUBMITTED' ? 'Chờ duyệt' : activity.action === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối',
     tone: activity.action === 'REJECTED' ? 'warning' : 'primary',
   })) ?? [];
-  const refreshAll = () => { void Promise.all([summary.refetch(), ownerQueue.refetch(), hotelQueue.refetch()]); };
+  const refreshAll = () => { void Promise.all([summary.refetch(), ownerQueue.refetch(), hotelQueue.refetch(), fraudQueue.refetch()]); };
 
   return <View style={styles.screen}>
     <ScrollView style={styles.main} contentContainerStyle={[styles.mainScroll, mobile && styles.mainScrollMobile]} showsVerticalScrollIndicator={false}>
@@ -91,10 +94,10 @@ export function AdminDashboardScreen() {
         </View> : <>
           <View style={dashboardStyles.kpiGrid}>
             {(apiMode ? apiKpis : demo.data?.kpis ?? []).map((kpi) => {
-              const loading = apiMode && (kpi.id === 'hotels' ? hotelQueue.isPending : kpi.id === 'bookings' ? summary.isPending : false);
-              const onRetry = apiMode && kpi.id === 'hotels' && hotelQueue.isError ? () => void hotelQueue.refetch() : apiMode && kpi.id === 'bookings' && summary.isError ? () => void summary.refetch() : undefined;
+              const loading = apiMode && (kpi.id === 'hotels' ? hotelQueue.isPending : kpi.id === 'bookings' ? summary.isPending : kpi.id === 'ai' ? fraudQueue.isPending : false);
+              const onRetry = apiMode && kpi.id === 'hotels' && hotelQueue.isError ? () => void hotelQueue.refetch() : apiMode && kpi.id === 'bookings' && summary.isError ? () => void summary.refetch() : apiMode && kpi.id === 'ai' && fraudQueue.isError ? () => void fraudQueue.refetch() : undefined;
               const content = <DashboardKpiCard kpi={kpi} loading={loading} onRetry={onRetry} />;
-              return <View key={kpi.id} style={[styles.kpiSlot, stacked && styles.kpiSlotStacked]}>{kpi.id === 'hotels' && !loading && !hotelQueue.isError ? <Pressable accessibilityRole="button" accessibilityLabel="Mở hàng chờ duyệt khách sạn" onPress={() => openAdminDestination('hotelModeration', setUnavailable, apiMode)}>{content}</Pressable> : content}</View>;
+              return <View key={kpi.id} style={[styles.kpiSlot, stacked && styles.kpiSlotStacked]}>{kpi.id === 'hotels' && !loading && !hotelQueue.isError ? <Pressable accessibilityRole="button" accessibilityLabel="Mở hàng chờ duyệt khách sạn" onPress={() => openAdminDestination('hotelModeration', setUnavailable, apiMode)}>{content}</Pressable> : kpi.id === 'ai' && !loading && !fraudQueue.isError ? <Pressable accessibilityRole="button" accessibilityLabel="Mở cảnh báo bất thường" onPress={() => openAdminDestination('fraud', setUnavailable, apiMode)}>{content}</Pressable> : content}</View>;
             })}
           </View>
           <View style={[dashboardStyles.middleRow, stacked && styles.middleStacked]}>
