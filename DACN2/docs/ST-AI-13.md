@@ -77,3 +77,10 @@ Figma ADM-UI-21/22 không truy cập được qua kết nối hiện tại. Màn
 - Chưa có adapter email/SMS để thông báo người dùng bị khóa vì AccessTokenGuard chặn đăng nhập của họ. Vì vậy không đánh dấu luồng khóa tài khoản → thông báo kết quả là đã nghiệm thu.
 - Chưa có xác suất AI, IP geolocation, device fingerprint, payment attempts hay chargeback có bằng chứng; không hiển thị các số đó. Cấu hình model lỗi không ảnh hưởng detector rule.
 - Chưa kiểm chứng trực quan ADM-UI-21/22/23 theo Figma do Figma không mở được qua kết nối hiện tại. Các tệp DOCX khác được nêu trong prompt chưa có trong worktree này, ngoại trừ `PROJECT OVERVIEW.docx`; đối chiếu thực hiện theo code/schema hiện hành và `AGENT.md`.
+
+## Checkpoint 02/12/2026
+
+- Worktree `D:\App\Booking_Travel_ST_AI_13`, nhánh `feat/st-ai-13-fraud-anomaly-detection`, PR [#90](https://github.com/NGUYENQUANGHUY1106/Booking_Travel/pull/90) vào `develop`; chưa merge. Worktree gốc giữ nguyên các thay đổi sẵn có.
+- Local PostgreSQL `booking_travel`: migration `20261202020000_fraud_case_notifications` áp dụng thành công; `prisma validate` thành công.
+- `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`: PASS. API Jest: 401 passed, 11 skipped; PostgreSQL `RUN_FRAUD_DB_TEST=1` riêng: PASS. Test DB chạy trong transaction rollback, kiểm tra người nhận sai bị hủy, đúng người chỉ nhận một thông báo, false-positive có follow-up và booking/payment không đổi.
+- Chưa kiểm thử Expo trên thiết bị thật hoặc Figma trực quan. GitHub PR được xác nhận mở, không phải draft và mergeable clean; chưa có kết quả CI khi kiểm tra lần đầu.
