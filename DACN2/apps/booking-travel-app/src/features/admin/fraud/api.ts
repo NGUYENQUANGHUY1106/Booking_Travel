@@ -3,7 +3,7 @@ import { apiClient } from "@/services/api-client";
 import { useTravelerStore } from "@/features/traveler/store";
 
 export type FraudFlagStatus =
-  "OPEN" | "REVIEWED" | "CONFIRMED" | "FALSE_POSITIVE" | "CLEARED";
+  "OPEN" | "REVIEWED" | "CONFIRMED" | "FALSE_POSITIVE" | "CLEARED" | "ACTIONED" | "CLOSED";
 export type FraudSeverity = "LOW" | "MEDIUM" | "HIGH";
 export type FraudTargetType = "USER" | "PAYMENT" | "REVIEW";
 
@@ -29,6 +29,9 @@ export type FraudFlag = {
   reviewerId: string | null;
   reviewedAt: string | null;
   conclusion: string | null;
+  viewedByMe: boolean;
+  assigneeId: string | null;
+  claimedAt: string | null;
   featureSummary: Record<string, unknown>;
   evidenceRefs: {
     eventId: string;
@@ -136,6 +139,7 @@ export function useFraudMetrics() {
         await apiClient.get<{
           byStatus: { status: FraudFlagStatus; _count: { id: number } }[];
           byDetector: { detectorId: string; _count: { id: number } }[];
+          byNoticeStatus: { status: string; _count: { id: number } }[];
           confirmedRate: number | null;
           falsePositiveRate: number | null;
           averageReviewHours: number | null;
@@ -201,4 +205,69 @@ export async function scanFraudFlags() {
       "/admin/fraud-flags/scan",
     )
   ).data;
+}
+
+export type FraudRecipient = { id: string; fullName: string; role: string; kind: "USER" | "OWNER" };
+export type FraudNotice = {
+  id: string; eventType: string; recipientId: string; actorId: string | null;
+  status: "QUEUED" | "SENT" | "FAILED" | "CANCELLED";
+  channel: string; createdAt: string; sentAt: string | null;
+  failedAt: string | null; errorCode: string | null; attempts: number;
+};
+export type VerificationPreview = {
+  recipientId: string; recipientName: string; kind: "USER" | "OWNER";
+  title: string; body: string; channel: string; purpose: string;
+};
+export type FraudActionCandidate = {
+  id: string; kind: "HOTEL_RESTRICTION" | "REVIEW_MODERATION";
+  action: string; createdAt: string;
+};
+
+export function useFraudRecipients(id: string) {
+  const { enabled, identity } = useIdentity();
+  return useQuery({
+    queryKey: [...fraudKey, identity, "recipients", id],
+    queryFn: async () => (await apiClient.get<FraudRecipient[]>(`/admin/fraud-flags/${encodeURIComponent(id)}/recipients`)).data,
+    enabled: enabled && Boolean(id), retry: false,
+  });
+}
+
+export function useFraudNotices(id: string) {
+  const { enabled, identity } = useIdentity();
+  return useQuery({
+    queryKey: [...fraudKey, identity, "notices", id],
+    queryFn: async () => (await apiClient.get<FraudNotice[]>(`/admin/fraud-flags/${encodeURIComponent(id)}/notices`)).data,
+    enabled: enabled && Boolean(id), retry: false,
+  });
+}
+
+export async function markFraudViewed(id: string) {
+  return (await apiClient.post(`/admin/fraud-flags/${encodeURIComponent(id)}/view`)).data;
+}
+
+export async function previewFraudVerification(id: string, recipientId: string, purpose: string, revision: number) {
+  return (await apiClient.post<VerificationPreview>(`/admin/fraud-flags/${encodeURIComponent(id)}/verification-preview`, { recipientId, purpose, revision })).data;
+}
+
+export async function requestFraudVerification(id: string, recipientId: string, purpose: string, revision: number) {
+  return (await apiClient.post(`/admin/fraud-flags/${encodeURIComponent(id)}/verification-request`, { recipientId, purpose, revision })).data;
+}
+
+export function useFraudActionCandidates(id: string) {
+  const { enabled, identity } = useIdentity();
+  return useQuery({
+    queryKey: [...fraudKey, identity, "actions", id],
+    queryFn: async () => (await apiClient.get<FraudActionCandidate[]>(`/admin/fraud-flags/${encodeURIComponent(id)}/actions`)).data,
+    enabled: enabled && Boolean(id), retry: false,
+  });
+}
+
+export async function linkFraudAction(id: string, candidate: FraudActionCandidate, revision: number) {
+  return (await apiClient.post(`/admin/fraud-flags/${encodeURIComponent(id)}/actions`, {
+    kind: candidate.kind, auditId: candidate.id, revision,
+  })).data;
+}
+
+export async function closeFraudCase(id: string, reason: string, revision: number) {
+  return (await apiClient.post(`/admin/fraud-flags/${encodeURIComponent(id)}/close`, { reason, revision })).data;
 }

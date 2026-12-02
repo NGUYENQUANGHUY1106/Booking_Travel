@@ -10,6 +10,7 @@ import {
   FraudTargetType,
   PaymentStatus,
   Prisma,
+  UserRole,
 } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
@@ -424,9 +425,27 @@ export class FraudScanService implements OnModuleInit, OnModuleDestroy {
       lastEvaluatedAt: asOf,
     };
     try {
+      const admins =
+        (await this.prisma.user?.findMany({
+          where: {
+            role: UserRole.ADMIN,
+            isActive: true,
+            adminProfile: { permissions: { has: 'BOOKING_SUPPORT' } },
+          },
+          select: { id: true },
+        })) ?? [];
       await this.prisma.fraudFlag.create({
         data: {
           ...data,
+          notices: {
+            create: admins.map((admin) => ({
+              recipientId: admin.id,
+              eventType: 'FRAUD_ADMIN_ALERT',
+              idempotencyKey: `${key}:DETECTED:${admin.id}:1`,
+              title: 'Cảnh báo cần kiểm tra',
+              body: `Có tín hiệu ${signal.detectorId} cần Admin xác minh.`,
+            })),
+          },
           events: {
             create: {
               action: 'DETECTED',
@@ -505,6 +524,27 @@ export class FraudScanService implements OnModuleInit, OnModuleDestroy {
           },
         },
       });
+      if (existing.severity !== riskSeverity(signal.score)) {
+        const admins = await tx.user.findMany({
+          where: {
+            role: UserRole.ADMIN,
+            isActive: true,
+            adminProfile: { permissions: { has: 'BOOKING_SUPPORT' } },
+          },
+          select: { id: true },
+        });
+        await tx.fraudNotice.createMany({
+          data: admins.map((admin) => ({
+            flagId: existing.id,
+            recipientId: admin.id,
+            eventType: 'FRAUD_ADMIN_ALERT',
+            idempotencyKey: `${key}:SEVERITY:${existing.revision + 1}:${admin.id}:1`,
+            title: 'Cảnh báo thay đổi mức ưu tiên',
+            body: `Tín hiệu ${signal.detectorId} cần Admin kiểm tra lại.`,
+          })),
+          skipDuplicates: true,
+        });
+      }
     });
   }
 

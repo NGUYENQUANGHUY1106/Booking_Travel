@@ -28,6 +28,10 @@ describe('AdminFraudService.review', () => {
         }),
       },
       fraudFlagEvent: { create: jest.fn().mockResolvedValue({}) },
+      fraudNotice: {
+        findMany: jest.fn().mockResolvedValue([]),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
     };
     const prisma = {
       $transaction: jest.fn(
@@ -35,7 +39,7 @@ describe('AdminFraudService.review', () => {
           callback(tx),
       ),
     };
-    return { service: new AdminFraudService(prisma as never), tx };
+    return { service: new AdminFraudService(prisma as never, {} as never), tx };
   }
 
   it('records a false-positive decision and audit without mutating account, booking, hotel or payment', async () => {
@@ -61,7 +65,11 @@ describe('AdminFraudService.review', () => {
       actorId: 'admin-1',
       action: FraudFlagStatus.FALSE_POSITIVE,
     });
-    expect(Object.keys(tx)).toEqual(['fraudFlag', 'fraudFlagEvent']);
+    expect(Object.keys(tx)).toEqual([
+      'fraudFlag',
+      'fraudFlagEvent',
+      'fraudNotice',
+    ]);
   });
 
   it('allows a reviewed flag to receive a later conclusion', async () => {
@@ -132,7 +140,7 @@ describe('AdminFraudService.list', () => {
         Promise.all(queries),
       ),
     };
-    await new AdminFraudService(prisma as never).list({
+    await new AdminFraudService(prisma as never, {} as never).list({
       from: '2026-12-02',
       to: '2026-12-02',
     });
@@ -145,5 +153,109 @@ describe('AdminFraudService.list', () => {
     expect(calls[0][0].where.generatedAt.lte.toISOString()).toBe(
       '2026-12-02T16:59:59.999Z',
     );
+  });
+});
+
+describe('AdminFraudService.linkAction', () => {
+  it('rejects an unrelated audit before changing the case', async () => {
+    const flag = {
+      id: 'flag-1',
+      status: FraudFlagStatus.CONFIRMED,
+      revision: 2,
+      hotelId: 'hotel-1',
+      targetType: 'USER',
+      targetId: 'user-1',
+      generatedAt: new Date(),
+    };
+    const prisma = {
+      fraudFlag: {
+        findUnique: jest.fn().mockResolvedValue(flag),
+        updateMany: jest.fn(),
+      },
+      hotelRestrictionAudit: { findMany: jest.fn().mockResolvedValue([]) },
+      $transaction: jest.fn(),
+    };
+    const service = new AdminFraudService(prisma as never, {} as never);
+    await expect(
+      service.linkAction(
+        'flag-1',
+        {
+          kind: 'HOTEL_RESTRICTION',
+          auditId: 'unrelated',
+          revision: 2,
+        },
+        ACTOR,
+      ),
+    ).rejects.toThrow('Không tìm thấy biện pháp');
+    expect(prisma.fraudFlag.updateMany).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('links an existing hotel audit without running the restriction again', async () => {
+    const flag = {
+      id: 'flag-1',
+      status: FraudFlagStatus.CONFIRMED,
+      revision: 2,
+      hotelId: 'hotel-1',
+      targetType: 'USER',
+      targetId: 'user-1',
+      generatedAt: new Date('2026-12-01'),
+    };
+    const tx = {
+      fraudFlag: {
+        findUnique: jest.fn().mockResolvedValue(flag),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue({
+          ...flag,
+          status: FraudFlagStatus.ACTIONED,
+          revision: 3,
+        }),
+      },
+      fraudFlagEvent: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const prisma = {
+      fraudFlag: { findUnique: jest.fn().mockResolvedValue(flag) },
+      hotelRestrictionAudit: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'audit-1', action: 'SUSPEND', createdAt: new Date() },
+          ]),
+      },
+      $transaction: jest.fn(
+        async (callback: (client: typeof tx) => Promise<unknown>) =>
+          callback(tx),
+      ),
+    };
+    const service = new AdminFraudService(prisma as never, {} as never);
+    await service.linkAction(
+      'flag-1',
+      {
+        kind: 'HOTEL_RESTRICTION',
+        auditId: 'audit-1',
+        revision: 2,
+      },
+      ACTOR,
+    );
+    expect(tx.fraudFlag.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { status: FraudFlagStatus.ACTIONED, revision: { increment: 1 } },
+      }),
+    );
+    const eventCall = tx.fraudFlagEvent.create.mock.calls[0] as unknown as [
+      {
+        data: { action: string; detail: { kind: string; auditId: string } };
+      },
+    ];
+    expect(eventCall[0].data.action).toBe('ACTION_LINKED');
+    expect(eventCall[0].data.detail).toEqual({
+      kind: 'HOTEL_RESTRICTION',
+      auditId: 'audit-1',
+    });
+    expect(Object.keys(prisma)).toEqual([
+      'fraudFlag',
+      'hotelRestrictionAudit',
+      '$transaction',
+    ]);
   });
 });

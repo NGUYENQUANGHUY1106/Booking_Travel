@@ -1,9 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { NotificationsService } from './notifications.service';
 
 describe('NotificationsService', () => {
   const prisma = {
+    user: { findUnique: jest.fn() },
     userNotification: {
       findMany: jest.fn(),
       count: jest.fn(),
@@ -22,6 +24,7 @@ describe('NotificationsService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.USER });
     service = new NotificationsService(prisma as unknown as PrismaService);
   });
 
@@ -35,7 +38,7 @@ describe('NotificationsService', () => {
     ]);
     expect(prisma.userNotification.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: 'user-1' },
+        where: { userId: 'user-1', type: { not: 'FRAUD_ADMIN_ALERT' } },
         orderBy: { createdAt: 'desc' },
         take: 50,
       }),
@@ -45,6 +48,23 @@ describe('NotificationsService', () => {
   it('returns unread count', async () => {
     prisma.userNotification.count.mockResolvedValue(3);
     await expect(service.unreadCount('user-1')).resolves.toEqual({ count: 3 });
+  });
+
+  it('hides former Admin internal alerts after role changes', async () => {
+    await service.list('user-1');
+    expect(prisma.userNotification.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 'user-1', type: { not: 'FRAUD_ADMIN_ALERT' } },
+      }),
+    );
+    prisma.user.findUnique.mockResolvedValue({
+      role: UserRole.ADMIN,
+      adminProfile: { permissions: ['BOOKING_SUPPORT'] },
+    });
+    await service.list('user-1');
+    expect(prisma.userNotification.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { userId: 'user-1' } }),
+    );
   });
 
   it('marks a notification read only when it belongs to the user', async () => {

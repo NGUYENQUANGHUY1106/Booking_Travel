@@ -23,17 +23,27 @@ describe('Admin fraud access', () => {
       }),
     }) as unknown as ExecutionContext;
 
-  it.each(['list', 'detail', 'review', 'setDetector', 'scan'] as const)(
-    'rejects a non-Admin from %s',
-    (method) => {
-      expect(() =>
-        guard.canActivate(contextFor(UserRole.USER, method)),
-      ).toThrow(ForbiddenException);
-      expect(() =>
-        guard.canActivate(contextFor(UserRole.HOTEL_OWNER, method)),
-      ).toThrow(ForbiddenException);
-    },
-  );
+  it.each([
+    'list',
+    'detail',
+    'review',
+    'setDetector',
+    'scan',
+    'markViewed',
+    'recipients',
+    'notices',
+    'requestVerification',
+    'actions',
+    'linkAction',
+    'close',
+  ] as const)('rejects a non-Admin from %s', (method) => {
+    expect(() => guard.canActivate(contextFor(UserRole.USER, method))).toThrow(
+      ForbiddenException,
+    );
+    expect(() =>
+      guard.canActivate(contextFor(UserRole.HOTEL_OWNER, method)),
+    ).toThrow(ForbiddenException);
+  });
 
   it('requires the BOOKING_SUPPORT permission even for Admin', () => {
     const context = contextFor(UserRole.ADMIN, 'detail');

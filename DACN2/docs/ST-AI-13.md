@@ -17,13 +17,28 @@ Severity: `<50 LOW`, `50–74 MEDIUM`, `≥75 HIGH`. Điểm chỉ sắp thứ t
 
 `FraudScanService` quét lúc API khởi động, mỗi 5 phút và khi Admin gọi `POST /admin/fraud-flags/scan`. Quá trình quét đọc dữ liệu đã commit đến thời điểm `dataAsOf`. Mỗi cờ có reason code, bằng chứng tham chiếu (`eventId`, loại/mã bản ghi, `occurredAt`, nguồn), score, severity và phiên bản quy tắc. Khóa SHA-256 trên `targetType + targetId + detectorId + ruleVersion + UTC day của sự kiện vượt ngưỡng` chống tạo lại cờ cùng tín hiệu; unique index trong PostgreSQL bảo vệ khi hai tiến trình cùng quét. Các cảnh báo cùng target/rule/ngày được gom để hạn chế quá tải. Khi tín hiệu không còn, cờ `OPEN` được đánh dấu `CLEARED`; khi xuất hiện lại, trạng thái và bằng chứng được ghi `REOPENED`. Cờ đã được Admin kết luận không bị quét ghi đè.
 
-Mọi lần tạo, đánh giá lại, tự hết tín hiệu, xem và kết luận đều lưu `FraudFlagEvent`; thao tác bật/tắt detector lưu `FraudDetectorConfigEvent`. Trạng thái `REVIEWED` có thể được Admin kết luận tiếp thành `CONFIRMED` hoặc `FALSE_POSITIVE`. Hai Admin ghi cùng revision sẽ nhận 409 thay vì ghi đè. Cờ `CONFIRMED` cũng **không** tự kích hoạt sanction; Admin phải dùng workflow quản trị riêng có quyền và audit tương ứng. Dữ liệu nguồn bị xóa/không truy cập được hiển thị rõ trên trang chi tiết.
+Mọi lần tạo, đánh giá lại, tự hết tín hiệu, nhận điều tra và kết luận đều lưu `FraudFlagEvent`; thao tác bật/tắt detector lưu `FraudDetectorConfigEvent`. Đọc một case chỉ gọi GET, không đổi trạng thái. Admin bấm **Đánh dấu đã xem** mới tạo `FraudFlagView` riêng cho Admin đó. `REVIEWED` là **đang điều tra**, lưu người nhận case; từ đó có thể kết luận `CONFIRMED` hoặc `FALSE_POSITIVE`. Hai Admin ghi cùng revision sẽ nhận 409 thay vì ghi đè. Cờ `CONFIRMED` cũng **không** tự kích hoạt sanction; Admin phải dùng workflow quản trị riêng có quyền và audit tương ứng. Dữ liệu nguồn bị xóa/không truy cập được hiển thị rõ trên trang chi tiết.
+
+Sau khi workflow quản trị khách sạn hoặc review thực sự ghi audit, Admin có thể đối chiếu audit phát sinh sau cảnh báo và liên kết với case. `ACTIONED` chỉ được ghi sau khi audit gốc được tìm thấy và Admin xác nhận; thao tác liên kết không thực hiện lại biện pháp hoặc gửi trùng thông báo. Case `ACTIONED` hoặc `FALSE_POSITIVE` có thể được đóng với lý do. Audit khóa tài khoản chưa được liên kết tự động vì tài khoản bị khóa không thể đọc thông báo in-app; cần kênh liên hệ độc lập nếu muốn cam kết đã thông báo kết quả đến người dùng.
+
+## Chính sách thông báo và dữ liệu cá nhân
+
+| Mốc | Người nhận | Nội dung và kênh | Điều kiện |
+| --- | --- | --- | --- |
+| Cảnh báo mới hoặc đổi severity | Admin còn quyền `BOOKING_SUPPORT` | Mã case chỉ trong payload Admin, lý do ngắn, in-app | Tự động, khóa chống trùng theo case/sự kiện/Admin/phiên bản |
+| Yêu cầu xác minh | Khách của booking hoặc tài khoản được xét | Nội dung trung tính, in-app; không có score, rule, IP, payment ID hay case ID | Admin chọn đúng người, nhập lý do nội bộ, xem trước, xác nhận; server kiểm tra lại khi phát |
+| Biện pháp quản trị | Người chịu tác động theo workflow gốc | Dùng thông báo của workflow khách sạn/review | Chỉ sau khi hành động gốc thành công; không gửi lại từ case |
+| Cảnh báo sai sau đã liên hệ | Người đã nhận yêu cầu xác minh | Cập nhật trung tính, in-app | Tạo một bản ghi cho mỗi người nhận đã gửi thành công |
+
+`FraudNotice` là outbox có trạng thái `QUEUED/SENT/FAILED/CANCELLED`, số lần thử và lần thử tiếp theo. Worker xử lý 30 giây/lần, tối đa 5 lần với backoff. `UserNotification.fraudNoticeId` unique chống tạo trùng ngay cả khi có nhiều worker. In-app là nguồn trạng thái giao hàng; hiện không sử dụng push/email cho cảnh báo này. Admin không còn quyền hoặc người nhận không còn hợp lệ sẽ bị hủy trước khi gửi. Admin đã mất quyền `BOOKING_SUPPORT` không còn đọc được thông báo nội bộ cũ qua API notification. Không có thông báo gửi User/Owner chỉ vì score cao.
+
+Các rule hiện có đều nhắm vào hành vi tài khoản hoặc thanh toán riêng của khách; **chưa có rule đủ điều kiện để liên hệ Owner**. Một trường `hotelId` trên flag không chứng minh Owner cần xem điều tra thanh toán hoặc các booking ở nhiều khách sạn. Vì vậy API trả danh sách Owner rỗng cho những detector hiện tại. Nếu sau này có detector vận hành riêng của khách sạn, phải thêm policy, template và kiểm thử ownership trước khi mở gửi Owner.
 
 Mỗi lần quét định kỳ/thủ công ghi `FraudScanRun` với số tín hiệu và mã lỗi kỹ thuật (không ghi PII). Admin thấy lần quét gần nhất, số lần quét lỗi trong 24 giờ, số cờ theo trạng thái/detector, tỷ lệ kết luận và thời gian xử lý trung bình.
 
 ## API và giao diện
 
-Tất cả API dưới `/admin/fraud-flags` yêu cầu JWT, role `ADMIN` và permission `BOOKING_SUPPORT`. Có danh sách phân trang và lọc `status`, `severity`, `targetType`, `detectorId`, thời gian, mã entity; chi tiết + bằng chứng + lịch sử; metrics; danh sách detector; bật/tắt; quét thủ công; kết luận có lý do 10–500 ký tự và optimistic revision. Admin Console `/admin/fraud` hiển thị hàng chờ, bộ lọc, chỉ số thật, detector và nút quét. Dashboard hiển thị số cờ `OPEN` thật; `/admin/detail/fraud?id=...` cho xem bằng chứng, mở màn nguồn và ghi kết luận. Review nguồn có thể mở trực tiếp bằng `reviews?id=...`. Tỷ lệ xác nhận/cảnh báo sai tính trên những cờ đã có kết luận cuối; nếu chưa có kết luận, UI hiển thị chưa có dữ liệu thay vì 0% giả.
+Tất cả API dưới `/admin/fraud-flags` yêu cầu JWT, role `ADMIN` và permission `BOOKING_SUPPORT`. Có danh sách phân trang và lọc `status`, `severity`, `targetType`, `detectorId`, thời gian, mã entity; chi tiết + bằng chứng + lịch sử; metrics; danh sách detector; bật/tắt; quét thủ công; kết luận có lý do 10–500 ký tự và optimistic revision. Thêm `POST /:id/view`, `GET /:id/recipients`, `POST /:id/verification-preview`, `POST /:id/verification-request`, `GET /:id/notices`, `GET /:id/actions`, `POST /:id/actions`, `POST /:id/close`. Admin Console `/admin/fraud` hiển thị hàng chờ, bộ lọc, chỉ số thật, detector và nút quét. Dashboard hiển thị số cờ cần xử lý thật; `/admin/detail/fraud?id=...` cho xem bằng chứng, mở màn nguồn, ghi kết luận, chọn người nhận, xem trước nội dung gửi, theo dõi trạng thái gửi và liên kết audit biện pháp. Review nguồn có thể mở trực tiếp bằng `reviews?id=...`. Tỷ lệ xác nhận/cảnh báo sai tính trên những cờ đã có kết luận cuối; nếu chưa có kết luận, UI hiển thị chưa có dữ liệu thay vì 0% giả.
 
 ## Chạy và kiểm chứng local
 
@@ -55,3 +70,10 @@ Lệnh cuối chạy trong `DACN2/apps/booking-travel-be`, cần PostgreSQL loca
 Backfill bằng trạng thái hiện tại chỉ khôi phục được những sự kiện còn dấu thời gian trong schema. `EXPIRED` chưa có cột `expiredAt` riêng nên dùng `updatedAt`; các lần cập nhật khác sau khi hết hạn có thể khiến mốc này không chính xác. Cần event/outbox bất biến để tái phát chính xác lịch sử và xử lý event đến muộn tốt hơn. Chưa có rule về refund lặp vì cần chính sách/ngưỡng được hiệu chỉnh trên dữ liệu thực; có thể bổ sung detector mới sau khi đo false-positive. Cấu hình hiện hỗ trợ bật/tắt từng quy tắc; việc đổi ngưỡng cần đổi version bằng code và chạy test. Chưa có model học máy; chỉ dùng nhãn Admin đã xác minh và backtest trước khi cân nhắc mở rộng.
 
 Figma ADM-UI-21/22 không truy cập được qua kết nối hiện tại. Màn mới dùng các component Admin Console sẵn có và bỏ những số giả trên mẫu như IP, thiết bị và độ tin cậy 94%.
+
+### Chưa có trong hệ thống
+
+- Chưa có event/outbox bất biến chung từ Booking/Payment/Review; detector hiện quét dữ liệu đã commit mỗi 5 phút, nên độ trễ tối đa theo lịch quét và `EXPIRED` vẫn dùng `updatedAt`. Event muộn có thể đánh giá lại trong cửa sổ hiện tại nhưng không thể khôi phục dữ liệu nguồn đã bị thay đổi/xóa.
+- Chưa có adapter email/SMS để thông báo người dùng bị khóa vì AccessTokenGuard chặn đăng nhập của họ. Vì vậy không đánh dấu luồng khóa tài khoản → thông báo kết quả là đã nghiệm thu.
+- Chưa có xác suất AI, IP geolocation, device fingerprint, payment attempts hay chargeback có bằng chứng; không hiển thị các số đó. Cấu hình model lỗi không ảnh hưởng detector rule.
+- Chưa kiểm chứng trực quan ADM-UI-21/22/23 theo Figma do Figma không mở được qua kết nối hiện tại. Các tệp DOCX khác được nêu trong prompt chưa có trong worktree này, ngoại trừ `PROJECT OVERVIEW.docx`; đối chiếu thực hiện theo code/schema hiện hành và `AGENT.md`.

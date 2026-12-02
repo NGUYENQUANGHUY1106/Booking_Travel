@@ -63,6 +63,24 @@ class FraudConfigDto {
   @IsBoolean() enabled!: boolean;
 }
 
+class FraudVerificationDto {
+  @IsString() recipientId!: string;
+  @IsString() @MaxLength(500) purpose!: string;
+  @IsInt() @Min(1) revision!: number;
+}
+
+class FraudActionDto {
+  @IsIn(['HOTEL_RESTRICTION', 'REVIEW_MODERATION'])
+  kind!: 'HOTEL_RESTRICTION' | 'REVIEW_MODERATION';
+  @IsString() auditId!: string;
+  @IsInt() @Min(1) revision!: number;
+}
+
+class FraudCloseDto {
+  @IsString() @MaxLength(500) reason!: string;
+  @IsInt() @Min(1) revision!: number;
+}
+
 @ApiTags('Admin fraud flags')
 @ApiBearerAuth()
 @Controller('admin/fraud-flags')
@@ -107,6 +125,61 @@ export class AdminFraudController {
   @Get(':id')
   detail(@Param('id') id: string, @CurrentUser() actor: AuthenticatedUser) {
     return this.fraud.detail(id, actor);
+  }
+
+  @Post(':id/view')
+  markViewed(@Param('id') id: string, @CurrentUser() actor: AuthenticatedUser) {
+    return this.fraud.markViewed(id, actor);
+  }
+
+  @Get(':id/notices')
+  notices(@Param('id') id: string) {
+    return this.fraud.noticeHistory(id);
+  }
+
+  @Get(':id/recipients')
+  recipients(@Param('id') id: string) {
+    return this.fraud.recipientOptions(id);
+  }
+
+  @Get(':id/actions')
+  actions(@Param('id') id: string) {
+    return this.fraud.actionCandidates(id);
+  }
+
+  @Post(':id/actions')
+  linkAction(
+    @Param('id') id: string,
+    @Body() input: FraudActionDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.fraud.linkAction(id, input, actor);
+  }
+
+  @Post(':id/close')
+  close(
+    @Param('id') id: string,
+    @Body() input: FraudCloseDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.fraud.close(id, input, actor);
+  }
+
+  @Post(':id/verification-preview')
+  verificationPreview(
+    @Param('id') id: string,
+    @Body() input: FraudVerificationDto,
+  ) {
+    return this.fraud.previewVerification(id, input.recipientId, input.purpose);
+  }
+
+  @Post(':id/verification-request')
+  requestVerification(
+    @Param('id') id: string,
+    @Body() input: FraudVerificationDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.fraud.requestVerification(id, input, actor);
   }
 
   @Patch(':id/review')

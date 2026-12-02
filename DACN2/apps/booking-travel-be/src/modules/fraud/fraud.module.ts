@@ -3,10 +3,11 @@ import { AuthorizationModule } from '../../common/authorization/authorization.mo
 import { AdminFraudController } from './admin-fraud.controller';
 import { AdminFraudService } from './admin-fraud.service';
 import { FraudScanService } from './fraud-scan.service';
+import { FraudNoticeService } from './fraud-notice.service';
 
 @Module({
   imports: [AuthorizationModule],
   controllers: [AdminFraudController],
-  providers: [AdminFraudService, FraudScanService],
+  providers: [AdminFraudService, FraudScanService, FraudNoticeService],
 })
 export class FraudModule {}

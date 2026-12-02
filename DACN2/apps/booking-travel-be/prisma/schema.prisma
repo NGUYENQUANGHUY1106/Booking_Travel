@@ -377,6 +377,8 @@ model UserNotification {
   data      Json?
   readAt    DateTime?
   createdAt DateTime  @default(now())
+  fraudNoticeId String? @unique
+  fraudNotice FraudNotice? @relation(fields: [fraudNoticeId], references: [id], onDelete: SetNull)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
@@ -1918,6 +1920,15 @@ enum FraudFlagStatus {
   CONFIRMED
   FALSE_POSITIVE
   CLEARED
+  ACTIONED
+  CLOSED
+}
+
+enum FraudNoticeStatus {
+  QUEUED
+  SENT
+  FAILED
+  CANCELLED
 }
 
 model FraudDetectorConfig {
@@ -1979,10 +1990,49 @@ model FraudFlag {
   conclusion      String?         @db.VarChar(500)
   revision        Int             @default(1)
   events          FraudFlagEvent[]
+  views           FraudFlagView[]
+  notices         FraudNotice[]
+  assigneeId      String?
+  claimedAt       DateTime?
 
   @@index([status, severity, generatedAt(sort: Desc)])
   @@index([targetType, targetId, generatedAt(sort: Desc)])
   @@index([detectorId, generatedAt(sort: Desc)])
+}
+
+model FraudFlagView {
+  flagId String
+  adminId String
+  viewedAt DateTime @default(now())
+  flag FraudFlag @relation(fields: [flagId], references: [id], onDelete: Restrict)
+  @@id([flagId, adminId])
+  @@index([adminId, viewedAt])
+}
+
+model FraudNotice {
+  id String @id @default(cuid())
+  flagId String
+  recipientId String
+  actorId String?
+  eventType String @db.VarChar(40)
+  templateVersion Int @default(1)
+  channel String @default("IN_APP") @db.VarChar(16)
+  status FraudNoticeStatus @default(QUEUED)
+  idempotencyKey String @unique @db.VarChar(160)
+  title String @db.VarChar(160)
+  body String @db.VarChar(1000)
+  purpose String? @db.VarChar(500)
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  sentAt DateTime?
+  failedAt DateTime?
+  errorCode String? @db.VarChar(64)
+  createdAt DateTime @default(now())
+  flag FraudFlag @relation(fields: [flagId], references: [id], onDelete: Restrict)
+  notification UserNotification?
+  @@index([status, nextAttemptAt])
+  @@index([flagId, createdAt])
+  @@index([recipientId, createdAt])
 }
 
 model FraudFlagEvent {

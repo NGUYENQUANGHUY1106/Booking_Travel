@@ -15,13 +15,23 @@ import {
 } from "../shared/ui";
 import {
   fraudKey,
+  closeFraudCase,
+  linkFraudAction,
+  markFraudViewed,
+  previewFraudVerification,
+  requestFraudVerification,
   reviewFraudFlag,
   scanFraudFlags,
   setFraudDetector,
   useFraudDetail,
+  useFraudActionCandidates,
   useFraudDetectors,
   useFraudList,
   useFraudMetrics,
+  useFraudNotices,
+  useFraudRecipients,
+  type VerificationPreview,
+  type FraudActionCandidate,
   type FraudFlagStatus,
   type FraudSeverity,
   type FraudTargetType,
@@ -29,7 +39,9 @@ import {
 
 const STATUS: Record<FraudFlagStatus, string> = {
   OPEN: "Cần xem",
-  REVIEWED: "Đã xem",
+  REVIEWED: "Đang điều tra",
+  ACTIONED: "Đã áp dụng biện pháp",
+  CLOSED: "Đã đóng",
   CONFIRMED: "Admin xác nhận có vấn đề",
   FALSE_POSITIVE: "Cảnh báo sai",
   CLEARED: "Tín hiệu không còn",
@@ -44,6 +56,12 @@ const DETECTOR: Record<string, string> = {
   PAYMENT_AMOUNT_MISMATCH: "Số tiền thanh toán không khớp booking",
   PAYMENT_RECONCILIATION: "Giao dịch cần đối soát",
   REVIEW_COPY_BURST: "Đánh giá lặp ở nhiều khách sạn",
+};
+const REASON: Record<string, string> = {
+  BOOKING_EXIT_BURST: "Nhiều booking cùng tài khoản bị hủy hoặc hết hạn trong 24 giờ",
+  PAYMENT_AMOUNT_MISMATCH: "Số tiền hoặc tiền tệ đã thu không khớp với booking",
+  PAYMENT_RECONCILIATION_CASE: "Giao dịch có hồ sơ đối soát còn mở",
+  REVIEW_COPY_BURST: "Nội dung đánh giá lặp tại nhiều khách sạn trong 7 ngày",
 };
 const FEATURE: Record<string, string> = {
   exitedBookings: "Booking hủy/hết hạn",
@@ -65,7 +83,10 @@ const EVENT: Record<string, string> = {
   REOPENED: "Mở lại",
   CLEARED_BY_REEVALUATION: "Tín hiệu không còn",
   VIEWED: "Admin xem",
-  REVIEWED: "Admin đánh dấu đã xem",
+  REVIEWED: "Admin nhận điều tra",
+  VERIFY_REQUESTED: "Admin yêu cầu xác minh",
+  ACTION_LINKED: "Đã đối chiếu biện pháp quản trị",
+  CLOSED: "Đóng hồ sơ",
   CONFIRMED: "Admin xác nhận có vấn đề",
   FALSE_POSITIVE: "Admin xác nhận cảnh báo sai",
 };
@@ -181,7 +202,7 @@ export function FraudFlagsScreen() {
       trailing={
         flags.data ? (
           <AdminText weight="semibold" style={{ color: "#B85C14" }}>
-            {flags.data.open} cần xem
+            {flags.data.open} cần xử lý
           </AdminText>
         ) : undefined
       }
@@ -221,6 +242,11 @@ export function FraudFlagsScreen() {
             {metrics.data ? (
               <AdminText>
                 Lần quét lỗi trong 24 giờ: {metrics.data.failedScans24h}
+              </AdminText>
+            ) : null}
+            {metrics.data ? (
+              <AdminText>
+                Thông báo đang chờ: {metrics.data.byNoticeStatus.find((item) => item.status === "QUEUED")?._count.id ?? 0} · Gửi lỗi: {metrics.data.byNoticeStatus.find((item) => item.status === "FAILED")?._count.id ?? 0}
               </AdminText>
             ) : null}
             {metrics.data?.confirmedRate !== null &&
@@ -469,10 +495,52 @@ export function FraudFlagsScreen() {
 export function FraudDetailScreen({ id }: { id: string }) {
   const queryClient = useQueryClient();
   const detail = useFraudDetail(id);
+  const recipients = useFraudRecipients(id);
+  const notices = useFraudNotices(id);
+  const candidates = useFraudActionCandidates(id);
+  const [actionCandidate, setActionCandidate] = useState<FraudActionCandidate | null>(null);
+  const [closing, setClosing] = useState(false);
+  const [recipientId, setRecipientId] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [verificationPreview, setVerificationPreview] = useState<VerificationPreview | null>(null);
   const [decision, setDecision] = useState<
     "REVIEWED" | "CONFIRMED" | "FALSE_POSITIVE" | null
   >(null);
   const [actionError, setActionError] = useState("");
+  const viewed = useMutation({
+    mutationFn: () => markFraudViewed(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: fraudKey }),
+    onError: (error) => setActionError(reviewError(error)),
+  });
+  const preview = useMutation({
+    mutationFn: () => previewFraudVerification(id, recipientId, purpose, detail.data!.revision),
+    onSuccess: (value) => { setVerificationPreview(value); setActionError(""); },
+    onError: (error) => setActionError(reviewError(error)),
+  });
+  const sendVerification = useMutation({
+    mutationFn: () => requestFraudVerification(id, recipientId, purpose, detail.data!.revision),
+    onSuccess: () => {
+      setVerificationPreview(null);
+      setPurpose("");
+      setActionError("");
+      void queryClient.invalidateQueries({ queryKey: fraudKey });
+    },
+    onError: (error) => {
+      setVerificationPreview(null);
+      setActionError(reviewError(error));
+      void detail.refetch();
+    },
+  });
+  const linkAction = useMutation({
+    mutationFn: (candidate: FraudActionCandidate) => linkFraudAction(id, candidate, detail.data!.revision),
+    onSuccess: () => { setActionCandidate(null); setActionError(""); void queryClient.invalidateQueries({ queryKey: fraudKey }); },
+    onError: (error) => { setActionCandidate(null); setActionError(reviewError(error)); void detail.refetch(); },
+  });
+  const closeCase = useMutation({
+    mutationFn: (reason: string) => closeFraudCase(id, reason, detail.data!.revision),
+    onSuccess: () => { setClosing(false); setActionError(""); void queryClient.invalidateQueries({ queryKey: fraudKey }); },
+    onError: (error) => { setClosing(false); setActionError(reviewError(error)); void detail.refetch(); },
+  });
   const review = useMutation({
     mutationFn: ({
       status,
@@ -523,6 +591,7 @@ export function FraudDetailScreen({ id }: { id: string }) {
               {SEVERITY[flag.severity]}
             </AdminText>
             <AdminText>Trạng thái: {STATUS[flag.status]}</AdminText>
+            <AdminText>Đã xem bởi bạn: {flag.viewedByMe ? "Có" : "Chưa"}</AdminText>
             <AdminText>
               Đối tượng: {flag.targetType} · {flag.targetId}
             </AdminText>
@@ -534,7 +603,9 @@ export function FraudDetailScreen({ id }: { id: string }) {
             </AdminText>
           </AdminCard>
           <AdminCard title="Lý do và số liệu">
-            <AdminText>Mã lý do: {flag.reasonCodes.join(", ")}</AdminText>
+            {flag.reasonCodes.map((code) => (
+              <AdminText key={code}>{REASON[code] ?? code}</AdminText>
+            ))}
             <AdminText>
               Khoảng dữ liệu xét: {time(flag.windowStart)} –{" "}
               {time(flag.windowEnd)}
@@ -615,12 +686,16 @@ export function FraudDetailScreen({ id }: { id: string }) {
             ) : null}
             {flag.status === "OPEN" || flag.status === "REVIEWED" ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                {flag.status === "OPEN" ? (
+                {!flag.viewedByMe ? (
                   <AdminButton
                     label="Đánh dấu đã xem"
                     variant="outline"
-                    onPress={() => setDecision("REVIEWED")}
+                    disabled={viewed.isPending}
+                    onPress={() => viewed.mutate()}
                   />
+                ) : null}
+                {flag.status === "OPEN" ? (
+                  <AdminButton label="Nhận điều tra" variant="outline" onPress={() => setDecision("REVIEWED")} />
                 ) : null}
                 <AdminButton
                   label="Xác nhận có vấn đề"
@@ -637,6 +712,85 @@ export function FraudDetailScreen({ id }: { id: string }) {
               <AdminText style={{ color: "#B91C1C" }}>{actionError}</AdminText>
             ) : null}
           </AdminCard>
+          <AdminCard title="Người liên quan và thông báo">
+            <AdminText>Chỉ Admin được xem hồ sơ cảnh báo. Khách và Chủ chỉ nhận yêu cầu xác minh trung tính khi bạn xác nhận gửi.</AdminText>
+            {recipients.isPending ? <AdminText>Đang kiểm tra người nhận...</AdminText> : null}
+            {recipients.isError ? <AdminText>Không tải được người nhận. Hãy thử lại.</AdminText> : null}
+            {recipients.data?.length === 0 ? <AdminText>Không có người nhận hợp lệ.</AdminText> : null}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {recipients.data?.map((person) => (
+                <Choice
+                  key={person.id}
+                  label={`${person.kind === "OWNER" ? "Chủ" : "Khách"}: ${person.fullName}`}
+                  active={recipientId === person.id}
+                  onPress={() => { setRecipientId(person.id); setVerificationPreview(null); }}
+                />
+              ))}
+            </View>
+            <AdminInput
+              label="Lý do nội bộ khi liên hệ"
+              value={purpose}
+              onChangeText={(value) => { setPurpose(value); setVerificationPreview(null); }}
+              placeholder="Ghi mục đích xác minh (không gửi nội dung này cho khách)"
+            />
+            <AdminButton
+              label="Xem trước yêu cầu xác minh"
+              variant="outline"
+              disabled={!recipientId || purpose.trim().length < 10 || preview.isPending || flag.status === "FALSE_POSITIVE" || flag.status === "CLOSED"}
+              onPress={() => preview.mutate()}
+            />
+            {verificationPreview ? (
+              <AdminCard tone="blue" title="Xác nhận nội dung sẽ gửi">
+                <AdminText>Người nhận: {verificationPreview.recipientName} · {verificationPreview.kind === "OWNER" ? "Chủ khách sạn" : "Khách"}</AdminText>
+                <AdminText>Kênh: Thông báo trong ứng dụng</AdminText>
+                <AdminText>{verificationPreview.title}</AdminText>
+                <AdminText>{verificationPreview.body}</AdminText>
+                <AdminButton
+                  label={sendVerification.isPending ? "Đang gửi..." : "Xác nhận gửi yêu cầu"}
+                  disabled={sendVerification.isPending}
+                  onPress={() => sendVerification.mutate()}
+                />
+                <AdminButton label="Hủy" variant="outline" onPress={() => setVerificationPreview(null)} />
+              </AdminCard>
+            ) : null}
+            <AdminText weight="semibold">Lịch sử thông báo</AdminText>
+            {notices.isPending ? <AdminText>Đang tải lịch sử...</AdminText> : null}
+            {notices.isError ? <AdminButton label="Thử lại" variant="outline" onPress={() => void notices.refetch()} /> : null}
+            {notices.data?.length === 0 ? <AdminText>Chưa gửi thông báo nào.</AdminText> : null}
+            {notices.data?.map((notice) => (
+              <AdminRow
+                key={notice.id}
+                title={`${notice.eventType === "FRAUD_ADMIN_ALERT" ? "Cảnh báo nội bộ" : notice.eventType === "FRAUD_VERIFY_REQUEST" ? "Yêu cầu xác minh" : "Cập nhật kết quả"} · ${notice.status}`}
+                subtitle={`Người nhận ${notice.recipientId} · ${time(notice.createdAt)}${notice.errorCode ? ` · ${notice.errorCode}` : ""}`}
+              />
+            ))}
+          </AdminCard>
+          <AdminCard title="Biện pháp xử lý">
+            <AdminText>Xác nhận tín hiệu không tự thay đổi tài khoản, booking, thanh toán hoặc khách sạn. Mở quy trình quản trị tương ứng để thực hiện và lưu audit riêng.</AdminText>
+            {flag.targetType === "USER" ? <AdminButton label="Mở quản lý người dùng" variant="outline" onPress={() => openAdminDetail("users", flag.targetId)} /> : null}
+            {flag.bookingId ? <AdminButton label="Mở giám sát booking" variant="outline" onPress={() => openAdminDetail("bookings", flag.bookingId!)} /> : null}
+            {flag.paymentId ? <AdminButton label="Mở giám sát thanh toán" variant="outline" onPress={() => openAdminDetail("payments", flag.paymentId!)} /> : null}
+            {flag.hotelId ? <AdminButton label="Mở quản lý khách sạn" variant="outline" onPress={() => openAdminScreen("hotels", flag.hotelId!)} /> : null}
+            {flag.status === "CONFIRMED" ? (
+              <>
+                <AdminText weight="semibold">Biện pháp đã được ghi trong workflow gốc</AdminText>
+                {candidates.isPending ? <AdminText>Đang tải lịch sử biện pháp...</AdminText> : null}
+                {candidates.data?.length === 0 ? <AdminText>Chưa có biện pháp phù hợp. Thực hiện trong màn quản trị liên quan rồi quay lại đây.</AdminText> : null}
+                {candidates.data?.map((candidate) => (
+                  <AdminRow
+                    key={candidate.id}
+                    title={`${candidate.kind === "HOTEL_RESTRICTION" ? "Khách sạn" : "Review"}: ${candidate.action}`}
+                    subtitle={`${time(candidate.createdAt)} · Audit ${candidate.id}`}
+                    onPress={() => setActionCandidate(candidate)}
+                  />
+                ))}
+                <AdminText>Chọn một bản ghi để đối chiếu và liên kết với hồ sơ. Thông báo tác động do workflow gốc quản lý.</AdminText>
+              </>
+            ) : null}
+            {flag.status === "ACTIONED" || flag.status === "FALSE_POSITIVE" ? (
+              <AdminButton label="Đóng hồ sơ" variant="outline" onPress={() => setClosing(true)} />
+            ) : null}
+          </AdminCard>
           <AdminCard title="Lịch sử xử lý">
             {flag.events.map((event) => (
               <AdminRow
@@ -646,6 +800,27 @@ export function FraudDetailScreen({ id }: { id: string }) {
               />
             ))}
           </AdminCard>
+          <AdminDecisionDialog
+            visible={actionCandidate !== null}
+            title="Ghi nhận biện pháp đã thực hiện"
+            target={actionCandidate ? `${actionCandidate.kind} · ${actionCandidate.action}` : ""}
+            evidence={actionCandidate ? `Audit ${actionCandidate.id} được tạo lúc ${time(actionCandidate.createdAt)}. Chỉ liên kết nếu hành động này xử lý đúng hồ sơ.` : ""}
+            confirmLabel="Liên kết biện pháp"
+            auditNote="Thao tác này không thực hiện lại hành động và không gửi thêm thông báo."
+            onCancel={() => setActionCandidate(null)}
+            onConfirm={() => { if (actionCandidate && !linkAction.isPending) linkAction.mutate(actionCandidate); }}
+          />
+          <AdminDecisionDialog
+            visible={closing}
+            title="Đóng hồ sơ"
+            target={`${DETECTOR[flag.detectorId] ?? flag.detectorId} · ${flag.targetId}`}
+            evidence="Kiểm tra kết luận, biện pháp và lịch sử thông báo trước khi đóng."
+            reasonRequired
+            confirmLabel="Đóng hồ sơ"
+            auditNote="Lý do đóng được ghi vào lịch sử hồ sơ."
+            onCancel={() => setClosing(false)}
+            onConfirm={(reason) => { if (!closeCase.isPending) closeCase.mutate(reason); }}
+          />
           <AdminDecisionDialog
             visible={decision !== null}
             title="Ghi nhận kết luận"
