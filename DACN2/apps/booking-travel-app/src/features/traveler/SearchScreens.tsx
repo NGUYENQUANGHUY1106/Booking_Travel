@@ -37,6 +37,7 @@ import {
 } from "./data";
 import { useTravelerStore, type SearchFilters, type SortKey } from "./store";
 import { todayInVietnam } from './stay-dates';
+import { HotelComparisonShortcut } from "./HotelComparisonControls";
 import { confirmedSearchStay, confirmedStayForHotel, validStayDates } from './stay-context';
 import { colors } from "./theme";
 import {
@@ -673,7 +674,6 @@ function ResultsScreen() {
     rooms,
     filters,
     sort,
-    compare,
     resetFilters,
     setFilters,
   } = useTravelerStore();
@@ -812,6 +812,7 @@ function ResultsScreen() {
           ))}
         </ScrollView>
       ) : null}
+      <HotelComparisonShortcut />
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         <T weight="semibold" style={{ fontSize: 14 }}>
           {hotelsQuery.data?.pagination.total ?? 0} chỗ nghỉ phù hợp
@@ -893,12 +894,6 @@ function ResultsScreen() {
           detail="Cơ sở dữ liệu không có khách sạn công khai phù hợp. Thử nới khoảng giá hoặc chọn khu vực khác."
           onPress={() => go("filters")}
           title="Không tìm thấy khách sạn phù hợp"
-        />
-      ) : null}
-      {compare.length >= 2 ? (
-        <Button
-          label={`So sánh ${compare.length} khách sạn`}
-          onPress={() => go("compare")}
         />
       ) : null}
     </TravelerScaffold>

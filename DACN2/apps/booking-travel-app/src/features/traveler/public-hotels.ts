@@ -36,6 +36,37 @@ export type PublicHotel = {
   distanceMeters?: number | null;
 };
 
+export type ComparisonHotel = Pick<
+  PublicHotel,
+  'id' | 'name' | 'coverImageUrl' | 'starRating' | 'reviewScore' | 'reviewCount' |
+  'amenities' | 'freeCancellation' | 'currency'
+> & {
+  address: string;
+  cancellationPolicy: string | null;
+  available: boolean | null;
+  price: string | null;
+};
+
+type ComparisonStay = {
+  checkIn: string;
+  checkOut: string;
+  adults: number;
+  children: number;
+  rooms: number;
+};
+
+export function useHotelComparison(hotelIds: string[], stay?: ComparisonStay) {
+  return useQuery({
+    queryKey: ['hotel-comparison', hotelIds, stay],
+    queryFn: async () =>
+      (await apiClient.get<{ hotels: ComparisonHotel[]; unavailableIds: string[] }>(
+        '/hotels/compare',
+        { params: { hotelIds: hotelIds.join(','), ...stay } },
+      )).data,
+    enabled: hotelIds.length >= 2,
+  });
+}
+
 export type PublicHotelRoom = {
   id: string;
   hotelId: string;
