@@ -175,6 +175,7 @@ describe('AdminFraudService.list', () => {
       $transaction: jest.fn((queries: Promise<unknown>[]) =>
         Promise.all(queries),
       ),
+      $queryRaw: jest.fn().mockResolvedValue([{ currentAt: new Date() }]),
     };
     await new AdminFraudService(prisma as never, {} as never).list({
       from: '2026-12-02',
