@@ -10,8 +10,8 @@ export type FraudChange = {
   eventId: string; caseId: string; version: number; changeType: string;
   severity: string; status: string; occurredAt: string;
 };
-type RealtimeState = { connected: boolean; latest: FraudChange | null; reconnectCount: number };
-const FraudRealtimeContext = createContext<RealtimeState>({ connected: false, latest: null, reconnectCount: 0 });
+type RealtimeState = { connected: boolean; latest: FraudChange | null; reconnectCount: number; changeCount: number };
+const FraudRealtimeContext = createContext<RealtimeState>({ connected: false, latest: null, reconnectCount: 0, changeCount: 0 });
 
 export function useFraudRealtime() { return useContext(FraudRealtimeContext); }
 
@@ -25,6 +25,7 @@ export function FraudRealtimeProvider({ children }: PropsWithChildren) {
   const [connected, setConnected] = useState(false);
   const [latest, setLatest] = useState<FraudChange | null>(null);
   const [reconnectCount, setReconnectCount] = useState(0);
+  const [changeCount, setChangeCount] = useState(0);
   const seen = useRef(new Set<string>());
 
   useEffect(() => {
@@ -59,10 +60,11 @@ export function FraudRealtimeProvider({ children }: PropsWithChildren) {
       seen.current.add(event.eventId);
       if (seen.current.size > 200) seen.current.clear();
       setLatest(event);
+      setChangeCount((value) => value + 1);
       refreshLists(pathRef.current !== '/admin/fraud');
     });
     return () => { socket.removeAllListeners(); socket.disconnect(); setConnected(false); };
   }, [token, queryClient]);
 
-  return <FraudRealtimeContext.Provider value={{ connected, latest, reconnectCount }}>{children}</FraudRealtimeContext.Provider>;
+  return <FraudRealtimeContext.Provider value={{ connected, latest, reconnectCount, changeCount }}>{children}</FraudRealtimeContext.Provider>;
 }

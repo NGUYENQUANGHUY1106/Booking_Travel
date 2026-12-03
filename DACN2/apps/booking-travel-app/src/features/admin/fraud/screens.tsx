@@ -185,9 +185,9 @@ export function FraudFlagsScreen() {
   const [unread, setUnread] = useState<boolean | undefined>();
   const [mine, setMine] = useState(false);
   const [hasNotice, setHasNotice] = useState<boolean | undefined>();
-  const [acknowledgedEventId, setAcknowledgedEventId] = useState<string | null>(null);
-  const { latest, connected } = useFraudRealtime();
-  const pendingChanges = latest && latest.eventId !== acknowledgedEventId ? 1 : 0;
+  const { connected, changeCount } = useFraudRealtime();
+  const [acknowledgedChangeCount, setAcknowledgedChangeCount] = useState(changeCount);
+  const pendingChanges = Math.max(0, changeCount - acknowledgedChangeCount);
   const resetPage = () => { setPage(1); setCursors([null]); };
   const [actionError, setActionError] = useState("");
   const flags = useFraudList({
@@ -266,7 +266,7 @@ export function FraudFlagsScreen() {
           </AdminCard>
           {pendingChanges > 0 ? <AdminCard tone="blue">
             <AdminText>Có {pendingChanges} thay đổi cảnh báo mới. Danh sách đang đọc được giữ nguyên.</AdminText>
-            <AdminButton label="Tải danh sách mới" onPress={() => { resetPage(); setAcknowledgedEventId(latest?.eventId ?? null); void flags.refetch(); }} />
+            <AdminButton label="Tải danh sách mới" onPress={() => { resetPage(); setAcknowledgedChangeCount(changeCount); void flags.refetch(); }} />
           </AdminCard> : null}
           <AdminCard title="Trạng thái hệ thống">
             <AdminText>
