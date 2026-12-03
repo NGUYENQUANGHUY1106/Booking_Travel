@@ -16,6 +16,7 @@ import { SmartSearchService } from './smart-search.service';
 import { ReviewSummaryService } from './review-summary.service';
 import { ReviewSummaryProvider } from './review-summary.provider';
 import { PriceInsightController } from './price-insight.controller';
+import { HotelComparisonInsightService } from './hotel-comparison-insight.service';
 import { PriceInsightService } from './price-insight.service';
 
 @Module({
@@ -42,6 +43,7 @@ import { PriceInsightService } from './price-insight.service';
     HotelEmbeddingQueueService,
     HotelRecommendationsService,
     PriceInsightService,
+    HotelComparisonInsightService,
   ],
   exports: [HotelEmbeddingService, HotelEmbeddingQueueService],
 })
