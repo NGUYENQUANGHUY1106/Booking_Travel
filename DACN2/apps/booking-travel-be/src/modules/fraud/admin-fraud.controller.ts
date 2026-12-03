@@ -48,8 +48,21 @@ class FraudListQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
   @IsOptional() @IsString() @MaxLength(1000) cursor?: string;
   @IsOptional()
-  @IsIn(['priority', 'severity_asc', 'newest', 'oldest', 'waiting'])
-  sort?: 'priority' | 'severity_asc' | 'newest' | 'oldest' | 'waiting';
+  @IsIn([
+    'priority',
+    'severity_asc',
+    'severity_desc',
+    'newest',
+    'oldest',
+    'waiting',
+  ])
+  sort?:
+    | 'priority'
+    | 'severity_asc'
+    | 'severity_desc'
+    | 'newest'
+    | 'oldest'
+    | 'waiting';
   @IsOptional() @IsString() @MaxLength(100) hotelId?: string;
   @IsOptional() @IsString() @MaxLength(100) assigneeId?: string;
   @IsOptional()

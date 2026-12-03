@@ -221,8 +221,10 @@ databaseTest('fraud pipeline on PostgreSQL', () => {
               reasonCodes: ['BOOKING_EXIT_BURST'],
               evidenceRefs: [],
               featureSummary: { exitedBookings: 4, windowHours: 24 },
+              generatedAt: asOf,
               dataAsOf: asOf,
               lastEvaluatedAt: asOf,
+              lastChangedAt: asOf,
             })),
           });
           const first = await admin.list(
@@ -287,6 +289,13 @@ databaseTest('fraud pipeline on PostgreSQL', () => {
           expect(ascending.items.every((item) => item.severityRank === 1)).toBe(
             true,
           );
+          const descending = await admin.list(
+            { page: 1, limit: 2, search: prefix, sort: 'severity_desc' },
+            actor,
+          );
+          expect(
+            descending.items.every((item) => item.severityRank === 3),
+          ).toBe(true);
           await tx.payment.delete({ where: { id: payment.id } });
           const missingSource = await admin.detail(flag.id, actor);
           expect(missingSource.sourceAvailable).toBe(false);

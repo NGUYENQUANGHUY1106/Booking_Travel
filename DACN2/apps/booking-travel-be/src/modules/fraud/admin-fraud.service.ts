@@ -28,7 +28,13 @@ export type FraudListQuery = {
   page?: number;
   limit?: number;
   cursor?: string;
-  sort?: 'priority' | 'severity_asc' | 'newest' | 'oldest' | 'waiting';
+  sort?:
+    | 'priority'
+    | 'severity_asc'
+    | 'severity_desc'
+    | 'newest'
+    | 'oldest'
+    | 'waiting';
   hotelId?: string;
   assigneeId?: string;
   unread?: boolean;
@@ -187,7 +193,13 @@ export class AdminFraudService {
       )
       .digest('hex')
       .slice(0, 16);
-    let snapshot = new Date();
+    // Rank timestamps can be set by PostgreSQL defaults; use the same clock
+    // for the watermark so a just committed case is not hidden by host skew.
+    let snapshot = (
+      await this.prisma.$queryRaw<{ currentAt: Date }[]>`
+        SELECT clock_timestamp() AS "currentAt"
+      `
+    )[0].currentAt;
     let cursorValues:
       | {
           id: string;
@@ -238,16 +250,22 @@ export class AdminFraudService {
     const orderBy: Prisma.FraudFlagOrderByWithRelationInput[] =
       sort === 'severity_asc'
         ? [{ severityRank: 'asc' }, { lastChangedAt: 'desc' }, { id: 'desc' }]
-        : sort === 'newest'
-          ? [{ generatedAt: 'desc' }, { id: 'desc' }]
-          : sort === 'oldest' || sort === 'waiting'
-            ? [{ generatedAt: 'asc' }, { id: 'asc' }]
-            : [
-                { severityRank: 'desc' },
-                { workflowRank: 'desc' },
-                { lastChangedAt: 'desc' },
-                { id: 'desc' },
-              ];
+        : sort === 'severity_desc'
+          ? [
+              { severityRank: 'desc' },
+              { lastChangedAt: 'desc' },
+              { id: 'desc' },
+            ]
+          : sort === 'newest'
+            ? [{ generatedAt: 'desc' }, { id: 'desc' }]
+            : sort === 'oldest' || sort === 'waiting'
+              ? [{ generatedAt: 'asc' }, { id: 'asc' }]
+              : [
+                  { severityRank: 'desc' },
+                  { workflowRank: 'desc' },
+                  { lastChangedAt: 'desc' },
+                  { id: 'desc' },
+                ];
     const after: Prisma.FraudFlagWhereInput | undefined = cursorValues
       ? sort === 'newest' || sort === 'oldest' || sort === 'waiting'
         ? {
@@ -263,10 +281,15 @@ export class AdminFraudService {
               },
             ],
           }
-        : sort === 'severity_asc'
+        : sort === 'severity_asc' || sort === 'severity_desc'
           ? {
               OR: [
-                { severityRank: { gt: cursorValues.severityRank } },
+                {
+                  severityRank: {
+                    [sort === 'severity_asc' ? 'gt' : 'lt']:
+                      cursorValues.severityRank,
+                  },
+                },
                 {
                   severityRank: cursorValues.severityRank,
                   lastChangedAt: { lt: cursorValues.lastChangedAt },

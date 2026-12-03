@@ -179,7 +179,7 @@ export function FraudFlagsScreen() {
   const [appliedTo, setAppliedTo] = useState("");
   const [page, setPage] = useState(1);
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
-  const [sort, setSort] = useState<'priority' | 'severity_asc' | 'newest' | 'oldest' | 'waiting'>('priority');
+  const [sort, setSort] = useState<'priority' | 'severity_asc' | 'severity_desc' | 'newest' | 'oldest' | 'waiting'>('priority');
   const [hotelId, setHotelId] = useState('');
   const [appliedHotelId, setAppliedHotelId] = useState('');
   const [unread, setUnread] = useState<boolean | undefined>();
@@ -407,7 +407,8 @@ export function FraudFlagsScreen() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {([
                 ['priority', 'Ưu tiên xử lý'],
-                ['severity_asc', 'Mức độ tăng dần'],
+                ['severity_asc', 'Mức độ tăng dần: Thấp → Cao'],
+                ['severity_desc', 'Mức độ giảm dần: Cao → Thấp'],
                 ['newest', 'Mới nhất'],
                 ['oldest', 'Cũ nhất'],
                 ['waiting', 'Đợi lâu nhất'],

@@ -107,7 +107,7 @@ export type FraudFilters = {
   to?: string;
   search?: string;
   cursor?: string;
-  sort?: 'priority' | 'severity_asc' | 'newest' | 'oldest' | 'waiting';
+  sort?: 'priority' | 'severity_asc' | 'severity_desc' | 'newest' | 'oldest' | 'waiting';
   hotelId?: string;
   assigneeId?: string;
   unread?: boolean;
