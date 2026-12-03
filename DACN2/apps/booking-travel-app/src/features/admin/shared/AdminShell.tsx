@@ -9,6 +9,8 @@ import { SvgUri } from 'react-native-svg';
 import { ADMIN_NAVIGATION, AdminSidebar, adminSectionFromPath, adminTitleFromPath, isAdminDestinationAvailable } from '../dashboard/components';
 import { ADMIN_COLORS, ADMIN_FONT } from '../theme';
 import { useTravelerStore } from '@/features/traveler/store';
+import { FraudRealtimeProvider } from '../fraud/realtime';
+import { useFraudSummary } from '../fraud/api';
 
 const DESKTOP_MIN_WIDTH = 1024;
 
@@ -17,6 +19,7 @@ export function AdminShell({ children }: PropsWithChildren) {
   const pathname = usePathname();
   const email = useTravelerStore((state) => state.session?.email);
   const apiMode = useTravelerStore((state) => state.session?.mode === 'api');
+  const fraudSummary = useFraudSummary();
   const logout = useTravelerStore((state) => state.logout);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerProgress] = useState(() => new Animated.Value(0));
@@ -40,7 +43,7 @@ export function AdminShell({ children }: PropsWithChildren) {
     router.replace('/auth/login');
   };
 
-  return <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={styles.safe}>
+  return <FraudRealtimeProvider><SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={styles.safe}>
     <View onLayout={() => { if (desktop && drawerOpen) setDrawerOpen(false); }} style={styles.screen}>
       {desktop ? <AdminSidebar compact={false} apiMode={apiMode} onLogout={handleLogout} onUnavailable={() => {}} /> : null}
       <View style={styles.main}>
@@ -63,6 +66,7 @@ export function AdminShell({ children }: PropsWithChildren) {
               return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.mobileLabel ?? item.label} accessibilityHint={!available ? 'Chức năng chưa có dữ liệu thật' : undefined} accessibilityState={{ selected: active, disabled: !available }} disabled={!available} onPress={() => { setDrawerOpen(false); router.push(item.href); }} style={({ pressed }) => [styles.navItem, active && styles.navActive, !available && styles.navUnavailable, pressed && styles.pressed]}>
                 <SvgUri height={20} uri={Asset.fromModule(item.icon).uri} width={20} />
                 <Text numberOfLines={1} style={[styles.navLabel, active && styles.navLabelActive]}>{item.mobileLabel ?? item.label}</Text>
+                {item.id === 'fraud' && apiMode && (fraudSummary.data?.badgeCount ?? 0) > 0 ? <Text style={styles.navLabel}>{fraudSummary.data!.badgeCount}</Text> : null}
               </Pressable>;
             })}
           </ScrollView>
@@ -70,7 +74,7 @@ export function AdminShell({ children }: PropsWithChildren) {
         </Animated.View>
       </View> : null}
     </View>
-  </SafeAreaView>;
+  </SafeAreaView></FraudRealtimeProvider>;
 }
 
 const styles = StyleSheet.create({

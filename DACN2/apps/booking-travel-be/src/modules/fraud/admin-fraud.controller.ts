@@ -9,7 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
@@ -46,6 +46,24 @@ class FraudListQueryDto {
   @IsOptional() @IsString() to?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
+  @IsOptional() @IsString() @MaxLength(1000) cursor?: string;
+  @IsOptional()
+  @IsIn(['priority', 'severity_asc', 'newest', 'oldest', 'waiting'])
+  sort?: 'priority' | 'severity_asc' | 'newest' | 'oldest' | 'waiting';
+  @IsOptional() @IsString() @MaxLength(100) hotelId?: string;
+  @IsOptional() @IsString() @MaxLength(100) assigneeId?: string;
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  unread?: boolean;
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  hasNotice?: boolean;
 }
 
 class FraudReviewDto {
@@ -53,6 +71,7 @@ class FraudReviewDto {
     FraudFlagStatus.REVIEWED,
     FraudFlagStatus.CONFIRMED,
     FraudFlagStatus.FALSE_POSITIVE,
+    FraudFlagStatus.INSUFFICIENT_EVIDENCE,
   ])
   status!: FraudFlagStatus;
   @IsString() @MaxLength(500) reason!: string;
@@ -94,13 +113,21 @@ export class AdminFraudController {
   ) {}
 
   @Get()
-  list(@Query() query: FraudListQueryDto) {
-    return this.fraud.list(query);
+  list(
+    @Query() query: FraudListQueryDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.fraud.list(query, actor);
   }
 
   @Get('metrics')
   metrics() {
     return this.fraud.metrics();
+  }
+
+  @Get('summary')
+  summary(@CurrentUser() actor: AuthenticatedUser) {
+    return this.fraud.summary(actor);
   }
 
   @Get('detectors')
@@ -125,6 +152,14 @@ export class AdminFraudController {
   @Get(':id')
   detail(@Param('id') id: string, @CurrentUser() actor: AuthenticatedUser) {
     return this.fraud.detail(id, actor);
+  }
+
+  @Get(':id/evidence/:evidenceId')
+  evidenceSource(
+    @Param('id') id: string,
+    @Param('evidenceId') evidenceId: string,
+  ) {
+    return this.fraud.evidenceSource(id, evidenceId);
   }
 
   @Post(':id/view')

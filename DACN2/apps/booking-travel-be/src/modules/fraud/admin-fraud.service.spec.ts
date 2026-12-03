@@ -74,6 +74,16 @@ describe('AdminFraudService.review', () => {
 
   it('allows a reviewed flag to receive a later conclusion', async () => {
     const { service, tx } = setup(FraudFlagStatus.REVIEWED);
+    Object.assign(tx, {
+      fraudEvidence: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { revision: 1, sourceType: 'BOOKING', sourceId: 'booking-1' },
+          ]),
+      },
+      booking: { findUnique: jest.fn().mockResolvedValue({ id: 'booking-1' }) },
+    });
     await service.review(
       'flag-1',
       {
@@ -88,6 +98,32 @@ describe('AdminFraudService.review', () => {
         where: { id: 'flag-1', status: FraudFlagStatus.REVIEWED, revision: 1 },
       }),
     );
+  });
+
+  it('does not confirm a case after its source record disappears', async () => {
+    const { service, tx } = setup(FraudFlagStatus.REVIEWED);
+    Object.assign(tx, {
+      fraudEvidence: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { revision: 1, sourceType: 'BOOKING', sourceId: 'missing' },
+          ]),
+      },
+      booking: { findUnique: jest.fn().mockResolvedValue(null) },
+    });
+    await expect(
+      service.review(
+        'flag-1',
+        {
+          status: FraudFlagStatus.CONFIRMED,
+          reason: 'Đã kiểm tra bản ghi nguồn và thấy bất nhất.',
+          revision: 1,
+        },
+        ACTOR,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.fraudFlag.updateMany).not.toHaveBeenCalled();
   });
 
   it('rejects an outdated decision instead of silently overwriting another admin', async () => {
@@ -237,11 +273,11 @@ describe('AdminFraudService.linkAction', () => {
       },
       ACTOR,
     );
-    expect(tx.fraudFlag.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: { status: FraudFlagStatus.ACTIONED, revision: { increment: 1 } },
-      }),
-    );
+    const updateCall = tx.fraudFlag.updateMany.mock.calls[0] as unknown as [
+      { data: { status: FraudFlagStatus; revision: { increment: number } } },
+    ];
+    expect(updateCall[0].data.status).toBe(FraudFlagStatus.ACTIONED);
+    expect(updateCall[0].data.revision).toEqual({ increment: 1 });
     const eventCall = tx.fraudFlagEvent.create.mock.calls[0] as unknown as [
       {
         data: { action: string; detail: { kind: string; auditId: string } };

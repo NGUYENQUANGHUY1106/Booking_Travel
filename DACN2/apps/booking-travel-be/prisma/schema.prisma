@@ -1919,6 +1919,7 @@ enum FraudFlagStatus {
   REVIEWED
   CONFIRMED
   FALSE_POSITIVE
+  INSUFFICIENT_EVIDENCE
   CLEARED
   ACTIONED
   CLOSED
@@ -1978,12 +1979,15 @@ model FraudFlag {
   windowEnd       DateTime
   score           Int
   severity        FraudSeverity
+  severityRank    Int             @default(1)
+  workflowRank    Int             @default(0)
   reasonCodes     String[]        @default([])
   evidenceRefs    Json
   featureSummary  Json
   generatedAt     DateTime        @default(now())
   dataAsOf        DateTime
   lastEvaluatedAt DateTime
+  lastChangedAt   DateTime        @default(now())
   status          FraudFlagStatus @default(OPEN)
   reviewerId      String?
   reviewedAt      DateTime?
@@ -1992,12 +1996,32 @@ model FraudFlag {
   events          FraudFlagEvent[]
   views           FraudFlagView[]
   notices         FraudNotice[]
+  evidence        FraudEvidence[]
   assigneeId      String?
   claimedAt       DateTime?
 
   @@index([status, severity, generatedAt(sort: Desc)])
+  @@index([severityRank(sort: Desc), workflowRank(sort: Desc), lastChangedAt(sort: Desc), id(sort: Desc)])
   @@index([targetType, targetId, generatedAt(sort: Desc)])
   @@index([detectorId, generatedAt(sort: Desc)])
+}
+
+model FraudEvidence {
+  id           String   @id @default(cuid())
+  flagId       String
+  revision     Int
+  reasonCode   String   @db.VarChar(64)
+  sourceType   String   @db.VarChar(64)
+  sourceId     String
+  sourceEventId String?
+  sourceField  String?  @db.VarChar(100)
+  occurredAt   DateTime
+  collectedAt  DateTime @default(now())
+  flag         FraudFlag @relation(fields: [flagId], references: [id], onDelete: Restrict)
+
+  @@unique([flagId, revision, sourceType, sourceId])
+  @@index([sourceType, sourceId])
+  @@index([flagId, revision])
 }
 
 model FraudFlagView {
@@ -2045,4 +2069,5 @@ model FraudFlagEvent {
   flag      FraudFlag @relation(fields: [flagId], references: [id], onDelete: Restrict)
 
   @@index([flagId, createdAt])
+  @@index([createdAt, id])
 }

@@ -195,7 +195,7 @@ export class FraudScanService implements OnModuleInit, OnModuleDestroy {
           windowEnd: asOf,
           targetType: FraudTargetType.USER,
           targetId: userId,
-          hotelId: ordered[0].hotelId,
+          // A burst may span hotels; assigning one owner would misidentify the other party.
           score: Math.min(
             100,
             rule.baseScore + (group.length - rule.minimum) * rule.extraScore,
@@ -340,6 +340,8 @@ export class FraudScanService implements OnModuleInit, OnModuleDestroy {
     const rows = await this.prisma.review.findMany({
       where: {
         deletedAt: null,
+        hiddenAt: null,
+        booking: { status: BookingStatus.COMPLETED },
         createdAt: {
           gte: new Date(asOf.getTime() - rule.windowMs),
           lte: asOf,
@@ -378,7 +380,7 @@ export class FraudScanService implements OnModuleInit, OnModuleDestroy {
         windowEnd: asOf,
         targetType: FraudTargetType.USER,
         targetId: group[0].userId,
-        hotelId: group[0].hotelId,
+        // Duplicate reviews across hotels have no single hotel/owner party.
         score: Math.min(
           100,
           rule.baseScore + (group.length - rule.minimum) * rule.extraScore,
@@ -403,6 +405,14 @@ export class FraudScanService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async persist(signal: FraudSignal, asOf: Date) {
+    if (
+      !Number.isFinite(signal.score) ||
+      signal.score < 0 ||
+      signal.score > 100 ||
+      !Array.isArray(signal.evidenceRefs) ||
+      signal.evidenceRefs.length === 0
+    )
+      throw new Error('Fraud signal has invalid score or no source evidence');
     const key = dedupKey(signal);
     const ruleVersion = FRAUD_RULES[signal.detectorId].version;
     const data = {
@@ -418,12 +428,47 @@ export class FraudScanService implements OnModuleInit, OnModuleDestroy {
       windowEnd: signal.windowEnd,
       score: signal.score,
       severity: riskSeverity(signal.score),
+      severityRank:
+        riskSeverity(signal.score) === 'HIGH'
+          ? 3
+          : riskSeverity(signal.score) === 'MEDIUM'
+            ? 2
+            : 1,
       reasonCodes: signal.reasonCodes,
       evidenceRefs: signal.evidenceRefs,
       featureSummary: signal.featureSummary,
       dataAsOf: asOf,
       lastEvaluatedAt: asOf,
     };
+    const evidence = Array.isArray(signal.evidenceRefs)
+      ? signal.evidenceRefs.flatMap((item) => {
+          if (!item || typeof item !== 'object' || Array.isArray(item))
+            return [];
+          const ref = item as Record<string, unknown>;
+          if (
+            typeof ref.entityType !== 'string' ||
+            typeof ref.entityId !== 'string'
+          )
+            return [];
+          const occurredAt = new Date(
+            typeof ref.occurredAt === 'string'
+              ? ref.occurredAt
+              : asOf.toISOString(),
+          );
+          if (!Number.isFinite(occurredAt.getTime())) return [];
+          return [
+            {
+              reasonCode: signal.reasonCodes[0] ?? signal.detectorId,
+              sourceType: ref.entityType,
+              sourceId: ref.entityId,
+              sourceEventId:
+                typeof ref.eventId === 'string' ? ref.eventId : null,
+              sourceField: typeof ref.source === 'string' ? ref.source : null,
+              occurredAt,
+            },
+          ];
+        })
+      : [];
     try {
       const admins =
         (await this.prisma.user?.findMany({
@@ -437,6 +482,10 @@ export class FraudScanService implements OnModuleInit, OnModuleDestroy {
       await this.prisma.fraudFlag.create({
         data: {
           ...data,
+          workflowRank: 2,
+          evidence: {
+            create: evidence.map((item) => ({ ...item, revision: 1 })),
+          },
           notices: {
             create: admins.map((admin) => ({
               recipientId: admin.id,
@@ -472,7 +521,11 @@ export class FraudScanService implements OnModuleInit, OnModuleDestroy {
     if (
       !existing ||
       !(
-        [FraudFlagStatus.OPEN, FraudFlagStatus.CLEARED] as FraudFlagStatus[]
+        [
+          FraudFlagStatus.OPEN,
+          FraudFlagStatus.REVIEWED,
+          FraudFlagStatus.CLEARED,
+        ] as FraudFlagStatus[]
       ).includes(existing.status) ||
       existing.lastEvaluatedAt > asOf
     )
@@ -504,7 +557,15 @@ export class FraudScanService implements OnModuleInit, OnModuleDestroy {
         },
         data: {
           ...data,
-          status: FraudFlagStatus.OPEN,
+          status:
+            existing.status === FraudFlagStatus.CLEARED
+              ? FraudFlagStatus.OPEN
+              : existing.status,
+          workflowRank: existing.status === FraudFlagStatus.REVIEWED ? 1 : 2,
+          ...(existing.status === FraudFlagStatus.CLEARED
+            ? { assigneeId: null, claimedAt: null }
+            : {}),
+          lastChangedAt: new Date(),
           revision: { increment: 1 },
         },
       });
@@ -524,6 +585,15 @@ export class FraudScanService implements OnModuleInit, OnModuleDestroy {
           },
         },
       });
+      if (evidence.length)
+        await tx.fraudEvidence.createMany({
+          data: evidence.map((item) => ({
+            ...item,
+            flagId: existing.id,
+            revision: existing.revision + 1,
+          })),
+          skipDuplicates: true,
+        });
       if (existing.severity !== riskSeverity(signal.score)) {
         const admins = await tx.user.findMany({
           where: {
@@ -556,22 +626,24 @@ export class FraudScanService implements OnModuleInit, OnModuleDestroy {
     const flags = await this.prisma.fraudFlag.findMany({
       where: {
         detectorId,
-        status: FraudFlagStatus.OPEN,
+        status: { in: [FraudFlagStatus.OPEN, FraudFlagStatus.REVIEWED] },
         dataAsOf: { lte: asOf },
         dedupKey: { notIn: activeKeys },
       },
-      select: { id: true, revision: true },
+      select: { id: true, revision: true, status: true },
     });
     for (const flag of flags)
       await this.prisma.$transaction(async (tx) => {
         const changed = await tx.fraudFlag.updateMany({
           where: {
             id: flag.id,
-            status: FraudFlagStatus.OPEN,
+            status: flag.status,
             revision: flag.revision,
           },
           data: {
             status: FraudFlagStatus.CLEARED,
+            workflowRank: 0,
+            lastChangedAt: new Date(),
             lastEvaluatedAt: asOf,
             revision: { increment: 1 },
           },

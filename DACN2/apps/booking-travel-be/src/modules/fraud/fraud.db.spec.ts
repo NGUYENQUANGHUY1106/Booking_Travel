@@ -49,10 +49,13 @@ databaseTest('fraud pipeline on PostgreSQL', () => {
             get(target, property) {
               if (property === '$transaction')
                 return async (
-                  callback: (
-                    client: Prisma.TransactionClient,
-                  ) => Promise<unknown>,
-                ) => callback(tx);
+                  callback:
+                    | ((client: Prisma.TransactionClient) => Promise<unknown>)
+                    | Promise<unknown>[],
+                ) =>
+                  Array.isArray(callback)
+                    ? Promise.all(callback)
+                    : callback(tx);
               return Reflect.get(target, property) as unknown;
             },
           });
@@ -80,6 +83,24 @@ databaseTest('fraud pipeline on PostgreSQL', () => {
           };
           const detail = await admin.detail(flag.id, actor);
           expect(detail.sourceAvailable).toBe(true);
+          expect(detail.currentEvidence).toHaveLength(2);
+          expect(detail.parties.customer?.id).toBe(booking.userId);
+          expect(detail.transaction.payment?.amount.toString()).toBe(
+            payment.amount.toString(),
+          );
+          const paymentEvidence = detail.currentEvidence.find(
+            (item) => item.sourceType === 'PAYMENT',
+          );
+          expect(paymentEvidence).toBeDefined();
+          const source = await admin.evidenceSource(
+            flag.id,
+            paymentEvidence!.id,
+          );
+          expect(source.state).toBe('AVAILABLE');
+          expect(source.record?.id).toBe(payment.id);
+          await expect(
+            admin.evidenceSource('another-case', paymentEvidence!.id),
+          ).rejects.toThrow();
           expect(detail.viewedByMe).toBe(false);
           await admin.markViewed(flag.id, actor);
           expect((await admin.detail(flag.id, actor)).viewedByMe).toBe(true);
@@ -115,6 +136,7 @@ databaseTest('fraud pipeline on PostgreSQL', () => {
                 title: 'Cần xác minh',
                 body: 'Nội dung kiểm thử',
                 createdAt: new Date('2020-01-01T00:00:00.000Z'),
+                nextAttemptAt: new Date('2020-01-01T00:00:00.000Z'),
               },
             });
             await notices.deliverPending();
@@ -181,6 +203,90 @@ databaseTest('fraud pipeline on PostgreSQL', () => {
           });
           expect(stillBooking.status).toBe(booking.status);
           expect(stillPayment.status).toBe(PaymentStatus.SUCCESS);
+          const prefix = `fraud-fixture-${payment.id}-`;
+          await tx.fraudFlag.createMany({
+            data: Array.from({ length: 6 }, (_, index) => ({
+              dedupKey: `${prefix}${index}`,
+              detectorId: 'BOOKING_EXIT_BURST',
+              ruleVersion: '1',
+              targetType: 'USER',
+              targetId: `${prefix}${index}`,
+              score: index % 3 === 0 ? 80 : index % 3 === 1 ? 60 : 30,
+              severity:
+                index % 3 === 0 ? 'HIGH' : index % 3 === 1 ? 'MEDIUM' : 'LOW',
+              severityRank: index % 3 === 0 ? 3 : index % 3 === 1 ? 2 : 1,
+              workflowRank: 2,
+              windowStart: asOf,
+              windowEnd: asOf,
+              reasonCodes: ['BOOKING_EXIT_BURST'],
+              evidenceRefs: [],
+              featureSummary: { exitedBookings: 4, windowHours: 24 },
+              dataAsOf: asOf,
+              lastEvaluatedAt: asOf,
+            })),
+          });
+          const first = await admin.list(
+            { page: 1, limit: 2, search: prefix, sort: 'priority' },
+            actor,
+          );
+          expect(first.total).toBe(6);
+          expect(first.items).toHaveLength(2);
+          expect(first.items.every((item) => item.severityRank === 3)).toBe(
+            true,
+          );
+          const second = await admin.list(
+            {
+              page: 2,
+              limit: 2,
+              search: prefix,
+              sort: 'priority',
+              cursor: first.nextCursor!,
+            },
+            actor,
+          );
+          expect(second.items).toHaveLength(2);
+          expect(
+            new Set([...first.items, ...second.items].map((item) => item.id))
+              .size,
+          ).toBe(4);
+          const third = await admin.list(
+            {
+              page: 3,
+              limit: 2,
+              search: prefix,
+              sort: 'priority',
+              cursor: second.nextCursor!,
+            },
+            actor,
+          );
+          expect(third.items).toHaveLength(2);
+          expect(third.nextCursor).toBeNull();
+          expect(
+            new Set(
+              [...first.items, ...second.items, ...third.items].map(
+                (item) => item.id,
+              ),
+            ).size,
+          ).toBe(6);
+          await expect(
+            admin.list(
+              {
+                page: 2,
+                limit: 2,
+                search: 'changed',
+                sort: 'priority',
+                cursor: first.nextCursor!,
+              },
+              actor,
+            ),
+          ).rejects.toThrow('Con trỏ');
+          const ascending = await admin.list(
+            { page: 1, limit: 2, search: prefix, sort: 'severity_asc' },
+            actor,
+          );
+          expect(ascending.items.every((item) => item.severityRank === 1)).toBe(
+            true,
+          );
           await tx.payment.delete({ where: { id: payment.id } });
           const missingSource = await admin.detail(flag.id, actor);
           expect(missingSource.sourceAvailable).toBe(false);

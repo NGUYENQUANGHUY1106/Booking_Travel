@@ -3,7 +3,7 @@ import { apiClient } from "@/services/api-client";
 import { useTravelerStore } from "@/features/traveler/store";
 
 export type FraudFlagStatus =
-  "OPEN" | "REVIEWED" | "CONFIRMED" | "FALSE_POSITIVE" | "CLEARED" | "ACTIONED" | "CLOSED";
+  "OPEN" | "REVIEWED" | "CONFIRMED" | "FALSE_POSITIVE" | "INSUFFICIENT_EVIDENCE" | "CLEARED" | "ACTIONED" | "CLOSED";
 export type FraudSeverity = "LOW" | "MEDIUM" | "HIGH";
 export type FraudTargetType = "USER" | "PAYMENT" | "REVIEW";
 
@@ -40,6 +40,19 @@ export type FraudFlag = {
     occurredAt: string;
     source: string;
   }[];
+  currentEvidence: { id: string; revision: number; reasonCode: string; sourceType: string; sourceId: string; sourceEventId: string | null; sourceField: string | null; occurredAt: string; collectedAt: string }[];
+  parties: {
+    customer: { id: string; fullName: string; status: string; isActive: boolean } | null;
+    payer: { id: string; fullName: string; status: string; isActive: boolean } | null;
+    hotel: { id: string; name: string; ownerId: string; updatedAt: string } | null;
+    owner: { id: string; fullName: string; status: string; isActive: boolean } | null;
+    ownershipBasis: string;
+  };
+  transaction: {
+    booking: { id: string; code: string; userId: string; hotelId: string; status: string; paymentMethod: string; totalAmount: string; currency: string; createdAt: string; updatedAt: string } | null;
+    payment: { id: string; bookingId: string; userId: string | null; status: string; method: string | null; amount: string; currency: string; reference: string | null; paidAt: string | null; createdAt: string; updatedAt: string } | null;
+    refunds: { id: string; amount: string | null; currency: string; status: string; completedAt: string | null }[];
+  };
   sourceAvailable: boolean;
   missingEvidence: { entityType: string; entityId: string }[];
   events: {
@@ -52,7 +65,7 @@ export type FraudFlag = {
 };
 
 export type FraudList = {
-  items: Pick<
+  items: (Pick<
     FraudFlag,
     | "id"
     | "targetType"
@@ -68,11 +81,20 @@ export type FraudList = {
     | "generatedAt"
     | "dataAsOf"
     | "revision"
-  >[];
+  > & {
+    severityRank: number; lastChangedAt: string; assigneeId: string | null;
+    bookingCode: string | null; customer: { id: string; name: string } | null;
+    hotel: { id: string; name: string } | null; owner: { id: string; name: string } | null;
+    assignedAdmin: { id: string; name: string } | null; readByMeAt: string | null;
+    humanSummary: string; evidenceCount: number;
+    windowStart: string; windowEnd: string; featureSummary: Record<string, unknown>;
+  })[];
   total: number;
   open: number;
   page: number;
   limit: number;
+  nextCursor: string | null;
+  snapshotAt: string;
 };
 
 export type FraudFilters = {
@@ -84,6 +106,12 @@ export type FraudFilters = {
   from?: string;
   to?: string;
   search?: string;
+  cursor?: string;
+  sort?: 'priority' | 'severity_asc' | 'newest' | 'oldest' | 'waiting';
+  hotelId?: string;
+  assigneeId?: string;
+  unread?: boolean;
+  hasNotice?: boolean;
 };
 
 export const fraudKey = ["admin", "fraud-flags"] as const;
@@ -111,6 +139,8 @@ export function useFraudList(filters: FraudFilters) {
       ).data,
     enabled,
     staleTime: 15_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
     retry: false,
   });
 }
@@ -157,8 +187,35 @@ export function useFraudMetrics() {
       ).data,
     enabled,
     staleTime: 15_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
     retry: false,
   });
+}
+
+export function useFraudSummary() {
+  const { enabled, identity } = useIdentity();
+  return useQuery({
+    queryKey: [...fraudKey, identity, 'summary'],
+    queryFn: async () => (await apiClient.get<{
+      unread: number; needsInvestigation: number; inReview: number;
+      concluded: number; badgeCount: number; lastUpdatedAt: string | null;
+      eventCursor: string | null;
+    }>('/admin/fraud-flags/summary')).data,
+    enabled, retry: false, refetchInterval: 15_000, refetchIntervalInBackground: false,
+  });
+}
+
+export type FraudEvidenceSource = {
+  evidenceId: string; sourceType: string; sourceId: string;
+  sourceField: string | null; occurredAt: string; collectedAt: string;
+  state: 'AVAILABLE' | 'MISSING'; record: Record<string, unknown> | null;
+};
+
+export async function getFraudEvidenceSource(caseId: string, evidenceId: string) {
+  return (await apiClient.get<FraudEvidenceSource>(
+    `/admin/fraud-flags/${encodeURIComponent(caseId)}/evidence/${encodeURIComponent(evidenceId)}`,
+  )).data;
 }
 
 export function useFraudDetectors() {

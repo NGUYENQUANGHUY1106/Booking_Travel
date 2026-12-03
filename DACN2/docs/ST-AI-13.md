@@ -84,3 +84,41 @@ Figma ADM-UI-21/22 không truy cập được qua kết nối hiện tại. Màn
 - Local PostgreSQL `booking_travel`: migration `20261202020000_fraud_case_notifications` áp dụng thành công; `prisma validate` thành công.
 - `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`: PASS. API Jest: 401 passed, 11 skipped; PostgreSQL `RUN_FRAUD_DB_TEST=1` riêng: PASS. Test DB chạy trong transaction rollback, kiểm tra người nhận sai bị hủy, đúng người chỉ nhận một thông báo, false-positive có follow-up và booking/payment không đổi.
 - Chưa kiểm thử Expo trên thiết bị thật hoặc Figma trực quan. GitHub PR được xác nhận mở, không phải draft và mergeable clean; chưa có kết quả CI khi kiểm tra lần đầu.
+
+## Bổ sung trung tâm cảnh báo 03/12/2026
+
+### Dòng dữ liệu và ý nghĩa
+
+`Booking/Payment/Review đã commit → quét quy tắc → FraudFlag + FraudEvidence + FraudFlagEvent trong cùng transaction → relay sự kiện đã commit qua /fraud → Admin refetch summary/list/detail → điều tra và quyết định → thông báo/audit hiện có`.
+
+`FraudFlagEvent` là log bền trong PostgreSQL; relay đọc theo `(createdAt, id)` mỗi 2 giây. Socket chỉ gửi mã case, mã event, revision, loại thay đổi, severity, status và thời điểm. Server kiểm tra JWT, session và quyền `BOOKING_SUPPORT` khi kết nối; kiểm tra lại khi stream hoạt động. Client tự refetch khi reconnect và polling 15 giây khi socket gián đoạn. Badge là số case chưa kết luận mà Admin hiện tại chưa đánh dấu xem; đọc một case không tự kết luận. Chưa đo p95 độ trễ commit → UI trên thiết bị thật, nên chưa xác nhận mục tiêu 5 giây. Bước phát hiện vẫn quét 5 phút/lần, cộng thao tác quét thủ công; đây là độ trễ riêng trước khi flag được ghi.
+
+| Quy tắc | Nguồn có thật | Điều kiện và loại trừ |
+| --- | --- | --- |
+| `BOOKING_EXIT_BURST` | `Booking` CANCELLED/EXPIRED | Ít nhất 4 booking khác ID của cùng User trong 24 giờ; một lần hủy không bị gắn cờ. Không suy khách sạn/Owner đơn nhất khi booking thuộc nhiều hotel. |
+| `PAYMENT_AMOUNT_MISMATCH` | `Payment` PAID/SUCCESS + `Booking.totalAmount` | Số tiền hoặc đơn vị tiền đã thu khác số phải thu. PENDING của thu tại khách sạn không đủ điều kiện. Màn chi tiết hiển thị hai số từ bản ghi nguồn và thời điểm đọc. |
+| `PAYMENT_RECONCILIATION` | `PaymentReconciliationCase` OPEN | Có case đối soát còn mở, dẫn tới payment và booking thật. |
+| `REVIEW_COPY_BURST` | `Review` chưa ẩn/xóa + `Booking` COMPLETED | Ít nhất 3 review trùng nội dung chuẩn hóa bởi cùng User tại ít nhất 2 hotel trong 7 ngày. Review tiêu cực riêng lẻ không bị gắn cờ. |
+
+Không có bản ghi PaymentAttempt độc lập, IP/thiết bị, chargeback, auth security event hoặc lịch sử Owner tại thời điểm phát hiện đủ tin cậy trong nguồn hiện hành. Các tín hiệu đó không được suy diễn. `FraudEvidence` lưu tham chiếu nguồn theo từng revision; nếu nguồn mất hoặc không còn khớp, màn chi tiết ghi rõ và chặn xác nhận dựa trên chênh lệch payment. Việc `CONFIRMED` chỉ là kết luận điều tra, không tự khóa tài khoản, sửa payment hay ẩn review.
+
+### API và sắp xếp
+
+Các route hiện hành dưới `/api/admin/fraud-flags`: `GET /summary`, `GET /` với `status`, `severity`, `targetType`, `detectorId`, `hotelId`, `assigneeId`, `unread`, `hasNotice`, `search`, `from`, `to`, `sort`, `limit`, `cursor`; `GET /:id`, `GET /:id/evidence/:evidenceId`; các route đọc, nhận case, quyết định, xem trước/gửi yêu cầu xác minh, thông báo và audit giữ nguyên. API chỉ dành cho Admin có quyền. Bản ghi nguồn được đọc lại tại thời điểm mở panel, không hứa đó là snapshot lịch sử của toàn bộ booking.
+
+`severityRank`: LOW=1, MEDIUM=2, HIGH=3; chưa có mức CRITICAL trong chính sách. Mặc định `severityRank DESC, workflowRank DESC, lastChangedAt DESC, id DESC`; tăng dần dùng `severityRank ASC, lastChangedAt DESC, id DESC`; mới/cũ/đợi lâu dùng `generatedAt` cùng ID làm tie-breaker. Cursor chứa các khóa này, hash bộ lọc và watermark thời gian. Case đổi trạng thái sau watermark không chen vào trang đang đọc; Admin bấm **Tải danh sách mới** để lấy snapshot mới. `total` là số case khớp bộ lọc tại thời điểm query, có thể thay đổi khi case được cập nhật giữa các trang.
+
+Migration `20261203000000_fraud_evidence` thêm bảng `FraudEvidence`, rank và chỉ mục, backfill bằng chứng từ JSON cũ. `20261203010000_fraud_insufficient_evidence` thêm kết luận `INSUFFICIENT_EVIDENCE`. Trước khi chạy API trên checkout mới: `npm.cmd run prisma:migrate` rồi `npm.cmd run prisma:generate` tại `DACN2`.
+
+### Walkthrough cho Admin mới
+
+1. Đăng nhập Admin, mở **Cảnh báo AI** ở sidebar. Xem badge chưa đọc, bộ lọc, thời điểm đồng bộ và dòng cảnh báo. Nếu danh sách trống, bấm **Kiểm tra dữ liệu mới**; dữ liệu thật không có tín hiệu sẽ không sinh case mẫu.
+2. Chọn một case. Đọc bên khách, hotel/Owner nếu có, booking/payment và số đối soát; mã không có quan hệ được ghi “Không áp dụng”. Chọn từng bằng chứng để mở bản ghi nguồn thật hoặc trạng thái nguồn bị thiếu.
+3. Đánh dấu đã xem riêng, nhận case và nhập lý do quyết định. Nếu nguồn mất hoặc không đủ căn cứ, chọn **Không đủ bằng chứng**. Khi dữ liệu case đổi lúc đang soạn, banner yêu cầu tải lại; form chưa lưu được giữ nguyên.
+4. Trước khi liên hệ User/Owner, chọn đúng người nhận, xem trước nội dung trung tính rồi xác nhận gửi. Mở lịch sử thông báo và timeline để kiểm tra kết quả. Biện pháp quản trị thật phải đi qua màn ADM tương ứng; case chỉ liên kết audit sau khi biện pháp đó tồn tại.
+
+### Bằng chứng kiểm thử và giới hạn
+
+- Local: migration và Prisma generate thành công; lint, typecheck, build thành công; API Jest 85 suites pass, 404 tests pass, 11 skipped; PostgreSQL `RUN_FRAUD_DB_TEST=1` pass với 6 fixture rollback và kiểm tra cursor qua 3 trang. API Admin đã trả summary/list thật; anonymous bị 401; socket từ chối token sai và nhận kết nối Admin hợp lệ. Chạy lại các gate sau mỗi sửa đổi cuối cùng.
+- Chưa kiểm thử ảnh màn list/detail trên Expo thiết bị thật, keyboard/screen reader hoặc so khớp Figma; Figma không mở qua kết nối hiện tại. Không có bản ghi cảnh báo production trong DB local lúc kiểm chứng, nên chưa đo độ trễ end-to-end với một case thật hoặc kiểm tra quy trình liên hệ bằng tay trên mobile.
+- `FraudFlagEvent` được dùng làm log phát lại cho relay, không có worker outbox riêng từ business event. Detector quét định kỳ; trong tình huống API/DB lỗi, retry là lần quét tiếp theo. Không có bằng chứng về Redis/queue failover, replay bất biến mọi event nghiệp vụ hoặc notification cho tài khoản đã bị khóa. Các gate này chưa được đánh dấu PASS.

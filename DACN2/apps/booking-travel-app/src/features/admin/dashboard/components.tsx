@@ -4,6 +4,7 @@ import { router, usePathname } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SvgUri } from 'react-native-svg';
+import { useFraudSummary } from '../fraud/api';
 
 import { ADMIN_COLORS, ADMIN_FONT } from '../theme';
 import type { AdminDestination, DailyRevenue, DashboardKpi, PendingTask, RecentActivity } from './types';
@@ -84,6 +85,7 @@ function AdminText({ children, style, weight = 'regular', ...props }: PropsWithC
 }
 
 export function AdminSidebar({ compact, onUnavailable, onLogout, apiMode = false }: { compact: boolean; onUnavailable: (label: string) => void; onLogout?: () => void; apiMode?: boolean }) {
+  const fraudSummary = useFraudSummary();
   const pathname = usePathname();
   const activeSection = adminSectionFromPath(pathname);
   return <View style={[styles.sidebar, compact && styles.sidebarCompact]}>
@@ -109,6 +111,7 @@ export function AdminSidebar({ compact, onUnavailable, onLogout, apiMode = false
         >
           <SvgUri height={18} uri={Asset.fromModule(item.icon).uri} width={18} />
           {!compact && <AdminText weight={active ? 'semibold' : 'medium'} numberOfLines={1} style={[styles.navLabel, !active && styles.navLabelInactive]}>{item.label}</AdminText>}
+          {item.id === 'fraud' && apiMode && (fraudSummary.data?.badgeCount ?? 0) > 0 ? <AdminText weight="bold" style={{ color: '#FFFFFF' }}>{fraudSummary.data!.badgeCount}</AdminText> : null}
         </Pressable>;
       })}
     </ScrollView>

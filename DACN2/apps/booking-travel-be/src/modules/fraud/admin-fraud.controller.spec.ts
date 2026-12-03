@@ -25,7 +25,9 @@ describe('Admin fraud access', () => {
 
   it.each([
     'list',
+    'summary',
     'detail',
+    'evidenceSource',
     'review',
     'setDetector',
     'scan',
