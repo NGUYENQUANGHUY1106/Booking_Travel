@@ -9,12 +9,10 @@ import { UserRole } from '@prisma/client';
 
 describe('BookingsService hotel restriction gate', () => {
   it('takes the hotel lock before room lock and refuses a room whose hotel is no longer public', async () => {
-    const checkIn = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10);
-    const checkOut = new Date(Date.now() + 31 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10);
+    const dateInDays = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    const checkIn = dateInDays(2);
+    const checkOut = dateInDays(3);
     const calls: string[] = [];
     const tx = {
       $queryRaw: jest.fn().mockImplementation(() => {

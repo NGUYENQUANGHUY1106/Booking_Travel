@@ -20,6 +20,7 @@ import {
 } from "./hotel-discovery";
 import { useHotelRecommendations } from "./hotel-recommendations";
 import { HotelMatchExplanation } from "./HotelMatchExplanation";
+import { HotelComparisonShortcut } from "./HotelComparisonControls";
 import { PublicHotelCard } from "./PublicHotelCard";
 import {
   publicMediaUrl,
@@ -161,6 +162,8 @@ export function HomeScreen() {
           </T>
         </Pressable>
       </View>
+
+      <HotelComparisonShortcut />
 
       <View style={styles.aiCard}>
         <T weight="semibold" style={styles.aiTitle}>Tìm nơi ở theo cách của bạn</T>

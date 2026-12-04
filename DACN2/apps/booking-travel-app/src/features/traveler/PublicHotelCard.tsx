@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
 import { useFavoriteHotel } from "@/features/favorites";
+import { HotelComparisonToggle } from "./HotelComparisonControls";
 import { publicHotelPrice } from "./hotel-discovery";
 import { publicMediaUrl, type PublicHotel } from "./public-hotels";
 import { useTravelerStore } from "./store";
@@ -137,6 +138,9 @@ export function PublicHotelCard({
           ) : null}
         </View>
       </Pressable>
+      <View style={styles.compare}>
+        <HotelComparisonToggle hotelId={hotel.id} />
+      </View>
       <Pressable
         accessibilityLabel={
           favorite.saved ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích"
@@ -175,6 +179,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
   },
   cardCompact: { width: 286 },
+  compare: { paddingHorizontal: 14, paddingBottom: 14 },
   image: { width: "100%", height: 190 },
   imageCompact: { height: 168 },
   imagePlaceholder: {

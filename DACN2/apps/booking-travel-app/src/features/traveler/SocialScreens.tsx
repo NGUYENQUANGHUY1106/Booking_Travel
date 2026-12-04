@@ -12,9 +12,7 @@ import {
   useReadNotification,
 } from "@/features/notifications";
 
-import { publicHotelPrice } from "./hotel-discovery";
-import { PublicHotelCard } from "./PublicHotelCard";
-import { usePublicHotelDiscovery } from "./public-hotels";
+import { HotelComparisonScreen } from "./HotelComparisonScreen";
 import { useTravelerStore } from "./store";
 import { LiveMyReviews, LiveWriteReview } from "./LiveReviewScreens";
 import { colors } from "./theme";
@@ -35,89 +33,6 @@ export type SocialScreenId =
   | "edit-review"
   | "my-reviews"
   | "report-review";
-
-function CompareScreen() {
-  const { compare, toggleCompare } = useTravelerStore();
-  const hotelsQuery = usePublicHotelDiscovery();
-  const hotels = (hotelsQuery.data ?? []).filter((hotel) =>
-    compare.includes(hotel.id),
-  );
-  return (
-    <TravelerScaffold title="So sánh khách sạn" back>
-      {hotelsQuery.isPending ? (
-        <ActivityIndicator color={colors.primary} />
-      ) : null}
-      {hotelsQuery.isError ? (
-        <EmptyState
-          action="Thử lại"
-          detail="Không thể tải khách sạn từ máy chủ."
-          onPress={() => void hotelsQuery.refetch()}
-          title="Lỗi tải dữ liệu"
-        />
-      ) : null}
-      {!hotelsQuery.isPending && !hotelsQuery.isError && hotels.length < 2 ? (
-        <EmptyState
-          action="Chọn khách sạn"
-          detail="Chọn từ 2 đến 4 khách sạn trong kết quả tìm kiếm."
-          onPress={() => go("results")}
-          title="Chưa đủ khách sạn để so sánh"
-        />
-      ) : !hotelsQuery.isPending && !hotelsQuery.isError ? (
-        <>
-          <Card>
-            <T weight="semibold">So sánh {hotels.length} khách sạn</T>
-            <T style={{ color: colors.muted }}>
-              {hotels.map((hotel) => hotel.name).join("  ↔  ")}
-            </T>
-          </Card>
-          <Card>
-            <T>Hạng sao</T>
-            <T weight="semibold">
-              {hotels
-                .map((hotel) =>
-                  hotel.starRating
-                    ? `${hotel.starRating} sao`
-                    : "Chưa xếp hạng",
-                )
-                .join(" / ")}
-            </T>
-          </Card>
-          <Card>
-            <T>Giá thấp nhất</T>
-            <T weight="semibold">
-              {hotels
-                .map((hotel) => {
-                  const price = publicHotelPrice(hotel);
-                  return price === undefined
-                    ? "Chưa có giá"
-                    : new Intl.NumberFormat("vi-VN").format(price);
-                })
-                .join(" / ")}
-            </T>
-          </Card>
-          <Card>
-            <T>Vị trí</T>
-            <T weight="semibold">
-              {hotels
-                .map((hotel) => hotel.city || hotel.province || "Chưa cập nhật")
-                .join(" / ")}
-            </T>
-          </Card>
-          {hotels.map((hotel) => (
-            <View key={hotel.id} style={{ gap: 8 }}>
-              <PublicHotelCard hotel={hotel} />
-              <Button
-                label="Bỏ khỏi so sánh"
-                secondary
-                onPress={() => toggleCompare(hotel.id)}
-              />
-            </View>
-          ))}
-        </>
-      ) : null}
-    </TravelerScaffold>
-  );
-}
 
 function NotificationScreen({
   preferences = false,
@@ -546,7 +461,7 @@ export function SocialScreen({
   </TravelerScaffold>;
   if (id === "favorites") return <FavoritesScreen />;
   if (id === "wishlist") return <WishlistScreen />;
-  if (id === "compare") return <CompareScreen />;
+  if (id === "compare") return <HotelComparisonScreen />;
   if (id === "chat-list") return <ConversationListScreen />;
   if (id === "chat-detail")
     return <ConversationScreen conversationId={conversationId} />;

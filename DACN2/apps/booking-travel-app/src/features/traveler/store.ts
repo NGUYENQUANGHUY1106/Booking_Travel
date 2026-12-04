@@ -113,6 +113,7 @@ interface TravelerState {
   setSort: (sort: SortKey) => void;
   toggleFavorite: (hotelId: string) => void;
   toggleCompare: (hotelId: string) => void;
+  removeComparedHotels: (hotelIds: string[]) => void;
   selectHotel: (hotelId: string, inheritSearch?: boolean) => void;
   selectRoom: (room: string, roomId?: string, price?: number) => void;
   setBookingDraft: (patch: Partial<Pick<TravelerState, 'guestName' | 'guestEmail' | 'guestPhone' | 'specialRequest' | 'voucher' | 'paymentMethod' | 'selectedBookingId'>>) => void;
@@ -208,7 +209,7 @@ export const useTravelerStore = create<TravelerState>()(
       filters: INITIAL_FILTERS,
       sort: 'priceAsc',
       favorites: ['blue-horizon'],
-      compare: ['blue-horizon', 'an-thu'],
+      compare: [],
       selectedHotelId: 'blue-horizon',
       selectedRoom: 'Deluxe Sea View',
       selectedRoomId: '',
@@ -301,6 +302,8 @@ export const useTravelerStore = create<TravelerState>()(
       resetFilters: () => set({ filters: CLEAR_FILTERS }),
       setSort: (sort) => set({ sort }),
       toggleFavorite: (hotelId) => set((state) => ({ favorites: state.favorites.includes(hotelId) ? state.favorites.filter((id) => id !== hotelId) : [...state.favorites, hotelId] })),
+      removeComparedHotels: (hotelIds) =>
+        set((state) => ({ compare: state.compare.filter((id) => !hotelIds.includes(id)) })),
       toggleCompare: (hotelId) => set((state) => ({ compare: state.compare.includes(hotelId) ? state.compare.filter((id) => id !== hotelId) : state.compare.length < 4 ? [...state.compare, hotelId] : state.compare })),
       selectHotel: (hotelId, inheritSearch = false) => set((state) => {
         const keepStay = confirmedStayForHotel(state.staySelection, state.checkIn, state.checkOut, state.selectedHotelId, hotelId)
@@ -361,6 +364,9 @@ export const useTravelerStore = create<TravelerState>()(
         return {
           ...currentState,
           ...persisted,
+          compare: [...new Set(persisted?.compare ?? [])]
+            .filter((id) => id !== 'blue-horizon' && id !== 'an-thu')
+            .slice(0, 4),
           checkIn: restoredStay ? persisted!.checkIn! : '',
           checkOut: restoredStay ? persisted!.checkOut! : '',
           staySelection: restoredStay ? persisted!.staySelection! : null,

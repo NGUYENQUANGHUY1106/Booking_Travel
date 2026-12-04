@@ -206,6 +206,48 @@ describeWithDatabase('ST-HTL-09 public stay availability', () => {
     ).toBe(2);
   });
 
+  it('compares the same stay in selection order and keeps sold-out hotels visible', async () => {
+    const hotelIdsParam = [hotelIds[1], hotelIds[0]].join(',');
+    const reference = await hotels.compare({ hotelIds: hotelIdsParam });
+    expect(reference.hotels).toMatchObject([
+      { id: hotelIds[1], available: null, price: '1000000' },
+      { id: hotelIds[0], available: null, price: '1000000' },
+    ]);
+    const result = await hotels.compare({
+      hotelIds: hotelIdsParam,
+      checkIn,
+      checkOut,
+      rooms: 3,
+      adults: 6,
+    });
+    expect(result).toMatchObject({
+      hotels: [
+        { id: hotelIds[1], available: true, price: '6000000', currency: 'VND' },
+        { id: hotelIds[0], available: false, price: null },
+      ],
+      unavailableIds: [],
+    });
+    await expect(
+      hotels.compare({
+        hotelIds: hotelIdsParam,
+        checkIn,
+        checkOut,
+        rooms: 3,
+        adults: 7,
+      }),
+    ).resolves.toMatchObject({
+      hotels: [{ available: false }, { available: false }],
+    });
+    await expect(
+      hotels.compare({ hotelIds: hotelIdsParam, checkIn }),
+    ).rejects.toThrow();
+    await expect(
+      hotels.compare({
+        hotelIds: [hotelIds[0], hotelIds[0]].join(','),
+      }),
+    ).rejects.toThrow();
+  });
+
   it('hides a suspended hotel and inactive room from public search and direct requests', async () => {
     await prisma.hotel.update({
       where: { id: hotelIds[0] },
@@ -216,6 +258,12 @@ describeWithDatabase('ST-HTL-09 public stay availability', () => {
         (hotel) => hotel.id,
       ),
     ).toEqual([hotelIds[1]]);
+    await expect(
+      hotels.compare({ hotelIds: hotelIds.join(',') }),
+    ).resolves.toMatchObject({
+      hotels: [{ id: hotelIds[1] }],
+      unavailableIds: [hotelIds[0]],
+    });
     await expect(
       rooms.availability(roomIds[0], { checkIn, checkOut }),
     ).rejects.toThrow(NotFoundException);

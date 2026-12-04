@@ -22,6 +22,7 @@ import { OwnershipGuard } from '../../common/guards/ownership.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user';
 import { CreateHotelDto } from './dto/create-hotel.dto';
+import { HotelComparisonQueryDto } from './dto/hotel-comparison-query.dto';
 import { HotelQueryDto } from './dto/hotel-query.dto';
 import { HotelStaySearchQueryDto } from './dto/hotel-stay-search-query.dto';
 import { HotelMapSearchQueryDto } from './dto/hotel-map-search-query.dto';
@@ -91,6 +92,12 @@ export class HotelsController {
   @Public()
   nearby(@Query() query: NearbyHotelSearchQueryDto) {
     return this.hotels.nearbySearch(query);
+  }
+
+  @Get('compare')
+  @Public()
+  compare(@Query() query: HotelComparisonQueryDto) {
+    return this.hotels.compare(query);
   }
 
   @Get(':id')

@@ -11,6 +11,7 @@ import { AuthorizationService } from '../../common/authorization/authorization.s
 import { AuthenticatedUser } from '../../common/types/authenticated-user';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { CreateHotelDto } from './dto/create-hotel.dto';
+import type { HotelComparisonQueryDto } from './dto/hotel-comparison-query.dto';
 import { HotelQueryDto } from './dto/hotel-query.dto';
 import { HotelStaySearchQueryDto } from './dto/hotel-stay-search-query.dto';
 import { HotelMapSearchQueryDto } from './dto/hotel-map-search-query.dto';
@@ -128,6 +129,7 @@ export class HotelsService {
     query: HotelQueryDto,
     user?: AuthenticatedUser,
     allowedHotelIds?: string[],
+    includeUnavailableForComparison = false,
   ) {
     if (Boolean(query.checkIn) !== Boolean(query.checkOut))
       throw new BadRequestException(
@@ -216,7 +218,10 @@ export class HotelsService {
       ownerId: ownerScope || canModerate ? query.ownerId : undefined,
       status: ownerScope || canModerate ? query.status : HotelStatus.APPROVED,
       isVisible: ownerScope || canModerate ? undefined : true,
-      rooms: ownerScope || canModerate ? undefined : { some: publicRoomWhere },
+      rooms:
+        ownerScope || canModerate || includeUnavailableForComparison
+          ? undefined
+          : { some: publicRoomWhere },
       AND: amenityIds.map((amenityId) => ({
         amenityLinks: { some: { amenityId } },
       })),
@@ -282,6 +287,7 @@ export class HotelsService {
       {
         basePrice: Prisma.Decimal;
         stayPriceFrom: Prisma.Decimal;
+        stayCurrency: string;
         currency: string;
       }
     >();
@@ -344,17 +350,23 @@ export class HotelsService {
           !current || lowestRate.lt(current.basePrice)
             ? { basePrice: lowestRate, currency: room.currency }
             : current;
+        const cheapestStay =
+          !current || stayPriceFrom.lt(current.stayPriceFrom)
+            ? { stayPriceFrom, stayCurrency: room.currency }
+            : current;
         sellableByHotel.set(room.hotelId, {
-          ...cheapestNight,
-          stayPriceFrom:
-            !current || stayPriceFrom.lt(current.stayPriceFrom)
-              ? stayPriceFrom
-              : current.stayPriceFrom,
+          basePrice: cheapestNight.basePrice,
+          currency: cheapestNight.currency,
+          stayPriceFrom: cheapestStay.stayPriceFrom,
+          stayCurrency: cheapestStay.stayCurrency,
         });
       }
     }
     const visibleRecords =
-      stayDates && !ownerScope && !canModerate
+      stayDates &&
+      !ownerScope &&
+      !canModerate &&
+      !includeUnavailableForComparison
         ? records.filter((record) => sellableByHotel.has(record.id))
         : records;
     const galleries = await this.media.listMetadata(
@@ -386,6 +398,12 @@ export class HotelsService {
           name: link.amenity.name,
         })),
         freeCancellation: hasFreeCancellation(policy?.cancellationPolicy),
+        ...(includeUnavailableForComparison
+          ? {
+              cancellationPolicy: policy?.cancellationPolicy ?? null,
+              stayCurrency: sellable?.stayCurrency ?? null,
+            }
+          : {}),
         reviewScore: reviewCount ? reviewRatingSum / reviewCount : null,
         reviewCount,
         coverImageUrl:
@@ -393,6 +411,63 @@ export class HotelsService {
           hotel.coverImageUrl,
       };
     });
+  }
+
+  async compare({ hotelIds, ...stay }: HotelComparisonQueryDto) {
+    const ids = hotelIds.split(',');
+    if (new Set(ids).size !== ids.length) {
+      throw new BadRequestException('Chọn các khách sạn khác nhau để so sánh.');
+    }
+
+    const hasStay = Boolean(stay.checkIn && stay.checkOut);
+    const hotels = await this.list(
+      {
+        ...stay,
+        ...(hasStay
+          ? {}
+          : { rooms: undefined, adults: undefined, children: undefined }),
+      },
+      undefined,
+      ids,
+      true,
+    );
+    const hotelsById = new Map(hotels.map((hotel) => [hotel.id, hotel]));
+    return {
+      hotels: ids.flatMap((id) => {
+        const hotel = hotelsById.get(id);
+        if (!hotel) return [];
+        return [
+          {
+            id: hotel.id,
+            name: hotel.name,
+            address: [
+              ...new Set(
+                [
+                  hotel.addressLine,
+                  hotel.ward,
+                  hotel.district,
+                  hotel.city,
+                  hotel.province,
+                ].filter(Boolean),
+              ),
+            ].join(', '),
+            coverImageUrl: hotel.coverImageUrl,
+            starRating: hotel.starRating,
+            reviewScore: hotel.reviewScore,
+            reviewCount: hotel.reviewCount,
+            amenities: hotel.amenities,
+            cancellationPolicy: hotel.cancellationPolicy ?? null,
+            freeCancellation: hotel.freeCancellation,
+            available: hasStay ? hotel.stayPriceFrom != null : null,
+            price: hasStay
+              ? (hotel.stayPriceFrom ?? null)
+              : hotel.minPricePerNight,
+            currency: hasStay ? (hotel.stayCurrency ?? null) : hotel.currency,
+          },
+        ];
+      }),
+      unavailableIds: ids.filter((id) => !hotelsById.has(id)),
+    };
   }
 
   async search(query: HotelStaySearchQueryDto, allowedHotelIds?: string[]) {
