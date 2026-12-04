@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -9,6 +17,10 @@ import { AssistantService } from './assistant.service';
 import { AssistantMessageDto } from './dto/assistant-message.dto';
 import { SmartSearchDto } from './dto/smart-search.dto';
 import { SmartSearchService } from './smart-search.service';
+import {
+  HotelComparisonInsightInput,
+  HotelComparisonInsightService,
+} from './hotel-comparison-insight.service';
 import { ReviewSummaryService } from './review-summary.service';
 
 @ApiTags('AI')
@@ -18,6 +30,7 @@ export class AiController {
     private readonly smartSearch: SmartSearchService,
     private readonly assistant: AssistantService,
     private readonly reviewSummary: ReviewSummaryService,
+    private readonly comparisonInsight: HotelComparisonInsightService,
   ) {}
 
   @Get('hotels/:hotelId/review-summary')
@@ -29,6 +42,15 @@ export class AiController {
     @CurrentUser() user?: AuthenticatedUser,
   ) {
     return this.reviewSummary.get(hotelId, user);
+  }
+
+  @Post('hotel-comparison')
+  @HttpCode(200)
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 8, ttl: 60_000 } })
+  compareHotels(@Body() input: HotelComparisonInsightInput) {
+    return this.comparisonInsight.explain(input);
   }
 
   @Post('smart-search')

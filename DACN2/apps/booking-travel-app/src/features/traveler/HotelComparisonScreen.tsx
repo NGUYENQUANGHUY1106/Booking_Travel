@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { dateLabel } from './data';
 import { publicMediaUrl, useHotelComparison, type ComparisonHotel } from './public-hotels';
+import { HotelComparisonInsight } from './HotelComparisonInsight';
 import { confirmedSearchStay } from './stay-context';
 import { useTravelerStore } from './store';
 import { colors } from './theme';
@@ -33,7 +34,8 @@ export function HotelComparisonScreen() {
       selectHotel: state.selectHotel,
     })));
   const hasStay = confirmedSearchStay(staySelection, checkIn, checkOut);
-  const query = useHotelComparison(ids, hasStay ? { checkIn, checkOut, adults, children, rooms } : undefined);
+  const stay = hasStay ? { checkIn, checkOut, adults, children, rooms } : undefined;
+  const query = useHotelComparison(ids, stay);
   const hotels = query.data?.hotels ?? [];
   const unavailable = query.data?.unavailableIds ?? [];
 
@@ -109,6 +111,14 @@ export function HotelComparisonScreen() {
             </View>
           </ScrollView>
         </>
+      ) : null}
+      {hotels.length >= 2 ? (
+        <HotelComparisonInsight
+          key={JSON.stringify([hotels.map((hotel) => hotel.id), stay])}
+          hotelIds={hotels.map((hotel) => hotel.id)}
+          stay={stay}
+          refreshComparison={() => void query.refetch()}
+        />
       ) : null}
     </TravelerScaffold>
   );

@@ -47,7 +47,7 @@ export type ComparisonHotel = Pick<
   price: string | null;
 };
 
-type ComparisonStay = {
+export type ComparisonStay = {
   checkIn: string;
   checkOut: string;
   adults: number;
