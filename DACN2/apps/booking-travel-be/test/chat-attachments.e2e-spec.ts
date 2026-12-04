@@ -215,10 +215,29 @@ run('ST-COM-03 attachment transport and access', () => {
       { kind: 'BOOKING_CARD', id: 'seed-booking-confirmed' },
       { type: 'BOOKING_CARD', payload: { id: 'seed-booking-confirmed' } },
     );
+    const textInput = {
+      conversationId,
+      content: 'Tôi gửi vị trí ngay sau đây.',
+      requestId: `integration-${Date.now()}`,
+    };
+    const textAck = (await sender
+      .timeout(3_000)
+      .emitWithAck('message:send', textInput)) as {
+      ok: boolean;
+      message: { id: string };
+    };
+    expect(textAck.ok).toBe(true);
+    sent.add(textAck.message.id);
     await send(
       { kind: 'LOCATION', latitude: 16.067, longitude: 108.21 },
       { type: 'LOCATION', payload: { latitude: 16.067, longitude: 108.21 } },
     );
+    expect(
+      await sender.timeout(3_000).emitWithAck('message:send', textInput),
+    ).toMatchObject({
+      ok: true,
+      message: { id: textAck.message.id },
+    });
     await http
       .post(path + '/attachments')
       .auth(guest, { type: 'bearer' })
@@ -302,9 +321,11 @@ run('ST-COM-03 attachment transport and access', () => {
       .get(path + '/messages')
       .auth(owner, { type: 'bearer' })
       .expect(200);
-    expect(
-      (messages.body as { type: string }[]).map(({ type }) => type),
-    ).toEqual(
+    const history = messages.body as { id: string; type: string }[];
+    expect(history.filter(({ id }) => id === textAck.message.id)).toHaveLength(
+      1,
+    );
+    expect(history.map(({ type }) => type)).toEqual(
       expect.arrayContaining([
         'TEXT',
         'IMAGE',
