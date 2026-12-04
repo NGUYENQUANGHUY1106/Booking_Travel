@@ -1,4 +1,5 @@
 import { ReviewSummaryCard } from "@/features/ai-review-summary/ReviewSummaryCard";
+import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { ActivityIndicator, Image, View } from "react-native";
 import {
@@ -148,6 +149,7 @@ function ModerationNavigation({ kind }: { kind: "REVIEW" | "REPORT" }) {
 }
 
 function AdminReviewsScreen() {
+  const params = useLocalSearchParams<{ id?: string }>();
   const [summaryHotel, setSummaryHotel] = useState<string>();
   const session = useTravelerStore((state) => state.session);
   const client = useQueryClient();
@@ -174,6 +176,12 @@ function AdminReviewsScreen() {
     enabled: session?.mode === "api" && session.role === "ADMIN",
     retry: false,
   });
+  const focusedReview = useQuery({
+    queryKey: [...queryKey, 'focused', params.id],
+    queryFn: async () => (await apiClient.get<AdminReview>(`/admin/reviews/${encodeURIComponent(params.id!)}`)).data,
+    enabled: session?.mode === 'api' && session.role === 'ADMIN' && Boolean(params.id),
+    retry: false,
+  });
   const moderate = useMutation({
     mutationFn: ({
       id,
@@ -198,6 +206,7 @@ function AdminReviewsScreen() {
     },
   });
   const items = reviews.data?.pages.flat() ?? [];
+  const visibleItems = focusedReview.data ? [focusedReview.data, ...items.filter((item) => item.id !== focusedReview.data?.id)] : items;
   const select = (review: AdminReview, action: ReviewModerationAction) => {
     moderate.reset();
     setSelection({ review, action });
@@ -226,7 +235,8 @@ function AdminReviewsScreen() {
           <AdminText>{errorText(moderate.error)}</AdminText>
         ) : null}
       </AdminCard>
-      {items.map((review) => (
+      {params.id && focusedReview.isError ? <AdminCard tone="yellow"><AdminText>Không thể mở đánh giá nguồn. Có thể đánh giá đã bị xóa hoặc bạn không có quyền kiểm duyệt.</AdminText></AdminCard> : null}
+      {visibleItems.map((review) => (
         <AdminCard key={review.id} title={review.hotel.name}>
           <AdminButton
             label={

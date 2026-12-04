@@ -14,6 +14,7 @@ import { AvailabilityModule } from './modules/availability/availability.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { FavoritesModule } from './modules/favorites/favorites.module';
+import { FraudModule } from './modules/fraud/fraud.module';
 import { HotelOwnersModule } from './modules/hotel-owners/hotel-owners.module';
 import { MediaModule } from './modules/media/media.module';
 import { HotelsModule } from './modules/hotels/hotels.module';
@@ -49,6 +50,7 @@ import { UsersModule } from './modules/users/users.module';
     BookingsModule,
     PaymentsModule,
     FavoritesModule,
+    FraudModule,
     ReviewsModule,
     ChatModule,
     NotificationsModule,

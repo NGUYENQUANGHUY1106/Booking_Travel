@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { RegisterDeviceTokenDto } from './dto/register-device-token.dto';
 
@@ -15,9 +15,26 @@ type CreateNotificationInput = {
 export class NotificationsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private async visibilityWhere(
+    userId: string,
+  ): Promise<Prisma.UserNotificationWhereInput> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true, adminProfile: { select: { permissions: true } } },
+    });
+    return {
+      userId,
+      ...(user?.role === UserRole.ADMIN &&
+      user.adminProfile?.permissions.includes('BOOKING_SUPPORT')
+        ? {}
+        : { type: { not: 'FRAUD_ADMIN_ALERT' } }),
+    };
+  }
+
   async list(userId: string) {
+    const where = await this.visibilityWhere(userId);
     return this.prisma.userNotification.findMany({
-      where: { userId },
+      where,
       orderBy: { createdAt: 'desc' },
       take: 50,
       select: {
@@ -33,27 +50,31 @@ export class NotificationsService {
   }
 
   async unreadCount(userId: string) {
+    const where = await this.visibilityWhere(userId);
     const count = await this.prisma.userNotification.count({
-      where: { userId, readAt: null },
+      where: { ...where, readAt: null },
     });
     return { count };
   }
 
   async markRead(userId: string, notificationId: string) {
+    const where = await this.visibilityWhere(userId);
     const notification = await this.prisma.userNotification.findFirst({
-      where: { id: notificationId, userId },
+      where: { ...where, id: notificationId },
       select: { id: true },
     });
     if (!notification) throw new NotFoundException('Không tìm thấy thông báo.');
     return this.prisma.userNotification.update({
       where: { id: notification.id },
       data: { readAt: new Date() },
+      select: { id: true, readAt: true },
     });
   }
 
   async readAll(userId: string) {
+    const where = await this.visibilityWhere(userId);
     const result = await this.prisma.userNotification.updateMany({
-      where: { userId, readAt: null },
+      where: { ...where, readAt: null },
       data: { readAt: new Date() },
     });
     return { updated: result.count };
