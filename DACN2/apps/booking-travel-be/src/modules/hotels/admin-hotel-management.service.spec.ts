@@ -55,6 +55,9 @@ function setup(status: HotelStatus = HotelStatus.APPROVED, isVisible = true) {
       findUnique: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({ id: 'audit-1' }),
     },
+    adminAuditEvent: {
+      create: jest.fn().mockResolvedValue({ id: 'unified-1' }),
+    },
     hotel: {
       findFirst: jest.fn().mockResolvedValue(hotel),
       updateMany,
@@ -104,6 +107,15 @@ describe('AdminHotelManagementService decisions', () => {
     expect(update.where.id).toBe('hotel-a');
     expect(update.data.isVisible).toBe(false);
     expect(tx.hotelRestrictionAudit.create).toHaveBeenCalledTimes(1);
+    const unifiedArgs = tx.adminAuditEvent.create.mock
+      .calls as unknown as unknown[][];
+    expect(unifiedArgs[0][0]).toMatchObject({
+      data: {
+        entityType: 'HOTEL',
+        entityId: 'hotel-a',
+        sourceEventId: 'audit-1',
+      },
+    });
     expect(tx.hotelRestrictionNotification.create).toHaveBeenCalledTimes(1);
     expect(tx.hotelBookingOperationalTask.createMany).toHaveBeenCalledWith({
       data: [

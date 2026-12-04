@@ -360,6 +360,27 @@ export class OwnerVerificationService {
             },
             select: { id: true },
           });
+          await tx.adminAuditEvent.create({
+            data: {
+              actorId: actor.id,
+              actorRole: 'ADMIN',
+              action:
+                input.decision === 'APPROVE'
+                  ? 'OWNER_APPLICATION_APPROVED'
+                  : 'OWNER_APPLICATION_REJECTED',
+              entityType: 'OWNER_APPLICATION',
+              entityId: id,
+              relatedIds: { applicantId: application.userId },
+              before: {
+                status: OwnerApplicationStatus.PENDING,
+                version: application.version,
+              },
+              after: { status: nextStatus, version: application.version },
+              reason,
+              requestId: audit.id,
+              sourceEventId: audit.id,
+            },
+          });
           await tx.ownerApplicationNotification.create({
             data: {
               applicationId: id,

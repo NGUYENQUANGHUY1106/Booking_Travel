@@ -366,6 +366,7 @@ model User {
 
   @@index([role, isActive])
   @@index([status])
+  @@index([createdAt])
 }
 
 model UserNotification {
@@ -542,6 +543,32 @@ model AdminUserAudit {
 
   @@index([targetUserId, createdAt])
   @@index([actorId, createdAt])
+}
+
+// Append-only journal for privileged Admin mutations from this migration onward.
+// Legacy domain audit tables remain intact and are surfaced by the read API.
+model AdminAuditEvent {
+  id            String   @id @default(cuid())
+  actorId       String
+  actorRole     UserRole
+  action        String   @db.VarChar(80)
+  entityType    String   @db.VarChar(80)
+  entityId      String
+  relatedIds    Json?
+  before        Json?
+  after         Json?
+  reason        String?  @db.VarChar(1000)
+  requestId     String?  @db.VarChar(100)
+  sourceEventId String?  @unique
+  source        String   @default("ADMIN_API") @db.VarChar(40)
+  outcome       String   @default("SUCCESS") @db.VarChar(20)
+  schemaVersion Int      @default(1)
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([entityType, entityId, createdAt(sort: Desc)])
+  @@index([requestId])
 }
 
 model VerificationCode {
@@ -1557,6 +1584,8 @@ model Payment {
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([provider, status, createdAt, id])
+  @@index([method, status, paidAt])
+  @@index([method, status, succeededAt])
 }
 
 model RefundRequest {
@@ -1593,6 +1622,7 @@ model RefundRequest {
   @@index([bookingId, createdAt])
   @@index([status, createdAt])
   @@index([provider, status, createdAt, id])
+  @@index([status, completedAt])
 }
 
 model RefundEvent {

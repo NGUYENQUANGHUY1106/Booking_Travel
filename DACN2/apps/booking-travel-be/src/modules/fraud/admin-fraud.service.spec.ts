@@ -27,7 +27,12 @@ describe('AdminFraudService.review', () => {
           revision: 2,
         }),
       },
-      fraudFlagEvent: { create: jest.fn().mockResolvedValue({}) },
+      fraudFlagEvent: {
+        create: jest.fn().mockResolvedValue({ id: 'fraud-event-1' }),
+      },
+      adminAuditEvent: {
+        create: jest.fn().mockResolvedValue({ id: 'audit-1' }),
+      },
       fraudNotice: {
         findMany: jest.fn().mockResolvedValue([]),
         createMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -65,9 +70,20 @@ describe('AdminFraudService.review', () => {
       actorId: 'admin-1',
       action: FraudFlagStatus.FALSE_POSITIVE,
     });
+    const unifiedArgs = tx.adminAuditEvent.create.mock
+      .calls as unknown as unknown[][];
+    expect(unifiedArgs[0][0]).toMatchObject({
+      data: {
+        actorId: ACTOR.id,
+        entityType: 'FRAUD_FLAG',
+        entityId: 'flag-1',
+        sourceEventId: 'fraud-event-1',
+      },
+    });
     expect(Object.keys(tx)).toEqual([
       'fraudFlag',
       'fraudFlagEvent',
+      'adminAuditEvent',
       'fraudNotice',
     ]);
   });

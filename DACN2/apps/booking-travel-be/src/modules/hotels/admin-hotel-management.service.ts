@@ -482,6 +482,20 @@ export class AdminHotelManagementService {
             requestId: input.requestId,
           },
         });
+        await tx.adminAuditEvent.create({
+          data: {
+            actorId: actor.id,
+            actorRole: UserRole.ADMIN,
+            action: input.action,
+            entityType: 'HOTEL',
+            entityId: id,
+            before: { status: hotel.status, visible: hotel.isVisible },
+            after: { status: nextStatus, visible: nextVisible },
+            reason,
+            requestId: input.requestId,
+            sourceEventId: audit.id,
+          },
+        });
         await tx.hotelRestrictionNotification.create({
           data: {
             decisionId: audit.id,

@@ -399,7 +399,7 @@ export class HotelModerationService {
         });
         if (updatedSubmission.count !== 1)
           throw new ConflictException('Hồ sơ đã được xử lý.');
-        await tx.hotelSubmissionAudit.create({
+        const decisionAudit = await tx.hotelSubmissionAudit.create({
           data: {
             submissionId: id,
             actorId: actor.id,
@@ -411,6 +411,21 @@ export class HotelModerationService {
             reason: input.decision === 'REJECT' ? reason : null,
             requestId,
             createdAt: decidedAt,
+          },
+        });
+        await tx.adminAuditEvent.create({
+          data: {
+            actorId: actor.id,
+            actorRole: 'ADMIN',
+            action: input.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED',
+            entityType: 'HOTEL',
+            entityId: submission.hotelId,
+            relatedIds: { submissionId: id },
+            before: { status: HotelStatus.PENDING },
+            after: { status: nextStatus },
+            reason: input.decision === 'REJECT' ? reason : null,
+            requestId,
+            sourceEventId: decisionAudit.id,
           },
         });
         await tx.hotelSubmissionNotification.create({
