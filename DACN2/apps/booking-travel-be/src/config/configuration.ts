@@ -42,10 +42,25 @@ export default () => ({
   },
   ai: {
     provider: process.env.AI_PROVIDER ?? 'openai-compatible',
-    baseUrl: process.env.AI_BASE_URL,
-    apiKey: process.env.AI_API_KEY,
-    model: process.env.AI_MODEL,
-    timeoutMs: Number(process.env.AI_TIMEOUT_MS ?? 15_000),
+    baseUrl:
+      process.env.AI_BASE_URL ||
+      (process.env.AI_PROVIDER === 'gemini-openai'
+        ? 'https://generativelanguage.googleapis.com/v1beta/openai'
+        : undefined),
+    apiKey:
+      process.env.AI_API_KEY ||
+      (process.env.AI_PROVIDER === 'gemini-openai'
+        ? process.env.GEMINI_API_KEY?.trim()
+        : undefined),
+    model:
+      process.env.AI_MODEL ||
+      (process.env.AI_PROVIDER === 'gemini-openai'
+        ? process.env.GEMINI_REVIEW_MODEL || 'gemini-3.1-flash-lite'
+        : undefined),
+    timeoutMs: Number(
+      process.env.AI_TIMEOUT_MS ??
+        (process.env.AI_PROVIDER === 'gemini-openai' ? 30_000 : 15_000),
+    ),
     maxContextMessages: Number(process.env.AI_MAX_CONTEXT_MESSAGES ?? 12),
   },
 });

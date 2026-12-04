@@ -12,10 +12,14 @@ describe('ChatService', () => {
   const conversationFindMany = jest.fn();
   const conversationUpdate = jest.fn();
   const messageFindMany = jest.fn();
+  const messageFindUnique = jest.fn();
   const messageCreate = jest.fn();
   const messageUpdateMany = jest.fn();
-  const transaction = jest.fn((queries: Promise<unknown>[]) =>
-    Promise.all(queries),
+  const transaction = jest.fn(
+    (
+      queries: Promise<unknown>[] | ((tx: PrismaService) => Promise<unknown>),
+    ) =>
+      typeof queries === 'function' ? queries(prisma) : Promise.all(queries),
   );
   const prisma = {
     hotel: { findFirst: hotelFindFirst },
@@ -28,6 +32,7 @@ describe('ChatService', () => {
     },
     message: {
       findMany: messageFindMany,
+      findUnique: messageFindUnique,
       create: messageCreate,
       updateMany: messageUpdateMany,
     },
@@ -125,21 +130,41 @@ describe('ChatService', () => {
 
   it('persists a trimmed message only for a participant', async () => {
     conversationFindFirst.mockResolvedValue({ id: 'conversation-1' });
+    conversationFindUnique.mockResolvedValue({ hotel: { ownerId: 'owner-1' } });
     messageCreate.mockResolvedValue({ id: 'message-1', content: 'Xin chào' });
     conversationUpdate.mockResolvedValue({ id: 'conversation-1' });
 
     await expect(
       service.sendMessage('conversation-1', user.id, '  Xin chào  '),
     ).resolves.toEqual({ id: 'message-1', content: 'Xin chào' });
-    expect(messageCreate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: {
-          conversationId: 'conversation-1',
-          senderId: user.id,
-          content: 'Xin chào',
-        },
-      }),
-    );
+    const calls = messageCreate.mock.calls as unknown[][];
+    const createInput = calls[0]?.[0];
+    expect(createInput).toMatchObject({
+      data: {
+        conversationId: 'conversation-1',
+        senderId: user.id,
+        content: 'Xin chào',
+      },
+    });
+  });
+
+  it('reuses the same message when a socket retries its request', async () => {
+    conversationFindFirst.mockResolvedValue({ id: 'conversation-1' });
+    messageFindUnique.mockResolvedValue({
+      id: 'message-1',
+      conversationId: 'conversation-1',
+      senderId: user.id,
+      content: 'Xin chào',
+    });
+    await expect(
+      service.sendMessage(
+        'conversation-1',
+        user.id,
+        'Xin chào',
+        'request-12345',
+      ),
+    ).resolves.toMatchObject({ id: 'message-1' });
+    expect(messageCreate).not.toHaveBeenCalled();
   });
 
   it('prevents an unrelated account from sending a message', async () => {

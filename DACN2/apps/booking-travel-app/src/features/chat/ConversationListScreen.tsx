@@ -111,6 +111,7 @@ export function ConversationListScreen() {
                   {counterpart.fullName}
                 </T>
                 <T style={styles.hotel}>{conversation.hotel.name}</T>
+              {session.role === 'HOTEL_OWNER' && conversation.aiAwaitingOwner ? <T style={styles.hotel}>Cần Chủ khách sạn trả lời</T> : null}
               </View>
               {conversation.unreadCount ? (
                 <View style={styles.badge}>

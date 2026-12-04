@@ -6,7 +6,7 @@ import { isAxiosError } from 'axios';
 import { ReviewSummaryCard } from '@/features/ai-review-summary/ReviewSummaryCard';
 import { apiClient } from '@/services/api-client';
 
-import { FieldCard, InfoCard, OwnerButton, OwnerScaffold, SectionTitle } from '../components';
+import { InfoCard, OwnerButton, OwnerScaffold, SectionTitle } from '../components';
 import { ownerProfile } from '../mocks';
 import { ownerScreenHref } from '../navigation';
 import { ownerColors } from '../styles/tokens';
@@ -70,16 +70,6 @@ export function OwnerReviewsScreen({ initialHotelId }: { initialHotelId?: string
 
 export function SparseDesignScreen({ title }: { title: string }) {
   return <OwnerScaffold overline="" title={title} />;
-}
-
-export function AiSupportScreen() {
-  return (
-    <OwnerScaffold footer={<OwnerButton label="Lưu thiết lập" />} title="Thiết lập hỗ trợ AI">
-      <InfoCard><SectionTitle>Trả lời hỗ trợ bằng AI</SectionTitle><Text style={styles.muted}>Câu trả lời đề xuất cần chủ khách sạn kiểm tra trước khi gửi.</Text></InfoCard>
-      <FieldCard label="Giờ nhận phòng" value="14:00" />
-      <FieldCard label="Liên hệ hỗ trợ" value={ownerProfile.phone} />
-    </OwnerScaffold>
-  );
 }
 
 export function OwnerProfileScreen() {

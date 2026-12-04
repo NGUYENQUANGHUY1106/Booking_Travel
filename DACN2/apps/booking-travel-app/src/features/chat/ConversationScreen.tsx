@@ -1,4 +1,6 @@
 import { useCallback, useState } from "react";
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '@/services/api-client';
 import {
   ActivityIndicator,
   Pressable,
@@ -18,6 +20,7 @@ import {
 } from "@/features/traveler/ui";
 import {
   type ChatMessage,
+  type AiDraft,
   conversationError,
   useConversation,
   useConversationMessages,
@@ -49,6 +52,16 @@ export function ConversationScreen({
   const session = useTravelerStore((state) => state.session);
   const conversation = useConversation(conversationId);
   const history = useConversationMessages(conversationId);
+  const queryClient = useQueryClient();
+  const isOwner = session?.mode === 'api' && session.role === 'HOTEL_OWNER';
+  const drafts = useQuery({
+    queryKey: ['owner-ai-drafts', conversationId],
+    queryFn: async () => (await apiClient.get<AiDraft[]>(`/owner/conversations/${conversationId}/ai-drafts`)).data,
+    enabled: !!conversationId && isOwner,
+  });
+  const [ownerEdits, setOwnerEdits] = useState<Record<string, string>>({});
+  const [sendingDraftId, setSendingDraftId] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState('');
   const [liveMessages, setLiveMessages] = useState<ChatMessage[]>([]);
   const [readReceipts, setReadReceipts] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState("");
@@ -125,6 +138,43 @@ export function ConversationScreen({
     const sent = await realtime.send(draft);
     if (sent) setDraft("");
   };
+  const sendDraft = async (item: AiDraft) => {
+    const content = (ownerEdits[item.id] ?? item.answer ?? '').trim();
+    if (!content || sendingDraftId) return;
+    setSendingDraftId(item.id); setDraftError('');
+    try {
+      await apiClient.post(`/owner/ai-drafts/${item.id}/send`, { content });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['owner-ai-drafts', conversationId] }),
+        queryClient.invalidateQueries({ queryKey: ['conversation', conversationId] }),
+        queryClient.invalidateQueries({ queryKey: ['conversations'] }),
+      ]);
+    } catch { setDraftError('Không gửi được câu trả lời. Kiểm tra nguồn khách sạn rồi thử lại.'); }
+    finally { setSendingDraftId(null); }
+  };
+  const dismissDraft = async (item: AiDraft) => {
+    if (sendingDraftId) return;
+    setSendingDraftId(item.id); setDraftError('');
+    try {
+      await apiClient.post(`/owner/ai-drafts/${item.id}/dismiss`);
+      await queryClient.invalidateQueries({ queryKey: ['owner-ai-drafts', conversationId] });
+    } catch { setDraftError('Không bỏ được bản đề xuất.'); }
+    finally { setSendingDraftId(null); }
+  };
+  const retryDraft = async (item: AiDraft) => {
+    if (sendingDraftId) return;
+    setSendingDraftId(item.id); setDraftError('');
+    try {
+      const result = (await apiClient.post<{ status: 'DRAFT' | 'HANDOFF'; reason?: string }>(`/owner/ai-drafts/${item.id}/retry`)).data;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['owner-ai-drafts', conversationId] }),
+        queryClient.invalidateQueries({ queryKey: ['conversation', conversationId] }),
+      ]);
+      if (result.status === 'DRAFT') setOwnerEdits((current) => { const next = { ...current }; delete next[item.id]; return next; });
+      if (result.status === 'HANDOFF') setDraftError(result.reason ?? 'Câu hỏi này cần Chủ khách sạn trả lời trực tiếp.');
+    } catch { setDraftError('Không thử lại được đề xuất. Kiểm tra trạng thái trợ lý và thử lại.'); }
+    finally { setSendingDraftId(null); }
+  };
 
   return (
     <TravelerScaffold title={`Trò chuyện với ${counterpart}`} back>
@@ -136,6 +186,19 @@ export function ConversationScreen({
             : "○ Đang kết nối lại"}
         </T>
       </Card>
+
+      {data.aiAwaitingOwner ? <Card><T weight="semibold">{isOwner ? (drafts.data?.some((item) => item.status === 'PENDING') ? 'Có đề xuất chờ bạn duyệt' : 'Cần bạn tiếp nhận câu hỏi này') : 'Yêu cầu đã chuyển tới Chủ khách sạn'}</T><T style={{ color: colors.muted }}>{isOwner ? 'Trợ lý chỉ đề xuất thông tin từ hồ sơ đã duyệt. Câu hỏi ngoài phạm vi cần bạn trả lời trực tiếp.' : 'Chủ khách sạn sẽ kiểm tra và trả lời. Chưa có nhân viên nào trả lời câu hỏi này.'}</T></Card> : null}
+      {isOwner ? drafts.data?.map((item) => <Card key={item.id}>
+        <T weight="semibold">{item.status === 'PENDING' ? 'Đề xuất từ hồ sơ khách sạn' : 'Cần trả lời trực tiếp'}</T>
+        <T>Khách hỏi: {item.sourceMessage.content}</T>
+        {item.handoffReason ? <T style={{ color: colors.muted }}>{item.handoffReason}</T> : null}
+        {item.sourceRefs?.length ? <T style={{ color: colors.muted }}>Nguồn: {item.sourceRefs.map((ref) => `${ref.sourceType} v${ref.version}`).join(', ')}</T> : null}
+        {item.status === 'HANDOFF' ? <Pressable disabled={!!sendingDraftId} onPress={() => void retryDraft(item)}><T style={styles.hotelLink}>Thử lại đề xuất từ hồ sơ</T></Pressable> : null}
+        <TextInput accessibilityLabel="Chỉnh câu trả lời cho khách" multiline maxLength={2000} value={ownerEdits[item.id] ?? item.answer ?? ''} onChangeText={(text) => setOwnerEdits((current) => ({ ...current, [item.id]: text }))} style={styles.input} placeholder="Nhập câu trả lời của bạn" />
+        <Pressable disabled={!!sendingDraftId} onPress={() => void sendDraft(item)}><T weight="semibold" style={styles.hotelLink}>Gửi với tư cách Chủ khách sạn</T></Pressable>
+        <Pressable disabled={!!sendingDraftId} onPress={() => void dismissDraft(item)}><T style={styles.hotelLink}>Bỏ đề xuất, tự trả lời bên dưới</T></Pressable>
+      </Card>) : null}
+      {draftError ? <T style={styles.error}>{draftError}</T> : null}
 
       {history.isPending ? (
         <ActivityIndicator color={colors.primary} />
@@ -167,7 +230,9 @@ export function ConversationScreen({
                     mine ? styles.bubbleMine : styles.bubbleOther,
                   ]}
                 >
-                  {!mine ? (
+                  {message.isAiGenerated ? (
+                    <T weight="semibold" style={styles.sender}>Trợ lý AI · {data.hotel.name}</T>
+                  ) : !mine ? (
                     <T weight="semibold" style={styles.sender}>
                       {message.sender.fullName}
                     </T>

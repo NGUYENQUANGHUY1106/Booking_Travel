@@ -34,6 +34,7 @@ export function useConversationRealtime(
   const accessToken = session?.mode === "api" ? session.accessToken : undefined;
   const currentUserId = session?.mode === "api" ? session.userId : undefined;
   const socketRef = useRef<Socket | null>(null);
+  const pendingRequest = useRef<{ content: string; id: string } | null>(null);
   const [connected, setConnected] = useState(false);
   const [joined, setJoined] = useState(false);
   const [sending, setSending] = useState(false);
@@ -126,6 +127,11 @@ export function useConversationRealtime(
     socket.on("connect_error", connectionError);
     socket.on("exception", socketError);
     socket.on("message:new", receiveMessage);
+    socket.on("conversation:ai-status", () => {
+      void queryClient.invalidateQueries({ queryKey: ["conversation", conversationId] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-ai-drafts", conversationId] });
+      void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+    });
     if (onRead) socket.on("conversation:read", (receipt: ReadReceipt) => { onRead(receipt); void queryClient.invalidateQueries({ queryKey: ["conversations"] }); });
 
     return () => {
@@ -140,9 +146,19 @@ export function useConversationRealtime(
   const send = useCallback(
     async (content: string | AttachmentInput) => {
       const socket = socketRef.current;
+      if (!socket || !joined) return undefined;
       const text = typeof content === "string";
-      const payload = text ? { content: content.trim() } : content;
-      if (!socket || !joined || ("content" in payload && !payload.content)) return undefined;
+      const normalizedContent = text ? content.trim() : "";
+      if (text && !normalizedContent) return undefined;
+      if (text && pendingRequest.current?.content !== normalizedContent) {
+        pendingRequest.current = {
+          content: normalizedContent,
+          id: `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`,
+        };
+      }
+      const payload = text
+        ? { content: normalizedContent, requestId: pendingRequest.current?.id }
+        : content;
 
       setSending(true);
       setError("");
@@ -155,6 +171,7 @@ export function useConversationRealtime(
           })) as SocketAck;
         if (!response.ok) throw new Error(response.error);
         if (response.message) onMessage(response.message);
+        if (text) pendingRequest.current = null;
         return response.message;
       } catch (sendError) {
         setError(

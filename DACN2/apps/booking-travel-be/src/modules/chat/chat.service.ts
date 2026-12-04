@@ -27,6 +27,9 @@ const CONVERSATION_SELECT = {
   hotelId: true,
   createdAt: true,
   updatedAt: true,
+  aiAwaitingOwner: true,
+  aiHandoffReason: true,
+  aiHandoffAt: true,
   hotel: {
     select: {
       id: true,
@@ -44,6 +47,7 @@ const MESSAGE_SELECT = {
   id: true,
   conversationId: true,
   senderId: true,
+  isAiGenerated: true,
   content: true,
   type: true,
   payload: true,
@@ -191,18 +195,94 @@ export class ChatService {
     return messages.reverse();
   }
 
-  async sendMessage(conversationId: string, senderId: string, content: string) {
+  async sendMessage(
+    conversationId: string,
+    senderId: string,
+    content: string,
+    requestId?: string,
+  ) {
     await this.assertParticipant(conversationId, senderId);
     const normalizedContent = content.trim();
     if (!normalizedContent || normalizedContent.length > 2000) {
       throw new BadRequestException('Nội dung tin nhắn không hợp lệ.');
     }
 
-    return this.persist({
-      conversationId,
-      senderId,
-      content: normalizedContent,
+    if (requestId && !/^[a-zA-Z0-9-]{8,80}$/.test(requestId))
+      throw new BadRequestException('Mã yêu cầu không hợp lệ.');
+    const existing = requestId
+      ? await this.prisma.message.findUnique({
+          where: { clientRequestId: requestId },
+          select: MESSAGE_SELECT,
+        })
+      : null;
+    if (existing) {
+      if (
+        existing.conversationId !== conversationId ||
+        existing.senderId !== senderId ||
+        existing.content !== normalizedContent
+      )
+        throw new ForbiddenException('Mã yêu cầu đã được dùng.');
+      return existing;
+    }
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+      select: { hotel: { select: { ownerId: true } } },
     });
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const message = await tx.message.create({
+          data: {
+            conversationId,
+            senderId,
+            content: normalizedContent,
+            clientRequestId: requestId,
+          },
+          select: MESSAGE_SELECT,
+        });
+        const isOwner = conversation?.hotel.ownerId === senderId;
+        await tx.conversation.update({
+          where: { id: conversationId },
+          data: {
+            updatedAt: new Date(),
+            ...(isOwner
+              ? {
+                  aiAwaitingOwner: false,
+                  aiHandoffReason: null,
+                  aiHandoffAt: null,
+                }
+              : {}),
+          },
+        });
+        if (isOwner)
+          await tx.hotelAiSupportDraft.updateMany({
+            where: { conversationId, status: { in: ['PENDING', 'HANDOFF'] } },
+            data: {
+              status: 'DISMISSED',
+              decidedById: senderId,
+              decidedAt: new Date(),
+            },
+          });
+        return message;
+      });
+    } catch (error) {
+      if (
+        requestId &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        const repeated = await this.prisma.message.findUnique({
+          where: { clientRequestId: requestId },
+          select: MESSAGE_SELECT,
+        });
+        if (
+          repeated?.conversationId === conversationId &&
+          repeated.senderId === senderId &&
+          repeated.content === normalizedContent
+        )
+          return repeated;
+      }
+      throw error;
+    }
   }
 
   async bookingCards(conversationId: string, requesterId: string) {

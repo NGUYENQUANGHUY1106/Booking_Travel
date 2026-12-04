@@ -10,6 +10,9 @@ export type Conversation = {
   hotelId: string;
   createdAt: string;
   updatedAt: string;
+  aiAwaitingOwner: boolean;
+  aiHandoffReason: string | null;
+  aiHandoffAt: string | null;
   hotel: { id: string; name: string; coverImageUrl: string | null };
   user: { id: string; fullName: string; avatarUrl: string | null };
   owner: { id: string; fullName: string; avatarUrl: string | null };
@@ -19,6 +22,7 @@ export type ChatMessage = {
   id: string;
   conversationId: string;
   senderId: string;
+  isAiGenerated: boolean;
   content: string;
   type?: "TEXT" | "IMAGE" | "FILE" | "LOCATION" | "BOOKING_CARD";
   payload?: BookingCard | ChatLocation | null;
@@ -46,6 +50,15 @@ export type AttachmentInput =
 export type ConversationSummary = Conversation & {
   lastMessage: ChatMessage | null;
   unreadCount: number;
+};
+
+export type AiDraft = {
+  id: string;
+  status: 'PENDING' | 'HANDOFF';
+  answer: string | null;
+  handoffReason: string | null;
+  sourceRefs: { sourceType: string; version: number }[];
+  sourceMessage: { content: string; createdAt: string };
 };
 
 export function useCreateConversation() {
@@ -77,6 +90,7 @@ export function useConversations(enabled = true) {
     getNextPageParam: (lastPage, pages) =>
       lastPage.length === 20 ? pages.length + 1 : undefined,
     enabled,
+    refetchInterval: enabled ? 15_000 : false,
   });
 }
 
