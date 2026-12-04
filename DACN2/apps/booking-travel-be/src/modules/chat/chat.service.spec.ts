@@ -81,6 +81,14 @@ describe('ChatService', () => {
     expect(conversationUpsert).not.toHaveBeenCalled();
   });
 
+  it('does not open a conversation with the account that owns the hotel', async () => {
+    hotelFindFirst.mockResolvedValue({ id: 'hotel-1', ownerId: user.id });
+    await expect(
+      service.create(user.id, { hotelId: 'hotel-1' }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(conversationUpsert).not.toHaveBeenCalled();
+  });
+
   it('prevents an unrelated account from reading a conversation', async () => {
     conversationFindUnique.mockResolvedValue({
       id: 'conversation-1',

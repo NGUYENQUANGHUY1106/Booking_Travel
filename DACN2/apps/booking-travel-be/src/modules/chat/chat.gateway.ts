@@ -16,6 +16,7 @@ import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { ChatService } from './chat.service';
 import { JoinConversationDto } from './dto/join-conversation.dto';
 import { SendMessageDto } from './dto/send-message.dto';
+import { SendChatAttachmentDto } from './dto/chat-attachment.dto';
 
 type AccessTokenPayload = { sub?: unknown; sessionId?: unknown };
 type ChatSocket = Omit<Socket, 'data'> & {
@@ -81,6 +82,30 @@ export class ChatGateway implements OnGatewayInit {
         input.conversationId,
         user.id,
         input.content,
+      );
+      await this.emitToCurrentParticipants(
+        input.conversationId,
+        'message:new',
+        message,
+      );
+      return { ok: true as const, message };
+    } catch (error) {
+      return { ok: false as const, error: this.publicError(error) };
+    }
+  }
+
+  @SubscribeMessage('message:attachment')
+  async attachment(
+    @ConnectedSocket() client: ChatSocket,
+    @MessageBody() input: SendChatAttachmentDto,
+  ) {
+    try {
+      const user = this.requireUser(client);
+      if (!user.sessionId) throw new WsException('Cần đăng nhập để nhắn tin.');
+      await this.authenticate(client);
+      const message = await this.chat.sendAttachment(
+        input,
+        this.requireUser(client).id,
       );
       await this.emitToCurrentParticipants(
         input.conversationId,

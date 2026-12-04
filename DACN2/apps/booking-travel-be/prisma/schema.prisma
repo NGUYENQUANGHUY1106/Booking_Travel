@@ -712,6 +712,7 @@ model Conversation {
   owner     User      @relation("ConversationOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   hotel     Hotel     @relation(fields: [hotelId], references: [id], onDelete: Restrict)
   messages  Message[]
+  attachments ChatAttachment[]
 
   @@unique([userId, hotelId])
   @@index([ownerId, updatedAt])
@@ -749,11 +750,38 @@ model AiMessage {
   @@index([conversationId, createdAt])
 }
 
+enum ChatMessageType {
+  TEXT
+  IMAGE
+  FILE
+  LOCATION
+  BOOKING_CARD
+}
+
+model ChatAttachment {
+  id             String       @id @default(cuid())
+  conversationId String
+  uploaderId     String
+  fileName       String       @db.VarChar(120)
+  mimeType       String       @db.VarChar(64)
+  sizeBytes      Int
+  objectKey      String?      @unique
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message        Message?
+
+  @@index([conversationId, uploaderId, createdAt])
+}
+
 model Message {
   id             String       @id @default(cuid())
   conversationId String
   senderId       String
   content        String       @db.VarChar(2000)
+  type           ChatMessageType @default(TEXT)
+  payload        Json?
+  attachmentId   String?      @unique
+  attachment     ChatAttachment? @relation(fields: [attachmentId], references: [id], onDelete: SetNull)
   createdAt      DateTime     @default(now())
   readAt         DateTime?
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)

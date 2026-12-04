@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { refreshApiSession, useTravelerStore } from "@/features/traveler/store";
 import { resolveApiBaseUrl } from "@/services/api-client";
-import type { ChatMessage } from "./api";
+import type { AttachmentInput, ChatMessage } from "./api";
 
 export type ReadReceipt = {
   conversationId: string;
@@ -138,19 +138,20 @@ export function useConversationRealtime(
   }, [accessToken, conversationId, currentUserId, onMessage, onRead, queryClient]);
 
   const send = useCallback(
-    async (content: string) => {
+    async (content: string | AttachmentInput) => {
       const socket = socketRef.current;
-      const normalizedContent = content.trim();
-      if (!socket || !joined || !normalizedContent) return undefined;
+      const text = typeof content === "string";
+      const payload = text ? { content: content.trim() } : content;
+      if (!socket || !joined || ("content" in payload && !payload.content)) return undefined;
 
       setSending(true);
       setError("");
       try {
         const response = (await socket
           .timeout(10_000)
-          .emitWithAck("message:send", {
+          .emitWithAck(text ? "message:send" : "message:attachment", {
             conversationId,
-            content: normalizedContent,
+            ...payload,
           })) as SocketAck;
         if (!response.ok) throw new Error(response.error);
         if (response.message) onMessage(response.message);
