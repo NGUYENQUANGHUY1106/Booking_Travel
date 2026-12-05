@@ -96,19 +96,19 @@ export class AdminAnalyticsService {
       await Promise.all([
         this.prisma.$queryRaw<
           CountRow[]
-        >`SELECT to_char(date_trunc('day', "createdAt" AT TIME ZONE ${timezone}), 'YYYY-MM-DD') AS day, count(*)::bigint AS count FROM "User" WHERE "createdAt" >= ${from} AND "createdAt" < ${to} GROUP BY 1`,
+        >`SELECT to_char(date_trunc('day', "createdAt" AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}), 'YYYY-MM-DD') AS day, count(*)::bigint AS count FROM "User" WHERE "createdAt" >= ${from} AND "createdAt" < ${to} GROUP BY 1`,
         this.prisma.$queryRaw<
           BookingRow[]
-        >`SELECT to_char(date_trunc('day', "createdAt" AT TIME ZONE ${timezone}), 'YYYY-MM-DD') AS day, status::text AS status, count(*)::bigint AS count, coalesce(sum(CASE WHEN status IN ('CONFIRMED','CHECKED_IN','COMPLETED') AND currency = 'VND' THEN "totalAmount" ELSE 0 END), 0)::text AS value FROM "Booking" WHERE "createdAt" >= ${from} AND "createdAt" < ${to} GROUP BY 1, 2`,
+        >`SELECT to_char(date_trunc('day', "createdAt" AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}), 'YYYY-MM-DD') AS day, status::text AS status, count(*)::bigint AS count, coalesce(sum(CASE WHEN status IN ('CONFIRMED','CHECKED_IN','COMPLETED') AND currency = 'VND' THEN "totalAmount" ELSE 0 END), 0)::text AS value FROM "Booking" WHERE "createdAt" >= ${from} AND "createdAt" < ${to} GROUP BY 1, 2`,
         this.prisma.$queryRaw<
           MoneyRow[]
-        >`SELECT to_char(date_trunc('day', "paidAt" AT TIME ZONE ${timezone}), 'YYYY-MM-DD') AS day, coalesce(sum(amount), 0)::text AS amount FROM "Payment" WHERE method = 'PAY_AT_HOTEL' AND status IN ('PAID','PARTIALLY_REFUNDED','REFUNDED') AND "collectedById" IS NOT NULL AND currency = 'VND' AND "paidAt" >= ${from} AND "paidAt" < ${to} GROUP BY 1`,
+        >`SELECT to_char(date_trunc('day', "paidAt" AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}), 'YYYY-MM-DD') AS day, coalesce(sum(amount), 0)::text AS amount FROM "Payment" WHERE method = 'PAY_AT_HOTEL' AND status IN ('PAID','PARTIALLY_REFUNDED','REFUNDED') AND "collectedById" IS NOT NULL AND currency = 'VND' AND "paidAt" >= ${from} AND "paidAt" < ${to} GROUP BY 1`,
         this.prisma.$queryRaw<
           MoneyRow[]
-        >`SELECT to_char(date_trunc('day', "succeededAt" AT TIME ZONE ${timezone}), 'YYYY-MM-DD') AS day, coalesce(sum(amount), 0)::text AS amount FROM "Payment" WHERE method IS NULL AND status IN ('SUCCESS','PARTIALLY_REFUNDED','REFUNDED') AND "providerTxnId" IS NOT NULL AND currency = 'VND' AND "succeededAt" >= ${from} AND "succeededAt" < ${to} GROUP BY 1`,
+        >`SELECT to_char(date_trunc('day', "succeededAt" AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}), 'YYYY-MM-DD') AS day, coalesce(sum(amount), 0)::text AS amount FROM "Payment" WHERE method IS NULL AND status IN ('SUCCESS','PARTIALLY_REFUNDED','REFUNDED') AND "providerTxnId" IS NOT NULL AND currency = 'VND' AND "succeededAt" >= ${from} AND "succeededAt" < ${to} GROUP BY 1`,
         this.prisma.$queryRaw<
           MoneyRow[]
-        >`SELECT to_char(date_trunc('day', "completedAt" AT TIME ZONE ${timezone}), 'YYYY-MM-DD') AS day, coalesce(sum(amount), 0)::text AS amount FROM "RefundRequest" WHERE status = 'COMPLETED' AND amount IS NOT NULL AND currency = 'VND' AND "completedAt" >= ${from} AND "completedAt" < ${to} GROUP BY 1`,
+        >`SELECT to_char(date_trunc('day', "completedAt" AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}), 'YYYY-MM-DD') AS day, coalesce(sum(amount), 0)::text AS amount FROM "RefundRequest" WHERE status = 'COMPLETED' AND amount IS NOT NULL AND currency = 'VND' AND "completedAt" >= ${from} AND "completedAt" < ${to} GROUP BY 1`,
         this.prisma.hotel.groupBy({
           by: ['status', 'isVisible'],
           where: { deletedAt: null },

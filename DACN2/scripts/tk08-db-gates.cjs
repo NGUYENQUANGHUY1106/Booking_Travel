@@ -67,6 +67,7 @@ async function main() {
       RUN_DB_AUTH_E2E: '1',
       RUN_DB_HTL09_E2E: '1',
       RUN_DB_ADM_E2E: '1',
+      RUN_DB_ADMIN_ANALYTICS_E2E: '1',
       RUN_DB_OWNER_E2E: '1',
       RUN_DB_HOTEL_E2E: '1',
       RUN_DB_STAY_E2E: '1',
