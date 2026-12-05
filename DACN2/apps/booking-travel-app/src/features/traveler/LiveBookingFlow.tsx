@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTravelerLanguage } from './display-preferences';
 import { AppState, Image, View } from 'react-native';
 import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,7 +18,6 @@ import { colors } from './theme';
 import { Button, Card, Chip, Field, SectionTitle, T, TravelerScaffold, go } from './ui';
 import { BookingInvoiceScreen } from './BookingInvoiceScreen';
 import { LiveBookingConfirmationScreen } from './LiveBookingConfirmationScreen';
-import { useTravelerLanguage } from './display-preferences';
 import { useStayReminders } from './booking-api';
 import { PriceInsightCard } from './PriceInsightCard';
 
