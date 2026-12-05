@@ -1,17 +1,10 @@
+import { useDisplayMoney } from '../display-preferences';
 import { Image, Pressable, StyleSheet, View } from "react-native";
 
 import { publicMediaUrl } from "../public-hotels";
 import type { PublicRoom } from "../rooms/types";
 import { colors } from "../theme";
 import { T } from "../ui";
-
-function money(value: string, currency: string) {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(Number(value));
-}
 
 export function HotelRoomList({
   rooms,
@@ -26,10 +19,11 @@ export function HotelRoomList({
   onDetail?: (room: PublicRoom) => void;
   hasStay: boolean;
 }) {
+  const money = useDisplayMoney();
   if (!rooms.length)
     return (
       <View style={styles.empty}>
-        <T weight="semibold">Chưa có phòng đang mở bán</T>
+        <T localized weight="semibold">Chưa có phòng đang mở bán</T>
         <T style={styles.muted}>Khách sạn chưa công bố hạng phòng khả dụng.</T>
       </View>
     );
@@ -53,7 +47,7 @@ export function HotelRoomList({
               />
             ) : (
               <View style={[styles.image, styles.imageEmpty]}>
-                <T style={styles.muted}>Phòng chưa có ảnh</T>
+                <T localized style={styles.muted}>Phòng chưa có ảnh</T>
               </View>
             )}
             <View style={styles.content}>
@@ -89,14 +83,14 @@ export function HotelRoomList({
                   onPress={() => onSelect(room)}
                   style={[styles.button, selected && styles.buttonSelected, hasStay && !room.availability?.canBook && styles.buttonDisabled]}
                 >
-                  <T weight="semibold" style={styles.buttonText}>
+                  <T localized weight="semibold" style={styles.buttonText}>
                     {!hasStay ? 'Chọn ngày' : selected ? "Đã chọn" : room.availability?.capacityFits === false ? "Không phù hợp" : room.availability?.availableQty === 0 ? "Hết phòng" : "Chọn phòng"}
                   </T>
                 </Pressable>
               </View>
               {onDetail ? (
                 <Pressable onPress={() => onDetail(room)} style={styles.detailButton}>
-                  <T weight="semibold" style={styles.detailText}>Xem chi tiết phòng</T>
+                  <T localized weight="semibold" style={styles.detailText}>Xem chi tiết phòng</T>
                 </Pressable>
               ) : null}
             </View>

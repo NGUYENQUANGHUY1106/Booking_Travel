@@ -11,7 +11,7 @@ import { setApiAccessToken, setApiRefreshHandler } from '@/services/api-client';
 import { ownerHotelDraftKey } from '@/features/hotel-owner/hotels/draft-storage';
 
 import { type AccommodationType, type Amenity } from './data';
-import { setDisplayCurrency } from './money';
+import type { DisplayPreferences } from './display-preferences';
 import { calculateBookingQuote } from './pricing';
 import type { ProfileGender } from './profile-api';
 import { confirmedStayForHotel, guestContextKey, type StaySelection, validStayDates } from './stay-context';
@@ -104,6 +104,8 @@ interface TravelerState {
   reviews: MockReview[];
   login: (email: string, role?: MockSessionRole) => void;
   loginWithApiSession: (session: ApiSessionInput) => void;
+  guestDisplayPreferences: DisplayPreferences;
+  setGuestDisplayPreferences: (value: DisplayPreferences) => void;
   logout: () => void;
   updateProfile: (patch: Partial<TravelerState['profile']>) => void;
   setSearch: (patch: Partial<Pick<TravelerState, 'destination' | 'checkIn' | 'checkOut' | 'adults' | 'children' | 'rooms'>>) => void;
@@ -233,6 +235,8 @@ export const useTravelerStore = create<TravelerState>()(
       aiGuestSessionId: '',
       aiConsentToSave: false,
       tripBudget: 6000000,
+      guestDisplayPreferences: { displayLanguage: 'vi', displayCurrency: 'VND' },
+      setGuestDisplayPreferences: (guestDisplayPreferences) => set({ guestDisplayPreferences }),
       travelPlanCreated: false,
       packingItems: ['Giấy tờ tùy thân', 'Xác nhận đặt phòng & QR', 'Kem chống nắng', 'Sạc điện thoại', 'Trang phục đi biển'].map((label, index) => ({ id: `default-${index}`, label, checked: false })),
       reviews: [],
@@ -272,7 +276,6 @@ export const useTravelerStore = create<TravelerState>()(
       },
       updateProfile: (patch) =>
         set((state) => {
-          if (patch.currency) setDisplayCurrency(patch.currency);
           return { profile: { ...state.profile, ...patch } };
         }),
       setSearch: (patch) => set((state) => {
@@ -394,10 +397,9 @@ export const useTravelerStore = create<TravelerState>()(
         };
       },
       onRehydrateStorage: () => (state) => {
-        setDisplayCurrency(state?.profile?.currency ?? 'VND');
         setApiAccessToken(state?.session?.mode === 'api' ? state.session.accessToken : undefined);
       },
-      partialize: (state) => ({ session: state.session, profile: state.profile, destination: state.destination, checkIn: state.checkIn, checkOut: state.checkOut, staySelection: state.staySelection, adults: state.adults, children: state.children, rooms: state.rooms, filters: state.filters, sort: state.sort, favorites: state.favorites, compare: state.compare, selectedHotelId: state.selectedHotelId, selectedRoom: state.selectedRoom, selectedRoomId: state.selectedRoomId, selectedRoomPrice: state.selectedRoomPrice, guestName: state.guestName, guestEmail: state.guestEmail, guestPhone: state.guestPhone, specialRequest: state.specialRequest, voucher: state.voucher, paymentMethod: state.paymentMethod, selectedBookingId: state.selectedBookingId, serverBooking: state.serverBooking, bookings: state.bookings, notificationSettings: state.notificationSettings, aiMessages: state.aiMessages, aiConversationId: state.aiConversationId, aiGuestSessionId: state.aiGuestSessionId, aiConsentToSave: state.aiConsentToSave, tripBudget: state.tripBudget, travelPlanCreated: state.travelPlanCreated, packingItems: state.packingItems, reviews: state.reviews }),
+      partialize: (state) => ({ guestDisplayPreferences: state.guestDisplayPreferences, session: state.session, profile: state.profile, destination: state.destination, checkIn: state.checkIn, checkOut: state.checkOut, staySelection: state.staySelection, adults: state.adults, children: state.children, rooms: state.rooms, filters: state.filters, sort: state.sort, favorites: state.favorites, compare: state.compare, selectedHotelId: state.selectedHotelId, selectedRoom: state.selectedRoom, selectedRoomId: state.selectedRoomId, selectedRoomPrice: state.selectedRoomPrice, guestName: state.guestName, guestEmail: state.guestEmail, guestPhone: state.guestPhone, specialRequest: state.specialRequest, voucher: state.voucher, paymentMethod: state.paymentMethod, selectedBookingId: state.selectedBookingId, serverBooking: state.serverBooking, bookings: state.bookings, notificationSettings: state.notificationSettings, aiMessages: state.aiMessages, aiConversationId: state.aiConversationId, aiGuestSessionId: state.aiGuestSessionId, aiConsentToSave: state.aiConsentToSave, tripBudget: state.tripBudget, travelPlanCreated: state.travelPlanCreated, packingItems: state.packingItems, reviews: state.reviews }),
     },
   ),
 );

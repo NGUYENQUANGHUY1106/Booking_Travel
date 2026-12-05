@@ -5,6 +5,7 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgUri } from 'react-native-svg';
 
+import { useTravelerLanguage } from './display-preferences';
 import { currency, type Hotel } from './data';
 import { useTravelerStore } from './store';
 import { colors, font } from './theme';
@@ -32,8 +33,9 @@ export function FigmaIcon({ source, size = 20 }: { source: number; size?: number
   return <SvgUri height={size} uri={Asset.fromModule(source).uri} width={size} />;
 }
 
-export function T({ children, style, weight = 'regular', ...props }: TextProps & { weight?: keyof typeof font }) {
-  return <Text {...props} style={[{ color: colors.ink, fontFamily: font[weight] }, style]}>{children}</Text>;
+export function T({ children, style, weight = 'regular', localized = false, ...props }: TextProps & { weight?: keyof typeof font; localized?: boolean }) {
+  const t = useTravelerLanguage();
+  return <Text {...props} style={[{ color: colors.ink, fontFamily: font[weight] }, style]}>{localized && typeof children === 'string' ? t(children) : children}</Text>;
 }
 
 export function go(id: string, params?: Record<string, string>) {
@@ -46,12 +48,13 @@ export function goBack() {
 }
 
 export function TravelerScaffold({ title, children, footer, back = false, scroll = true, background = colors.background, headerRight }: PropsWithChildren<{ title?: string; footer?: ReactNode; back?: boolean; scroll?: boolean; background?: string; headerRight?: ReactNode }>) {
+  const t = useTravelerLanguage();
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, { backgroundColor: background }]}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         {title ? <View style={styles.header}>
-          {back ? <Pressable accessibilityLabel="Quay lại" onPress={goBack} style={styles.back}><T style={styles.backText}>‹</T></Pressable> : null}
-          <T weight="semibold" style={styles.headerTitle}>{title}</T>
+          {back ? <Pressable accessibilityLabel={t("Quay lại")} onPress={goBack} style={styles.back}><T style={styles.backText}>‹</T></Pressable> : null}
+          <T weight="semibold" style={styles.headerTitle}>{t(title)}</T>
           {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
         </View> : null}
         {scroll ? <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView> : <View style={[styles.content, styles.flex]}>{children}</View>}
@@ -62,8 +65,9 @@ export function TravelerScaffold({ title, children, footer, back = false, scroll
 }
 
 export function Button({ label, onPress, secondary = false, violet = false, disabled = false, compact = false }: { label: string; onPress: () => void; secondary?: boolean; violet?: boolean; disabled?: boolean; compact?: boolean }) {
+  const t = useTravelerLanguage();
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.button, compact && styles.buttonCompact, secondary ? styles.buttonSecondary : violet ? styles.buttonViolet : styles.buttonPrimary, (pressed || disabled) && { opacity: 0.72 }]}>
-    <T weight="semibold" style={[styles.buttonLabel, secondary && { color: colors.ink }]}>{label}</T>
+    <T weight="semibold" style={[styles.buttonLabel, secondary && { color: colors.ink }]}>{t(label)}</T>
   </Pressable>;
 }
 
@@ -73,19 +77,22 @@ export function Card({ children, style, onPress }: PropsWithChildren<{ style?: V
 }
 
 export function Chip({ label, selected, onPress, small = false }: { label: string; selected?: boolean; onPress: () => void; small?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, small && styles.chipSmall, selected && styles.chipSelected]}><T weight="semibold" style={[styles.chipText, selected && { color: colors.primaryDark }]}>{label}</T></Pressable>;
+  const t = useTravelerLanguage();
+  return <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, small && styles.chipSmall, selected && styles.chipSelected]}><T weight="semibold" style={[styles.chipText, selected && { color: colors.primaryDark }]}>{t(label)}</T></Pressable>;
 }
 
 export function Field({ label, multiline, error, style, ...inputProps }: TextInputProps & { label: string; error?: string }) {
+  const t = useTravelerLanguage();
   return <View style={styles.fieldWrap}>
-    <T weight="semibold" style={styles.fieldLabel}>{label}</T>
-    <TextInput {...inputProps} accessibilityLabel={label} autoCapitalize={inputProps.autoCapitalize ?? 'none'} multiline={multiline} placeholderTextColor={colors.muted} style={[styles.input, multiline && { height: 96, textAlignVertical: 'top' }, error && { borderColor: colors.error }, style]} />
+    <T weight="semibold" style={styles.fieldLabel}>{t(label)}</T>
+    <TextInput {...inputProps} placeholder={inputProps.placeholder ? t(inputProps.placeholder) : undefined} accessibilityLabel={t(label)} autoCapitalize={inputProps.autoCapitalize ?? 'none'} multiline={multiline} placeholderTextColor={colors.muted} style={[styles.input, multiline && { height: 96, textAlignVertical: 'top' }, error && { borderColor: colors.error }, style]} />
     {error ? <T style={styles.error}>{error}</T> : null}
   </View>;
 }
 
 export function SectionTitle({ title, action, onPress }: { title: string; action?: string; onPress?: () => void }) {
-  return <View style={styles.sectionRow}><T weight="semibold" style={styles.sectionTitle}>{title}</T>{action ? onPress ? <Pressable onPress={onPress}><T weight="semibold" style={styles.sectionAction}>{action}</T></Pressable> : <T weight="semibold" style={styles.sectionAction}>{action}</T> : null}</View>;
+  const t = useTravelerLanguage();
+  return <View style={styles.sectionRow}><T weight="semibold" style={styles.sectionTitle}>{t(title)}</T>{action ? onPress ? <Pressable onPress={onPress}><T weight="semibold" style={styles.sectionAction}>{t(action)}</T></Pressable> : <T weight="semibold" style={styles.sectionAction}>{t(action)}</T> : null}</View>;
 }
 
 export function HotelCard({ hotel, compact = false, showActions = false }: { hotel: Hotel; compact?: boolean; showActions?: boolean }) {
@@ -114,11 +121,13 @@ export function HotelCard({ hotel, compact = false, showActions = false }: { hot
 }
 
 export function EmptyState({ title, detail, action, onPress }: { title: string; detail: string; action?: string; onPress?: () => void }) {
-  return <View style={styles.empty}><T weight="semibold" style={styles.emptyTitle}>{title}</T><T style={styles.emptyDetail}>{detail}</T>{action && onPress ? <Button label={action} onPress={onPress} /> : null}</View>;
+  const t = useTravelerLanguage();
+  return <View style={styles.empty}><T weight="semibold" style={styles.emptyTitle}>{t(title)}</T><T style={styles.emptyDetail}>{t(detail)}</T>{action && onPress ? <Button label={action} onPress={onPress} /> : null}</View>;
 }
 
 export function Row({ label, value, onPress }: { label: string; value?: string; onPress?: () => void }) {
-  const content = <><T style={styles.rowLabel}>{label}</T><T weight="medium" style={styles.rowValue}>{value ?? '›'}</T></>;
+  const t = useTravelerLanguage();
+  const content = <><T style={styles.rowLabel}>{t(label)}</T><T weight="medium" style={styles.rowValue}>{value ?? '›'}</T></>;
   return onPress ? <Pressable onPress={onPress} style={styles.row}>{content}</Pressable> : <View style={styles.row}>{content}</View>;
 }
 

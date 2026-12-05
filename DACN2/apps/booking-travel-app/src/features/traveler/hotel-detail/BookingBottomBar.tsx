@@ -1,3 +1,4 @@
+import { useDisplayMoney } from '../display-preferences';
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -20,17 +21,12 @@ export function BookingBottomBar({
   onPress: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const formatted = price
-    ? new Intl.NumberFormat("vi-VN", {
-        style: "currency",
-        currency: currency || "VND",
-        maximumFractionDigits: 0,
-      }).format(Number(price))
-    : null;
+  const money = useDisplayMoney();
+  const formatted = price ? money(price, currency || "VND") : null;
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       <View style={styles.copy}>
-        <T style={styles.label}>
+        <T localized style={styles.label}>
           {formatted ? "Giá tham khảo từ / đêm" : "Giá phòng"}
         </T>
         <T weight="bold" style={styles.price}>
@@ -43,7 +39,7 @@ export function BookingBottomBar({
         onPress={onPress}
         style={[styles.button, disabled && styles.disabled]}
       >
-        <T weight="semibold" style={styles.buttonText}>
+        <T localized weight="semibold" style={styles.buttonText}>
           {needsDates ? 'Chọn ngày lưu trú' : roomSelected ? "Tiếp tục đặt phòng" : "Chọn phòng"}
         </T>
       </Pressable>

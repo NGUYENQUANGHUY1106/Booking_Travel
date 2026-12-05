@@ -1,3 +1,4 @@
+import { useDisplayMoney, useTravelerLanguage } from './display-preferences';
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
@@ -12,21 +13,17 @@ import { formatDistance } from "./nearby-search";
 import { colors } from "./theme";
 import { T, go } from "./ui";
 
-function formatPrice(hotel: PublicHotel, selectedDates: boolean) {
+function formatPrice(hotel: PublicHotel, selectedDates: boolean, money: ReturnType<typeof useDisplayMoney>, t: ReturnType<typeof useTravelerLanguage>) {
   const stayPrice = hotel.stayPriceFrom ? Number(hotel.stayPriceFrom) : null;
   const price =
     stayPrice !== null && Number.isFinite(stayPrice)
       ? stayPrice
       : publicHotelPrice(hotel);
-  if (price === undefined) return "Chưa có giá phòng";
-  const formatted = new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: hotel.currency || "VND",
-    maximumFractionDigits: 0,
-  }).format(price);
+  if (price === undefined) return t("Chưa có giá phòng");
+  const formatted = money(price, hotel.currency || "VND");
   return hotel.stayPriceFrom && hotel.stayNights
-    ? `Từ ${formatted} / ${hotel.stayNights} đêm`
-    : `${selectedDates ? "Từ" : "Giá chuẩn từ"} ${formatted} / đêm`;
+    ? `${t('Từ')} ${formatted} / ${hotel.stayNights} ${t('đêm')}`
+    : `${t(selectedDates ? "Từ" : "Giá chuẩn từ")} ${formatted} ${t("/ đêm")}`;
 }
 
 export function PublicHotelCard({
@@ -38,6 +35,8 @@ export function PublicHotelCard({
   compact?: boolean;
   fromSearch?: boolean;
 }) {
+  const money = useDisplayMoney();
+  const t = useTravelerLanguage();
   const selectHotel = useTravelerStore((state) => state.selectHotel);
   const checkIn = useTravelerStore((state) => state.checkIn);
   const checkOut = useTravelerStore((state) => state.checkOut);
@@ -113,7 +112,7 @@ export function PublicHotelCard({
                 : "Chưa có phòng khả dụng"}
             </T>
           </View>
-          <T style={styles.review}>
+          <T localized style={styles.review}>
             {hotel.reviewScore === null
               ? "Chưa có dữ liệu đánh giá từ khách"
               : `${hotel.reviewScore}/10 · ${new Intl.NumberFormat("vi-VN").format(hotel.reviewCount)} đánh giá`}
@@ -123,6 +122,8 @@ export function PublicHotelCard({
               hotel,
               fromSearch &&
                 confirmedSearchStay(staySelection, checkIn, checkOut),
+              money,
+              t,
             )}
           </T>
           {hotel.amenities.length ? (

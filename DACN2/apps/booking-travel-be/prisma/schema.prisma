@@ -304,6 +304,8 @@ enum AiMessageRole {
 }
 
 model User {
+  displayLanguage String @default("vi")
+  displayCurrency String @default("VND")
   roomWatches RoomWatch[]
   notificationPreference NotificationPreference?
   helpfulReviewVotes ReviewHelpful[]
