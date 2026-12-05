@@ -17,6 +17,7 @@ import { colors } from './theme';
 import { Button, Card, Chip, Field, SectionTitle, T, TravelerScaffold, go } from './ui';
 import { BookingInvoiceScreen } from './BookingInvoiceScreen';
 import { LiveBookingConfirmationScreen } from './LiveBookingConfirmationScreen';
+import { TravelPlannerCard } from './TravelPlannerCard';
 import { TripWeatherCard } from './TripWeatherCard';
 import { useStayReminders } from './booking-api';
 import { PriceInsightCard } from './PriceInsightCard';
@@ -345,6 +346,8 @@ function LiveBookings({ detail = false }: { detail?: boolean }) {
       </Card>
       {session?.mode === 'api' && ['CONFIRMED', 'CHECKED_IN'].includes(selected.status) ?
         <TripWeatherCard bookingId={selected.id} userId={session.userId} /> : null}
+      {session?.mode === 'api' && selected.status === 'CONFIRMED' ?
+        <TravelPlannerCard key={session.userId + ':' + selected.id} bookingId={selected.id} /> : null}
       {selected.paymentDeadline ? <PaymentResume bookingId={selected.id} bookingStatus={selected.status} /> : null}
       {selected.qrAvailable && !missedCheckIn ? <Button label="Xem mã QR nhận phòng" onPress={() => go('qr-ticket', { bookingId: selected.id })} /> : null}
       {missedCheckIn ? <T style={{ color: colors.muted }}>Chủ khách sạn cần xác nhận bạn đã đến. Nếu bạn đã lưu trú, hãy gửi mã đặt phòng cho khách sạn để cập nhật.</T> : null}

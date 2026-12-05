@@ -30,6 +30,11 @@ import { OpenStreetMapPlacesProvider } from './openstreetmap-places.provider';
     NearbyPlacesService,
     OpenStreetMapPlacesProvider,
   ],
-  exports: [HotelMediaService, HotelsService, AdminHotelManagementService],
+  exports: [
+    HotelMediaService,
+    HotelsService,
+    AdminHotelManagementService,
+    NearbyPlacesService,
+  ],
 })
 export class HotelsModule {}
