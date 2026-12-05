@@ -101,7 +101,7 @@ export function HomeScreen() {
           <T style={styles.greeting}>
             {session ? `Xin chào, ${firstName}` : "Xin chào, bạn"}
           </T>
-          <T weight="bold" style={styles.heading}>
+          <T localized weight="bold" style={styles.heading}>
             Khám phá chỗ ở thật
           </T>
         </View>
@@ -157,7 +157,7 @@ export function HomeScreen() {
           onPress={submitSearch}
           style={styles.searchButton}
         >
-          <T weight="semibold" style={styles.searchButtonText}>
+          <T localized weight="semibold" style={styles.searchButtonText}>
             Tìm
           </T>
         </Pressable>
@@ -166,10 +166,10 @@ export function HomeScreen() {
       <HotelComparisonShortcut />
 
       <View style={styles.aiCard}>
-        <T weight="semibold" style={styles.aiTitle}>Tìm nơi ở theo cách của bạn</T>
-        <T style={styles.aiDetail}>Mô tả nơi bạn muốn ở, trợ lý sẽ tìm trong khách sạn đang mở bán.</T>
+        <T localized weight="semibold" style={styles.aiTitle}>Tìm nơi ở theo cách của bạn</T>
+        <T localized style={styles.aiDetail}>Mô tả nơi bạn muốn ở, trợ lý sẽ tìm trong khách sạn đang mở bán.</T>
         <Pressable accessibilityRole="button" onPress={() => go("ai-search", keyword.trim() ? { prompt: keyword.trim() } : undefined)} style={styles.aiButton}>
-          <T weight="semibold" style={styles.aiButtonText}>✦ Tìm cùng AI</T>
+          <T localized weight="semibold" style={styles.aiButtonText}>✦ Tìm cùng AI</T>
         </Pressable>
         <View style={styles.aiPrompts}>
           {[
@@ -208,7 +208,7 @@ export function HomeScreen() {
       {hotelsQuery.isPending ? (
         <View style={styles.stateCard}>
           <ActivityIndicator color="#2563EB" />
-          <T style={styles.stateText}>Đang tải khách sạn từ cơ sở dữ liệu...</T>
+          <T localized style={styles.stateText}>Đang tải khách sạn từ cơ sở dữ liệu...</T>
         </View>
       ) : null}
       {hotelsQuery.isError ? (
@@ -261,7 +261,7 @@ export function HomeScreen() {
                         styles.destinationPlaceholder,
                       ]}
                     >
-                      <T style={styles.destinationPlaceholderText}>
+                      <T localized style={styles.destinationPlaceholderText}>
                         Chưa có ảnh
                       </T>
                     </View>
@@ -331,7 +331,7 @@ export function HomeScreen() {
             </View>
           ))}
           {suggested?.items.length === 0 ? (
-            <T style={styles.stateText}>
+            <T localized style={styles.stateText}>
               Chưa có khách sạn phù hợp với điều kiện hiện tại.
             </T>
           ) : null}

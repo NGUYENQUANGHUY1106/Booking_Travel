@@ -208,7 +208,7 @@ function StaySummary({ onPress }: { onPress?: () => void }) {
         <T weight="semibold" style={{ fontSize: 16 }}>
           {destination || "Chọn điểm đến"}
         </T>
-        <T weight="semibold" style={{ color: colors.primary, fontSize: 13 }}>
+        <T localized weight="semibold" style={{ color: colors.primary, fontSize: 13 }}>
           Sửa
         </T>
       </View>
@@ -604,7 +604,7 @@ function DatesScreen({ hotelId, roomId }: { hotelId?: string; roomId?: string })
         </T>
       ) : null}
       <Card>
-        <T weight="semibold">Ngày lưu trú</T>
+        <T localized weight="semibold">Ngày lưu trú</T>
         <T style={{ color: colors.muted }}>
           {selectionMade && end > start ? `Nhận phòng ${dateLabel(start)} · Trả phòng ${dateLabel(end)} · ${nights(start, end)} đêm` : 'Chạm vào ngày nhận phòng rồi chọn ngày trả phòng.'}
         </T>
@@ -823,7 +823,7 @@ function ResultsScreen() {
             resetFilters();
           }}
         >
-          <T
+          <T localized
             weight="semibold"
             style={{ color: colors.primaryDark, fontSize: 13 }}
           >
@@ -992,7 +992,7 @@ function FilterScreen() {
       back
       headerRight={
         <Pressable onPress={reset}>
-          <T weight="semibold" style={{ color: colors.primary }}>
+          <T localized weight="semibold" style={{ color: colors.primary }}>
             Đặt lại
           </T>
         </Pressable>
@@ -1244,7 +1244,7 @@ function AccommodationScreen() {
       }
       headerRight={
         <Pressable onPress={() => go("search-entry")}>
-          <T weight="semibold" style={{ color: colors.primary }}>
+          <T localized weight="semibold" style={{ color: colors.primary }}>
             Đóng
           </T>
         </Pressable>
@@ -1312,7 +1312,7 @@ function AmenitiesScreen() {
       }
       headerRight={
         <Pressable onPress={() => go("search-entry")}>
-          <T weight="semibold" style={{ color: colors.primary }}>
+          <T localized weight="semibold" style={{ color: colors.primary }}>
             Đóng
           </T>
         </Pressable>

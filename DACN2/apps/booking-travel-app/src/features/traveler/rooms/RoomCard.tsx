@@ -1,3 +1,4 @@
+import { useDisplayMoney, useTravelerLanguage } from '../display-preferences';
 import { useState } from "react";
 import {
   Image,
@@ -12,20 +13,12 @@ import { colors } from "../theme";
 import { T } from "../ui";
 import type { PublicRoom } from "./types";
 
-function money(value: string, currency: string) {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(Number(value));
-}
-
 function RoomPhoto({ url, width }: { url: string; width: number }) {
   const [failed, setFailed] = useState(false);
   if (failed)
     return (
       <View style={[styles.photo, styles.placeholder, { width }]}>
-        <T style={styles.muted}>Không tải được ảnh phòng</T>
+        <T localized style={styles.muted}>Không tải được ảnh phòng</T>
       </View>
     );
   return (
@@ -53,6 +46,8 @@ export function RoomCard({
   onDates: () => void;
   hasStay: boolean;
 }) {
+  const money = useDisplayMoney();
+  const t = useTravelerLanguage();
   const [width, setWidth] = useState(320);
   const [photoIndex, setPhotoIndex] = useState(0);
   const availability = room.availability;
@@ -110,17 +105,17 @@ export function RoomCard({
           </T>
         ) : null}
         <T weight="bold" style={styles.price}>
-          {hasStay ? '' : 'Giá tham khảo từ '}{money(availability?.rateSummary.minPricePerNight ?? room.basePrice, room.currency)} / đêm
+          {hasStay ? '' : t('Giá tham khảo từ') + ' '}{money(availability?.rateSummary.minPricePerNight ?? room.basePrice, room.currency)} {t('/ đêm')}
         </T>
         <T style={styles.muted}>{hasStay ? 'Giá từ trong kỳ lưu trú đã chọn' : 'Chọn ngày để kiểm tra giá và phòng trống'}</T>
         <T style={[styles.inventory, !selectable && styles.soldOut]}>{!hasStay ? 'Chưa chọn ngày lưu trú' : availability?.availableQty === 0 ? 'Hết phòng trong kỳ này' : availability ? `Còn ${availability.availableQty} phòng trong cả kỳ${availability.availableQty < availability.requestedQty ? ` · cần ${availability.requestedQty}` : ''}` : 'Đang kiểm tra phòng trống'}</T>
         {availability && !availability.capacityFits ? <T style={styles.soldOut}>Số khách vượt sức chứa của hạng phòng.</T> : null}
         <View style={styles.actions}>
           <Pressable onPress={onDetail} style={[styles.button, styles.secondary]}>
-            <T weight="semibold" style={styles.secondaryText}>Xem chi tiết</T>
+            <T localized weight="semibold" style={styles.secondaryText}>Xem chi tiết</T>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={hasStay ? `Chọn ${room.name}, còn ${availability?.availableQty ?? 0} phòng` : `Chọn ngày lưu trú cho ${room.name}`} disabled={!selectable} onPress={onSelect} style={[styles.button, styles.primary, !selectable && styles.disabled]}>
-            <T weight="semibold" style={styles.primaryText}>
+            <T localized weight="semibold" style={styles.primaryText}>
               {hasStay && selected ? "Đã chọn" : hasStay ? "Chọn phòng" : "Chọn ngày"}
             </T>
           </Pressable>

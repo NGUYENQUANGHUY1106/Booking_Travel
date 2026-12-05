@@ -165,7 +165,7 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
           title="Không tải được khách sạn"
         />
         <Pressable onPress={goBack}>
-          <T weight="semibold" style={styles.link}>
+          <T localized weight="semibold" style={styles.link}>
             Quay lại
           </T>
         </Pressable>
@@ -247,7 +247,7 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
               onPress={() => go("dates", { hotelId })}
               style={styles.staySummary}
             >
-              <T weight="semibold">
+              <T localized weight="semibold">
                 {validStay
                   ? `${dateLabel(checkIn)} – ${dateLabel(checkOut)} · ${nights(checkIn, checkOut)} đêm`
                   : "Chọn ngày lưu trú"}
@@ -281,7 +281,7 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
               <Pressable
                 onPress={() => setDescriptionExpanded((value) => !value)}
               >
-                <T weight="semibold" style={styles.link}>
+                <T localized weight="semibold" style={styles.link}>
                   {descriptionExpanded ? "Thu gọn" : "Xem thêm"}
                 </T>
               </Pressable>
@@ -336,7 +336,7 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
                   accessibilityRole="button"
                   onPress={() => go("dates", { hotelId })}
                 >
-                  <T style={styles.link}>
+                  <T localized style={styles.link}>
                     {validStay ? "Sửa ngày" : "Chọn ngày"}
                   </T>
                 </Pressable>
@@ -361,7 +361,7 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
                   Không còn hạng phòng phù hợp cho ngày và số khách đã chọn.
                 </T>
                 <Pressable onPress={() => go("dates", { hotelId })}>
-                  <T style={styles.link}>Đổi ngày lưu trú</T>
+                  <T localized style={styles.link}>Đổi ngày lưu trú</T>
                 </Pressable>
               </View>
             ) : null}

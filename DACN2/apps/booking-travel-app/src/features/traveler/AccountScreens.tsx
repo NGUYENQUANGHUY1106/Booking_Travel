@@ -1,3 +1,4 @@
+import { DisplayPreferencesScreen } from './DisplayPreferencesScreen';
 import { router, type Href } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -160,7 +161,7 @@ function ProfileScreen() {
         </Card>
       ) : null}
       <Card style={{ padding: 0 }}>
-        <T
+        <T localized
           weight="semibold"
           style={{ color: colors.gray, margin: 14, marginBottom: 0 }}
         >
@@ -180,7 +181,7 @@ function ProfileScreen() {
         <Row label="Bảo mật" onPress={() => go("settings")} />
       </Card>
       <Card style={{ padding: 0 }}>
-        <T
+        <T localized
           weight="semibold"
           style={{ color: colors.gray, margin: 14, marginBottom: 0 }}
         >
@@ -193,7 +194,7 @@ function ProfileScreen() {
         <Row label="Lịch sử tìm kiếm" onPress={() => go("results")} />
       </Card>
       <Card style={{ padding: 0 }}>
-        <T
+        <T localized
           weight="semibold"
           style={{ color: colors.gray, margin: 14, marginBottom: 0 }}
         >
@@ -263,7 +264,7 @@ function ProfileScreen() {
               }}
             />
             <T style={{ color: colors.error, fontSize: 26 }}>↪</T>
-            <T weight="semibold" style={{ fontSize: 20 }}>
+            <T localized weight="semibold" style={{ fontSize: 20 }}>
               Đăng xuất khỏi Booking Travel?
             </T>
             <T style={{ color: colors.muted, lineHeight: 20 }}>
@@ -280,7 +281,7 @@ function ProfileScreen() {
                 justifyContent: "center",
               }}
             >
-              <T weight="semibold" style={{ color: colors.white }}>
+              <T localized weight="semibold" style={{ color: colors.white }}>
                 Đăng xuất
               </T>
             </Pressable>
@@ -615,7 +616,7 @@ function TravelPreferencesEditor({ apiSession, initialPreferences }: { apiSessio
     <Card><T weight="semibold">{profile.name}</T><T style={{ color: colors.muted }}>{profile.email}</T></Card>
     <T weight="semibold">Khoảng ngân sách mỗi đêm</T>
     <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Field keyboardType="number-pad" label="Từ (VND)" onChangeText={setBudgetMin} placeholder="500000" value={budgetMin} /></View><View style={{ flex: 1 }}><Field keyboardType="number-pad" label="Đến (VND)" onChangeText={setBudgetMax} placeholder="3000000" value={budgetMax} /></View></View>
-    <T weight="semibold">Loại chỗ ở</T><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{ACCOMMODATION_OPTIONS.map((item) => <Chip key={item.value} label={item.label} selected={accommodationTypes.includes(item.value)} onPress={() => setAccommodationTypes(toggleValue(accommodationTypes, item.value))} />)}</View>
+    <T localized weight="semibold">Loại chỗ ở</T><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{ACCOMMODATION_OPTIONS.map((item) => <Chip key={item.value} label={item.label} selected={accommodationTypes.includes(item.value)} onPress={() => setAccommodationTypes(toggleValue(accommodationTypes, item.value))} />)}</View>
     <T weight="semibold">Kiểu chuyến đi</T><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{TRIP_OPTIONS.map((item) => <Chip key={item.value} label={item.label} selected={tripTypes.includes(item.value)} onPress={() => setTripTypes(toggleValue(tripTypes, item.value))} />)}</View>
     <T weight="semibold">Tiện nghi ưu tiên</T><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{AMENITY_OPTIONS.map((item) => <Chip key={item.value} label={item.label} selected={preferredAmenities.includes(item.value)} onPress={() => setPreferredAmenities(toggleValue(preferredAmenities, item.value))} />)}</View>
     <T weight="semibold">Khu vực và đặc tính</T><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{AREA_OPTIONS.map((item) => <Chip key={item.value} label={item.label} selected={preferredAreas.includes(item.value)} onPress={() => setPreferredAreas(toggleValue(preferredAreas, item.value))} />)}</View>
@@ -641,14 +642,6 @@ function TravelPreferencesScreen() {
   return <TravelPreferencesEditor key={initialPreferences.updatedAt ?? 'empty'} apiSession={apiSession} initialPreferences={initialPreferences} />;
 }
 
-function LanguageCurrencyScreen() {
-  const profile = useTravelerStore((state) => state.profile);
-  const update = useTravelerStore((state) => state.updateProfile);
-  const [language, setLanguage] = useState(profile.language);
-  const [currency, setCurrency] = useState(profile.currency);
-  return <TravelerScaffold title="Ngôn ngữ và tiền tệ" back><Card><T weight="semibold">{profile.name}</T><T style={{ color: colors.muted }}>{profile.email} · Thành viên từ 2026</T></Card><T weight="semibold">Ngôn ngữ ưu tiên</T><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Tiếng Việt" selected={language === 'Tiếng Việt'} onPress={() => setLanguage('Tiếng Việt')} /><Chip label="English" selected={language === 'English'} onPress={() => setLanguage('English')} /></View><T style={{ color: colors.muted, fontSize: 12 }}>Bản demo hiện hiển thị nội dung bằng tiếng Việt.</T><T weight="semibold">Tiền tệ hiển thị</T><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="VND" selected={currency === 'VND'} onPress={() => setCurrency('VND')} /><Chip label="USD" selected={currency === 'USD'} onPress={() => setCurrency('USD')} /></View><T style={{ color: colors.muted, fontSize: 12 }}>USD là giá quy đổi tham khảo theo tỷ giá demo 1 USD = 25.000 ₫. Giá đặt phòng gốc tính bằng VND.</T><Button label="Lưu thay đổi" onPress={() => { update({ language, currency }); go('profile'); }} /></TravelerScaffold>;
-}
-
 function SettingsScreen({ loyalty = false }: { loyalty?: boolean }) {
   const profile = useTravelerStore((state) => state.profile);
   const session = useTravelerStore((state) => state.session);
@@ -659,7 +652,7 @@ export function AccountScreen({ id }: { id: AccountScreenId }) {
   if (id === 'profile' || id === 'logout-confirm') return <ProfileScreen />;
   if (id === 'edit-profile') return <EditProfileScreen />;
   if (id === 'travel-preferences') return <TravelPreferencesScreen />;
-  if (id === 'language-currency') return <LanguageCurrencyScreen />;
+  if (id === 'language-currency') return <DisplayPreferencesScreen />;
   return <SettingsScreen loyalty={id === 'loyalty'} />;
 }
 
