@@ -119,7 +119,7 @@ export class TripWeatherService {
       this.cache.delete(key);
       this.cache.set(key, value);
       if (this.cache.size > CACHE_MAX_ENTRIES) {
-        const oldest = this.cache.keys().next().value;
+        const [oldest] = this.cache.keys();
         if (oldest) this.cache.delete(oldest);
       }
       return value;

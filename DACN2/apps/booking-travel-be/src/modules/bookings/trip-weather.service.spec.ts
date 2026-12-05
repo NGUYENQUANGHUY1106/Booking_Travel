@@ -61,8 +61,9 @@ describe('TripWeatherService', () => {
     });
     await weather.forBooking('other-booking', 'user');
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(String(fetch.mock.calls[0][0])).toContain(
-      'timezone=Asia%2FHo_Chi_Minh',
+    const [request] = fetch.mock.calls[0];
+    expect(request instanceof URL && request.searchParams.get('timezone')).toBe(
+      'Asia/Ho_Chi_Minh',
     );
   });
 
