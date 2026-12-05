@@ -231,6 +231,21 @@ export class AdminUsersService {
             select: { id: true, createdAt: true },
           });
 
+          await transaction.adminAuditEvent.create({
+            data: {
+              actorId: actor.id,
+              actorRole: UserRole.ADMIN,
+              action,
+              entityType: 'USER',
+              entityId: id,
+              before: { status: transition.from },
+              after: { status: transition.to },
+              reason: normalizedReason,
+              requestId: audit.id,
+              sourceEventId: audit.id,
+            },
+          });
+
           return {
             id,
             status: transition.to,

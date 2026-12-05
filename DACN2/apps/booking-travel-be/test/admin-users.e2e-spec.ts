@@ -15,6 +15,7 @@ describe('ST-ADM-02 API authorization and account actions', () => {
   let targetStatus: UserStatus;
   let revoked: boolean;
   const auditCreate = jest.fn();
+  const unifiedAuditCreate = jest.fn();
   const users = {
     'admin-actor': {
       id: 'admin-actor',
@@ -89,6 +90,7 @@ describe('ST-ADM-02 API authorization and account actions', () => {
       }),
     },
     adminUserAudit: { create: auditCreate },
+    adminAuditEvent: { create: unifiedAuditCreate },
     adminProfile: { findMany: jest.fn(() => Promise.resolve([])) },
   };
   const prisma = {
@@ -142,6 +144,7 @@ describe('ST-ADM-02 API authorization and account actions', () => {
     targetStatus = UserStatus.ACTIVE;
     revoked = false;
     auditCreate.mockResolvedValue({ id: 'audit-1', createdAt: new Date() });
+    unifiedAuditCreate.mockResolvedValue({ id: 'unified-audit-1' });
   });
 
   it('requires a valid ADMIN session with USER_MANAGEMENT permission', async () => {
@@ -191,6 +194,16 @@ describe('ST-ADM-02 API authorization and account actions', () => {
     expect(targetStatus).toBe(UserStatus.SUSPENDED);
     expect(revoked).toBe(true);
     expect(auditCreate).toHaveBeenCalledTimes(1);
+    const unifiedCalls = unifiedAuditCreate.mock
+      .calls as unknown as unknown[][];
+    expect(unifiedCalls[0][0]).toMatchObject({
+      data: {
+        actorId: 'admin-actor',
+        entityType: 'USER',
+        entityId: 'target-user-1',
+        sourceEventId: 'audit-1',
+      },
+    });
     await request(app.getHttpServer())
       .patch('/api/admin/users/target-user-1/suspend')
       .set('Authorization', bearer('admin-actor'))

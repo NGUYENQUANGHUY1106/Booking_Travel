@@ -1137,12 +1137,27 @@ export class AdminFraudService {
       });
       if (updated.count !== 1)
         throw new ConflictException('Cảnh báo đã được người khác xử lý.');
-      await tx.fraudFlagEvent.create({
+      const reviewAudit = await tx.fraudFlagEvent.create({
         data: {
           flagId: id,
           action: input.status,
           actorId: actor.id,
           detail: { reason, previousStatus: flag.status },
+        },
+      });
+      await tx.adminAuditEvent.create({
+        data: {
+          actorId: actor.id,
+          actorRole: 'ADMIN',
+          action: input.status,
+          entityType: 'FRAUD_FLAG',
+          entityId: id,
+          relatedIds: { bookingId: flag.bookingId, paymentId: flag.paymentId },
+          before: { status: flag.status, revision: flag.revision },
+          after: { status: input.status, revision: flag.revision + 1 },
+          reason,
+          requestId: reviewAudit.id,
+          sourceEventId: reviewAudit.id,
         },
       });
       if (input.status === FraudFlagStatus.FALSE_POSITIVE) {

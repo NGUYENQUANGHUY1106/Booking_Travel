@@ -24,6 +24,7 @@ describe('ST-ADM-02 account management', () => {
   const userUpdateMany = jest.fn();
   const sessionUpdateMany = jest.fn();
   const auditCreate = jest.fn();
+  const unifiedAuditCreate = jest.fn();
   const userCount = jest.fn();
   const userFindMany = jest.fn();
   const sessionFindFirst = jest.fn();
@@ -37,6 +38,7 @@ describe('ST-ADM-02 account management', () => {
     },
     authSession: { updateMany: sessionUpdateMany, findFirst: sessionFindFirst },
     adminUserAudit: { create: auditCreate, findMany: auditFindMany },
+    adminAuditEvent: { create: unifiedAuditCreate },
   };
   const prisma = {
     ...database,
@@ -81,6 +83,7 @@ describe('ST-ADM-02 account management', () => {
       lastUsedAt: new Date('2026-10-21T00:00:00Z'),
     });
     auditFindMany.mockResolvedValue([]);
+    unifiedAuditCreate.mockResolvedValue({ id: 'unified-audit-1' });
   });
 
   it('queries the database with search, role, status, sorting and server pagination', async () => {
@@ -148,6 +151,15 @@ describe('ST-ADM-02 account management', () => {
         },
       }),
     );
+    const unifiedArgs = unifiedAuditCreate.mock.calls as unknown as unknown[][];
+    expect(unifiedArgs[0][0]).toMatchObject({
+      data: {
+        actorId: actor.id,
+        entityType: 'USER',
+        entityId: target.id,
+        sourceEventId: 'audit-1',
+      },
+    });
   });
 
   it('keeps LOCK distinct from SUSPEND and does not revive revoked sessions on UNLOCK or RESTORE', async () => {

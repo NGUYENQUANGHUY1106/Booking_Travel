@@ -36,17 +36,31 @@ export class AdminDashboardService {
         this.prisma.payment.groupBy({
           by: ['currency', 'method'],
           where: {
-            status: {
-              in: [
-                PaymentStatus.PAID,
-                PaymentStatus.SUCCESS,
-                PaymentStatus.PARTIALLY_REFUNDED,
-                PaymentStatus.REFUNDED,
-              ],
-            },
             OR: [
-              { method: 'PAY_AT_HOTEL', paidAt: { gte: monthStart, lt: to } },
-              { method: null, succeededAt: { gte: monthStart, lt: to } },
+              {
+                method: 'PAY_AT_HOTEL',
+                status: {
+                  in: [
+                    PaymentStatus.PAID,
+                    PaymentStatus.PARTIALLY_REFUNDED,
+                    PaymentStatus.REFUNDED,
+                  ],
+                },
+                collectedById: { not: null },
+                paidAt: { gte: monthStart, lt: to },
+              },
+              {
+                method: null,
+                status: {
+                  in: [
+                    PaymentStatus.SUCCESS,
+                    PaymentStatus.PARTIALLY_REFUNDED,
+                    PaymentStatus.REFUNDED,
+                  ],
+                },
+                providerTxnId: { not: null },
+                succeededAt: { gte: monthStart, lt: to },
+              },
             ],
           },
           _sum: { amount: true },

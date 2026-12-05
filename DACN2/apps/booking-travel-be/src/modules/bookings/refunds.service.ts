@@ -562,7 +562,7 @@ export class RefundsService {
             decision === 'APPROVE' ? `BT-REF-${request.id}` : null,
         },
       });
-      await tx.refundEvent.create({
+      const decisionAudit = await tx.refundEvent.create({
         data: {
           refundRequestId: id,
           eventType: decision,
@@ -576,6 +576,24 @@ export class RefundsService {
             paymentId: request.paymentId,
             providerRefundRef: next.providerRefundRef,
           },
+        },
+      });
+      await tx.adminAuditEvent.create({
+        data: {
+          actorId: user.id,
+          actorRole: 'ADMIN',
+          action: `REFUND_${decision}`,
+          entityType: 'REFUND_REQUEST',
+          entityId: id,
+          relatedIds: {
+            bookingId: request.bookingId,
+            paymentId: request.paymentId,
+          },
+          before: { status: request.status },
+          after: { status: next.status },
+          reason: reason.trim(),
+          requestId: decisionAudit.id,
+          sourceEventId: decisionAudit.id,
         },
       });
       if (decision === 'REJECT') {
