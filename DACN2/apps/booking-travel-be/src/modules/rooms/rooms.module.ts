@@ -11,5 +11,6 @@ import { PricingModule } from '../pricing/pricing.module';
   imports: [AuthorizationModule, HotelsModule, PricingModule],
   controllers: [RoomsController, InventoryController],
   providers: [RoomsService, InventoryService],
+  exports: [RoomsService],
 })
 export class RoomsModule {}

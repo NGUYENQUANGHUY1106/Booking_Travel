@@ -304,6 +304,7 @@ enum AiMessageRole {
 }
 
 model User {
+  roomWatches RoomWatch[]
   notificationPreference NotificationPreference?
   travelHistoryEnabled          Boolean                        @default(false)
   searchHistory                 HotelSearchHistory[]
@@ -368,6 +369,32 @@ model User {
   @@index([role, isActive])
   @@index([status])
   @@index([createdAt])
+}
+
+model RoomWatch {
+  id String @id @default(cuid())
+  userId String
+  key String
+  kind String
+  hotelId String
+  roomId String?
+  checkIn String
+  checkOut String
+  quantity Int
+  adults Int
+  children Int
+  baseline Decimal? @db.Decimal(16, 2)
+  target Decimal? @db.Decimal(16, 2)
+  currency String?
+  lastPrice Decimal? @db.Decimal(16, 2)
+  lastSentAt DateTime?
+  state String @default("ACTIVE")
+  nextCheckAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([state, nextCheckAt])
 }
 
 model NotificationPreference {

@@ -1,3 +1,4 @@
+import { RoomWatchesScreen } from './RoomWatchesScreen';
 import { TravelHistoryScreen } from './TravelHistoryScreen';
 import { Image } from 'react-native';
 
@@ -25,7 +26,7 @@ function DiscoveryScreen({ id }: { id: string }) {
   if (id === 'home-loading' || id === 'global-loading') return <TravelerScaffold title="Đang tải"><Card><T weight="semibold">Đang chuẩn bị chuyến đi cho bạn</T></Card></TravelerScaffold>;
   if (id === 'home-offline' || id === 'network-offline') return <TravelerScaffold title="Ngoại tuyến"><EmptyState action="Thử lại" detail="Kiểm tra kết nối rồi thử lại." onPress={() => go('results')} title="Không có kết nối mạng" /></TravelerScaffold>;
   if (id === 'home-no-location') return <TravelerScaffold title="Khách sạn gần bạn"><EmptyState action="Chọn điểm đến" detail="Bạn vẫn có thể tìm chỗ nghỉ bằng cách nhập địa điểm." onPress={() => go('destination')} title="Chưa có quyền vị trí" /></TravelerScaffold>;
-  if (id === 'price-alerts') return <TravelerScaffold title="Theo dõi giá và tình trạng phòng" back><Card><T weight="semibold">Khám phá chỗ ở đang mở bán</T><T style={{ color: colors.muted }}>Giá và phòng trống được kiểm tra từ máy chủ khi bạn chọn ngày lưu trú.</T></Card><Button label="Xem khách sạn" onPress={() => go('results')} /></TravelerScaffold>;
+  if (id === 'price-alerts') return <RoomWatchesScreen />;
   if (id === 'popular-destinations') return <TravelerScaffold title="Điểm đến nổi bật" back>{DESTINATIONS.map((destination) => <Card key={destination.name} onPress={() => { useTravelerStore.getState().setSearch({ destination: destination.name }); go('results'); }}><Image source={destination.image} style={{ height: 180, width: '100%', borderRadius: 12 }} /><T weight="semibold">{destination.name}</T><T style={{ color: colors.muted }}>{destination.detail}</T></Card>)}</TravelerScaffold>;
   return <LiveHotelDiscovery />;
 }
