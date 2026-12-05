@@ -3,6 +3,32 @@ import { Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { RegisterDeviceTokenDto } from './dto/register-device-token.dto';
 
+import { NotificationPreferencesDto } from './dto/notification-preferences.dto';
+
+const DEFAULT_PREFERENCES = {
+  dealsInApp: true,
+  dealsPush: true,
+  roomAlertsInApp: true,
+  roomAlertsPush: true,
+  chatInApp: true,
+  chatPush: true,
+};
+
+function optionalGroup(type: string) {
+  switch (type) {
+    case 'PROMOTION':
+    case 'MARKETING':
+      return 'deals';
+    case 'PRICE_DROP':
+    case 'ROOM_AVAILABLE':
+      return 'roomAlerts';
+    case 'CHAT_MESSAGE':
+      return 'chat';
+    default:
+      return null;
+  }
+}
+
 type CreateNotificationInput = {
   userId: string;
   type: string;
@@ -108,20 +134,58 @@ export class NotificationsService {
     return { revoked: result.count > 0 };
   }
 
-  async createNotification(input: CreateNotificationInput) {
-    const notification = await this.prisma.userNotification.create({
-      data: {
-        userId: input.userId,
-        type: input.type,
-        title: input.title,
-        body: input.body,
-        data:
-          input.data === undefined
-            ? undefined
-            : (input.data as Prisma.InputJsonValue),
-      },
+  async preferences(userId: string) {
+    return (
+      (await this.prisma.notificationPreference.findUnique({
+        where: { userId },
+        select: DEFAULT_PREFERENCES,
+      })) ?? DEFAULT_PREFERENCES
+    );
+  }
+
+  async updatePreferences(userId: string, input: NotificationPreferencesDto) {
+    await this.prisma.notificationPreference.upsert({
+      where: { userId },
+      create: { userId, ...input },
+      update: input,
     });
-    await this.sendExpoPush(input.userId, input.title, input.body, input.data);
+    return this.preferences(userId);
+  }
+
+  async notificationChannels(userId: string, type: string) {
+    const group = optionalGroup(type);
+    if (!group) return { inApp: true, push: true };
+
+    const preferences = await this.preferences(userId);
+    return {
+      inApp: preferences[`${group}InApp`],
+      push: preferences[`${group}Push`],
+    };
+  }
+
+  async createNotification(input: CreateNotificationInput) {
+    const channels = await this.notificationChannels(input.userId, input.type);
+    const notification = channels.inApp
+      ? await this.prisma.userNotification.create({
+          data: {
+            userId: input.userId,
+            type: input.type,
+            title: input.title,
+            body: input.body,
+            data:
+              input.data === undefined
+                ? undefined
+                : (input.data as Prisma.InputJsonValue),
+          },
+        })
+      : null;
+    if (channels.push)
+      await this.sendExpoPush(
+        input.userId,
+        input.title,
+        input.body,
+        input.data,
+      );
     return notification;
   }
 

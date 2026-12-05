@@ -14,6 +14,7 @@ import { CurrentUserId } from '../../common/decorators/current-user-id.decorator
 import { Roles } from '../../common/decorators/roles.decorator';
 import { AccessTokenGuard } from '../../common/guards/access-token.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { NotificationPreferencesDto } from './dto/notification-preferences.dto';
 import { RegisterDeviceTokenDto } from './dto/register-device-token.dto';
 import { NotificationsService } from './notifications.service';
 
@@ -28,6 +29,21 @@ export class NotificationsController {
   @Get()
   list(@CurrentUserId() userId: string) {
     return this.notifications.list(userId);
+  }
+
+  @Get('preferences')
+  @Roles(UserRole.USER, UserRole.HOTEL_OWNER)
+  preferences(@CurrentUserId() userId: string) {
+    return this.notifications.preferences(userId);
+  }
+
+  @Patch('preferences')
+  @Roles(UserRole.USER, UserRole.HOTEL_OWNER)
+  updatePreferences(
+    @CurrentUserId() userId: string,
+    @Body() input: NotificationPreferencesDto,
+  ) {
+    return this.notifications.updatePreferences(userId, input);
   }
 
   @Get('unread-count')
