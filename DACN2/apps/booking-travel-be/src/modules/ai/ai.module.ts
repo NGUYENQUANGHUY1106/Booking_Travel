@@ -17,6 +17,8 @@ import { ReviewSummaryService } from './review-summary.service';
 import { ReviewSummaryProvider } from './review-summary.provider';
 import { PriceInsightController } from './price-insight.controller';
 import { HotelComparisonInsightService } from './hotel-comparison-insight.service';
+import { TravelPlannerController } from './travel-planner.controller';
+import { TravelPlannerService } from './travel-planner.service';
 import { PriceInsightService } from './price-insight.service';
 
 @Module({
@@ -30,6 +32,7 @@ import { PriceInsightService } from './price-insight.service';
     AiController,
     HotelRecommendationsController,
     PriceInsightController,
+    TravelPlannerController,
   ],
   providers: [
     SmartSearchService,
@@ -43,6 +46,7 @@ import { PriceInsightService } from './price-insight.service';
     HotelEmbeddingQueueService,
     HotelRecommendationsService,
     PriceInsightService,
+    TravelPlannerService,
     HotelComparisonInsightService,
   ],
   exports: [HotelEmbeddingService, HotelEmbeddingQueueService],

@@ -34,6 +34,14 @@ export default () => ({
       process.env.NODE_ENV !== 'production' &&
       process.env.AUTH_EXPOSE_DEVELOPMENT_OTP === 'true',
   },
+  travelPlanner: {
+    enabled: process.env.GEMINI_TRAVEL_PLANNER_ENABLED === 'true',
+    apiKey: process.env.GEMINI_API_KEY?.trim(),
+    model:
+      process.env.GEMINI_TRAVEL_PLANNER_MODEL ||
+      process.env.GEMINI_REVIEW_MODEL ||
+      'gemini-3.1-flash-lite',
+  },
   hotelComparison: {
     enabled: process.env.GEMINI_COMPARISON_ENABLED === 'true',
     apiKey: process.env.GEMINI_API_KEY?.trim(),
