@@ -1,3 +1,4 @@
+import { RoomWatchForm } from '../RoomWatchesScreen';
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -387,6 +388,7 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
             <StartConversationButton hotelId={hotel.id} />
           </View>
 
+          <RoomWatchForm hotelId={hotelId} validStay={validStay} priceAvailable={true} />
           <NearbyPlacesPreview hotelId={hotel.id} />
 
           <View style={styles.section}>

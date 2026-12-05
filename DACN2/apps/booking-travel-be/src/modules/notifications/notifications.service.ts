@@ -189,7 +189,7 @@ export class NotificationsService {
     return notification;
   }
 
-  private async sendExpoPush(
+  async sendExpoPush(
     userId: string,
     title: string,
     body: string,

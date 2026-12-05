@@ -24,6 +24,7 @@ import { PricingModule } from './modules/pricing/pricing.module';
 import { PromotionsModule } from './modules/promotions/promotions.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
+import { RoomWatchesModule } from './modules/room-watches/room-watches.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
 import { TravelModule } from './modules/travel/travel.module';
 import { UsersModule } from './modules/users/users.module';
@@ -54,6 +55,7 @@ import { UsersModule } from './modules/users/users.module';
     ReviewsModule,
     ChatModule,
     NotificationsModule,
+    RoomWatchesModule,
     PromotionsModule,
     ReportsModule,
     AnalyticsModule,

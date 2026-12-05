@@ -1,3 +1,4 @@
+import { RoomWatchForm } from '../RoomWatchesScreen';
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -80,6 +81,7 @@ export function RoomDetailScreen({ hotelId, roomId }: { hotelId?: string; roomId
             <T style={styles.muted}>{adults} người lớn · {children} trẻ em · {rooms} phòng</T>
             <Pressable accessibilityRole="button" onPress={() => go('dates', { hotelId: room.hotelId, roomId: room.id })}><T weight="semibold" style={styles.link}>Chọn hoặc đổi ngày ›</T></Pressable>
           </View>
+          <RoomWatchForm hotelId={hotelId} roomId={roomId} validStay={validStay} priceAvailable={availability.data?.canBook} />
           <View style={styles.factGrid}>
             {room.areaM2 ? <View style={styles.fact}><T weight="bold">{Number(room.areaM2)} m²</T><T style={styles.muted}>Diện tích</T></View> : null}
             <View style={styles.fact}><T weight="bold">{room.capacityAdults + room.capacityChildren} khách</T><T style={styles.muted}>Sức chứa tối đa</T></View>
