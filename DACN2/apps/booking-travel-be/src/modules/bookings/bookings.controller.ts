@@ -28,6 +28,7 @@ import { UpdateBookingStatusDto } from './dto/update-booking-status.dto';
 import { BookingsService } from './bookings.service';
 import { BookingInvoicesService } from './booking-invoices.service';
 import { BookingConfirmationsService } from './booking-confirmations.service';
+import { TripWeatherService } from './trip-weather.service';
 import { StayReminderService } from './stay-reminder.service';
 
 @ApiTags('Bookings')
@@ -39,6 +40,7 @@ export class BookingsController {
     private readonly invoices: BookingInvoicesService,
     private readonly confirmations: BookingConfirmationsService,
     private readonly reminders: StayReminderService,
+    private readonly tripWeather: TripWeatherService,
   ) {}
 
   @Get()
@@ -106,6 +108,13 @@ export class BookingsController {
   @OwnedResource({ resource: 'booking', param: 'id', action: 'read' })
   get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.bookings.get(id, user);
+  }
+
+  @Get(':id/weather')
+  @Roles(UserRole.USER)
+  @OwnedResource({ resource: 'booking', param: 'id', action: 'read' })
+  weather(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.tripWeather.forBooking(id, user.id);
   }
 
   @Get(':id/reminders')

@@ -24,6 +24,7 @@ import { SimulatorSignature } from '../payments/simulator-signature';
 import { PromotionsModule } from '../promotions/promotions.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { StayReminderService } from './stay-reminder.service';
+import { TripWeatherService } from './trip-weather.service';
 import { StayCompletionService } from './stay-completion.service';
 
 @Module({
@@ -56,7 +57,8 @@ import { StayCompletionService } from './stay-completion.service';
     SimulatorSignature,
     StayReminderService,
     StayCompletionService,
+    TripWeatherService,
   ],
-  exports: [BookingQuoteToken],
+  exports: [BookingQuoteToken, TripWeatherService],
 })
 export class BookingsModule {}
