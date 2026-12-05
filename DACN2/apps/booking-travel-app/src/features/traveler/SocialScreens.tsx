@@ -12,6 +12,7 @@ import {
   useReadNotification,
 } from "@/features/notifications";
 
+import { NotificationPreferencesScreen } from "@/features/notifications/NotificationPreferencesScreen";
 import { HotelComparisonScreen } from "./HotelComparisonScreen";
 import { useTravelerStore } from "./store";
 import { LiveMyReviews, LiveWriteReview } from "./LiveReviewScreens";
@@ -39,8 +40,6 @@ function NotificationScreen({
 }: {
   preferences?: boolean;
 }) {
-  const enabled = useTravelerStore((state) => state.notificationSettings);
-  const update = useTravelerStore((state) => state.setNotificationSettings);
   const session = useTravelerStore((state) => state.session);
   const ownerNotifications = useOwnerNotifications(
     session?.mode === "api" ? session.userId : undefined,
@@ -51,36 +50,7 @@ function NotificationScreen({
   const readNotification = useReadNotification(
     session?.mode === "api" ? session.userId : undefined,
   );
-  if (preferences)
-    return (
-      <TravelerScaffold title="Tùy chọn thông báo" back>
-        {(
-          [
-            { key: "booking", label: "Đặt phòng" },
-            { key: "deal", label: "Ưu đãi" },
-            { key: "chat", label: "Tin nhắn" },
-          ] as const
-        ).map((item) => (
-          <Card
-            key={item.key}
-            onPress={() => update({ [item.key]: !enabled[item.key] })}
-          >
-            <View
-              style={{ flexDirection: "row", justifyContent: "space-between" }}
-            >
-              <T>{item.label}</T>
-              <T
-                style={{
-                  color: enabled[item.key] ? colors.primary : colors.muted,
-                }}
-              >
-                {enabled[item.key] ? "Bật" : "Tắt"}
-              </T>
-            </View>
-          </Card>
-        ))}
-      </TravelerScaffold>
-    );
+  if (preferences) return <NotificationPreferencesScreen />;
   if (session?.mode === "api")
     return (
       <TravelerScaffold title="Thông báo" back>

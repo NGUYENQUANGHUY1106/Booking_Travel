@@ -6,6 +6,7 @@ import { NotificationsService } from './notifications.service';
 describe('NotificationsService', () => {
   const prisma = {
     user: { findUnique: jest.fn() },
+    notificationPreference: { findUnique: jest.fn() },
     userNotification: {
       findMany: jest.fn(),
       count: jest.fn(),
@@ -127,5 +128,30 @@ describe('NotificationsService', () => {
       id: 'notification-1',
       type: 'BOOKING_CONFIRMED',
     });
+  });
+  it('suppresses both optional channels independently of booking notifications', async () => {
+    prisma.notificationPreference.findUnique.mockResolvedValue({
+      dealsInApp: false,
+      dealsPush: false,
+    });
+    await expect(
+      service.createNotification({
+        userId: 'user-1',
+        type: 'PROMOTION',
+        title: 'Deal',
+        body: 'Example',
+      }),
+    ).resolves.toBeNull();
+    expect(prisma.userNotification.create).not.toHaveBeenCalled();
+    expect(prisma.pushDeviceToken.findMany).not.toHaveBeenCalled();
+
+    prisma.pushDeviceToken.findMany.mockResolvedValue([]);
+    await service.createNotification({
+      userId: 'user-1',
+      type: 'BOOKING_CONFIRMED',
+      title: 'Booking',
+      body: 'Example',
+    });
+    expect(prisma.userNotification.create).toHaveBeenCalledTimes(1);
   });
 });

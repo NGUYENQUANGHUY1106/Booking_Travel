@@ -244,6 +244,7 @@ function DashboardContent({
           <>
             <DashboardMetrics data={data} onRevenue={openRevenue} />
             <OwnerButton secondary label="Dự báo công suất và doanh thu" onPress={() => router.push(ownerScreenHref('forecast', data.scope.hotel?.id))} />
+            <OwnerButton secondary label="Cài đặt thông báo" onPress={() => router.push('/hotel-owner/notification-preferences' as Href)} />
             <OwnerButton secondary label="Thiết lập hỗ trợ AI cho khách sạn" onPress={() => router.push(ownerScreenHref('ai-support', data.scope.hotel?.id))} />
             <OwnerButton secondary label="Khách lưu trú" onPress={() => router.push(ownerScreenHref('guests', data.scope.hotel?.id))} />
             <OwnerButton secondary label="Đánh giá và phản hồi" onPress={() => router.push(ownerScreenHref('reviews', data.scope.hotel?.id))} />

@@ -304,6 +304,7 @@ enum AiMessageRole {
 }
 
 model User {
+  notificationPreference NotificationPreference?
   travelHistoryEnabled          Boolean                        @default(false)
   searchHistory                 HotelSearchHistory[]
   viewedHotels                  HotelViewHistory[]
@@ -366,6 +367,17 @@ model User {
 
   @@index([role, isActive])
   @@index([status])
+}
+
+model NotificationPreference {
+  userId String @id
+  dealsInApp Boolean @default(true)
+  dealsPush Boolean @default(true)
+  roomAlertsInApp Boolean @default(true)
+  roomAlertsPush Boolean @default(true)
+  chatInApp Boolean @default(true)
+  chatPush Boolean @default(true)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model UserNotification {

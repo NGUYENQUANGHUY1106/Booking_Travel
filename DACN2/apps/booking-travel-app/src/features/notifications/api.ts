@@ -1,6 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/services/api-client";
 
+export type NotificationPreferences = {
+  dealsInApp: boolean;
+  dealsPush: boolean;
+  roomAlertsInApp: boolean;
+  roomAlertsPush: boolean;
+  chatInApp: boolean;
+  chatPush: boolean;
+};
+
+export function useNotificationPreferences(userId?: string) {
+  const queryClient = useQueryClient();
+  const queryKey = ["notification-preferences", userId ?? ""];
+  const query = useQuery({
+    queryKey,
+    enabled: Boolean(userId),
+    queryFn: async () => (await apiClient.get<NotificationPreferences>("/notifications/preferences")).data,
+    refetchOnMount: "always",
+  });
+  const update = useMutation({
+    mutationFn: async (input: Partial<NotificationPreferences>) =>
+      (await apiClient.patch<NotificationPreferences>("/notifications/preferences", input)).data,
+    onSuccess: (preferences) => queryClient.setQueryData(queryKey, preferences),
+  });
+  return { query, update };
+}
+
 export type AppNotification = {
   id: string;
   type: string;
