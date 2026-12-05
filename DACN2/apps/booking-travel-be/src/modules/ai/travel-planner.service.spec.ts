@@ -29,7 +29,7 @@ describe('TravelPlannerService', () => {
   const planner = new TravelPlannerService(
     {
       booking: { findFirst },
-      userPreference: { findUnique: async () => null },
+      userPreference: { findUnique: jest.fn().mockResolvedValue(null) },
     } as unknown as PrismaService,
     weather as unknown as TripWeatherService,
     nearby as unknown as NearbyPlacesService,
