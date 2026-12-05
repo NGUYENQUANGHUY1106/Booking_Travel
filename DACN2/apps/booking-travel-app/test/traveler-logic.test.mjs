@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { calculateBookingQuote, nights, roomRate } from '../src/features/traveler/pricing.ts';
 import { searchHotels } from '../src/features/traveler/search-engine.ts';
-import { formatCurrency, setDisplayCurrency } from '../src/features/traveler/money.ts';
+import { formatCurrency, formatDisplayPrice } from '../src/features/traveler/money.ts';
 import { voucherErrorMessage } from '../src/features/traveler/voucher-error.ts';
 
 const hotels = [
@@ -48,10 +48,15 @@ test('search returns no results for an invalid price range or unmatched destinat
 });
 
 test('currency preference changes display while booking totals remain in VND', () => {
-  setDisplayCurrency('USD');
-  assert.equal(formatCurrency(1450000), '≈ $58.00');
+  const usd = { displayLanguage: 'en', displayCurrency: 'USD' };
+  const original = { ...usd, displayCurrency: 'VND' };
+  const rate = { vndPerUsd: 26000, expiresAt: '2026-12-08T00:00:00Z' };
+  const now = Date.parse('2026-12-06T00:00:00Z');
+  assert.equal(formatDisplayPrice(260000, 'VND', usd, rate, now), '≈ $10.00');
+  assert.equal(formatDisplayPrice(260000, 'VND', usd, null, now), formatDisplayPrice(260000, 'VND', original));
+  assert.equal(formatDisplayPrice(260000, 'VND', usd, rate, Date.parse(rate.expiresAt)), formatDisplayPrice(260000, 'VND', original));
+  assert.equal(formatDisplayPrice(10, 'USD', usd, rate, now), '$10.00');
   assert.equal(calculateBookingQuote(1450000, '2026-10-12', '2026-10-15', 1, 'TRAVEL12').total, 4188000);
-  setDisplayCurrency('VND');
   assert.equal(formatCurrency(1450000), '1.450.000 ₫');
 });
 
