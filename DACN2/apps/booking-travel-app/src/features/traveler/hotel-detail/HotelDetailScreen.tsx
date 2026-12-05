@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -9,7 +9,7 @@ import {
   type ScrollViewInstance,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { useLocalSearchParams, router } from "expo-router";
 
 import { StartConversationButton } from "@/features/chat";
 import { useFavoriteHotel } from "@/features/favorites";
@@ -34,6 +34,16 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
   const query = usePublicHotel(hotelId);
   const favorite = useFavoriteHotel(hotelId);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const { reviewId } = useLocalSearchParams<{ reviewId?: string }>();
+  const [reviewsY, setReviewsY] = useState<number>();
+  const [focusedReviewY, setFocusedReviewY] = useState<number>();
+  const jumpedToReview = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (reviewId && reviewsY != null && focusedReviewY != null && jumpedToReview.current !== reviewId) {
+      jumpedToReview.current = reviewId;
+      scrollRef.current?.scrollTo({ y: reviewsY + focusedReviewY, animated: true });
+    }
+  }, [reviewId, reviewsY, focusedReviewY]);
   const [roomSectionY, setRoomSectionY] = useState(0);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [amenitiesExpanded, setAmenitiesExpanded] = useState(false);
@@ -389,13 +399,13 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
 
           <NearbyPlacesPreview hotelId={hotel.id} />
 
-          <View style={styles.section}>
+          <View style={styles.section} onLayout={(event) => setReviewsY(event.nativeEvent.layout.y)}>
             <SectionTitle title="Đánh giá của khách" />
             {hotel.reviewScore != null ? <T weight="semibold">
               {hotel.reviewScore.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}/10 · {hotel.reviewCount} đánh giá
             </T> : null}
             <ReviewSummaryCard hotelId={hotel.id} />
-            <PublicHotelReviews hotelId={hotel.id} />
+            <PublicHotelReviews hotelId={hotel.id} focusedId={reviewId} onFocusedLayout={setFocusedReviewY} />
           </View>
 
           <View style={styles.section}>

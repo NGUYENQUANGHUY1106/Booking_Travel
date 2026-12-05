@@ -65,10 +65,11 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({ id, resetSessionId, verificationEmail, verificationSessionId }: AuthScreenProps) {
-  const { returnTo, bookingId, reviewAction, hotelId } = useLocalSearchParams<{
+  const { returnTo, bookingId, reviewAction, hotelId, reviewId } = useLocalSearchParams<{
     returnTo?: string;
     bookingId?: string;
     reviewAction?: string;
+    reviewId?: string;
     hotelId?: string;
   }>();
   const adminDemoEnabled = isAdminDemoEnabled(process.env.EXPO_PUBLIC_ENABLE_ADMIN_DEMO);
@@ -101,8 +102,8 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
   const currentResetSessionId = resetSessionId || '';
 
   const complete = (role: UserRole = 'USER') => {
-    if (role !== 'ADMIN' && returnTo === 'hotel-chat' && typeof hotelId === 'string' && hotelId) {
-      router.replace({ pathname: '/user/screen/[id]', params: { id: 'hotel-detail', hotelId } });
+    if (role !== 'ADMIN' && (returnTo === 'hotel-chat' || returnTo === 'hotel-review-helpful') && typeof hotelId === 'string' && hotelId) {
+      router.replace({ pathname: '/user/screen/[id]', params: { id: 'hotel-detail', hotelId, ...(reviewId ? { reviewId } : {}) } });
       return;
     }
     if (role !== 'ADMIN' && returnTo === 'booking-review' && typeof bookingId === 'string' && bookingId) {

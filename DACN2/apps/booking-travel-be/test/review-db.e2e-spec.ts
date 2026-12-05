@@ -227,6 +227,38 @@ describeWithDatabase('ST-REV-01 / ST-REV-02 HTTP and PostgreSQL', () => {
       ),
     );
     expect(reports.map(({ status }) => status).sort()).toEqual([201, 409]);
+    const helpfulPath = `/api/reviews/${reviewId}/helpful`;
+    await http.put(helpfulPath).expect(401);
+    const votes = await Promise.all([
+      http.put(helpfulPath).set('Authorization', auth).expect(200),
+      http.put(helpfulPath).set('Authorization', auth).expect(200),
+    ]);
+    expect(votes.map((vote) => vote.body as unknown)).toEqual([
+      { helpfulCount: 1, helpfulByMe: true },
+      { helpfulCount: 1, helpfulByMe: true },
+    ]);
+    await http
+      .put(helpfulPath)
+      .set('Authorization', other)
+      .expect(200)
+      .expect({ helpfulCount: 2, helpfulByMe: true });
+    for (let i = 0; i < 2; i++) {
+      await http
+        .delete(helpfulPath)
+        .set('Authorization', auth)
+        .expect(200)
+        .expect({ helpfulCount: 1, helpfulByMe: false });
+    }
+    const publicPath = `/api/hotels/${hotelId}/reviews`;
+    expect((await http.get(publicPath).expect(200)).body).toEqual([
+      expect.objectContaining({ helpfulCount: 1, helpfulByMe: false }),
+    ]);
+    expect(
+      (await http.get(publicPath).set('Authorization', other).expect(200)).body,
+    ).toEqual([
+      expect.objectContaining({ helpfulCount: 1, helpfulByMe: true }),
+    ]);
+
     const admin = await http
       .post('/api/auth/login')
       .send({ identifier: 'admin@bookingtravel.vn', password: 'admin123' })
@@ -254,6 +286,7 @@ describeWithDatabase('ST-REV-01 / ST-REV-02 HTTP and PostgreSQL', () => {
       .send(hide)
       .expect(200);
     await http.get(`/api/hotels/${hotelId}/reviews`).expect(200).expect([]);
+    await http.put(helpfulPath).set('Authorization', auth).expect(404);
     await expect(
       db.hotel.findUnique({
         where: { id: hotelId },

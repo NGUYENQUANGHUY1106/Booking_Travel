@@ -1,5 +1,6 @@
 import {
   Body,
+  Header,
   Controller,
   Delete,
   Get,
@@ -7,12 +8,16 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { ContentReportReason, UserRole } from '@prisma/client';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Public } from '../../common/decorators/public.decorator';
+import type { AuthenticatedUser } from '../../common/types/authenticated-user';
 import { CurrentUserId } from '../../common/decorators/current-user-id.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { AccessTokenGuard } from '../../common/guards/access-token.guard';
@@ -53,6 +58,22 @@ export class ReportReplyDto {
 @Roles(UserRole.USER, UserRole.HOTEL_OWNER)
 export class ReviewsController {
   constructor(private readonly reviews: ReviewsService) {}
+
+  @Put(':reviewId/helpful')
+  markHelpful(
+    @CurrentUserId() userId: string,
+    @Param('reviewId') reviewId: string,
+  ) {
+    return this.reviews.setHelpful(reviewId, userId, true);
+  }
+
+  @Delete(':reviewId/helpful')
+  removeHelpful(
+    @CurrentUserId() userId: string,
+    @Param('reviewId') reviewId: string,
+  ) {
+    return this.reviews.setHelpful(reviewId, userId, false);
+  }
 
   @Get('me')
   mine(@CurrentUserId() userId: string) {
@@ -188,7 +209,13 @@ export class PublicReviewsController {
   constructor(private readonly reviews: ReviewsService) {}
 
   @Get()
-  list(@Param('hotelId') hotelId: string) {
-    return this.reviews.publicReviews(hotelId);
+  @Public()
+  @UseGuards(AccessTokenGuard)
+  @Header('Cache-Control', 'private, no-store')
+  list(
+    @Param('hotelId') hotelId: string,
+    @CurrentUser() user?: AuthenticatedUser,
+  ) {
+    return this.reviews.publicReviews(hotelId, user?.id);
   }
 }
