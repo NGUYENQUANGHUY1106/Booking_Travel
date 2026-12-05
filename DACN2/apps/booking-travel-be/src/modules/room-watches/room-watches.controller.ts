@@ -17,6 +17,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import {
   CreatePriceWatchDto,
   RoomWatchesService,
+  RoomWatchStayDto,
 } from './room-watches.service';
 
 class UpdateRoomWatchDto {
@@ -38,6 +39,14 @@ export class RoomWatchesController {
   @Post('price')
   price(@CurrentUserId() userId: string, @Body() input: CreatePriceWatchDto) {
     return this.watches.createPrice(userId, input);
+  }
+
+  @Post('availability')
+  availability(
+    @CurrentUserId() userId: string,
+    @Body() input: RoomWatchStayDto,
+  ) {
+    return this.watches.createAvailability(userId, input);
   }
 
   @Patch(':id')

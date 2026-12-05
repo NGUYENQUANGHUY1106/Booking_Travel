@@ -199,7 +199,7 @@ export class NotificationsService {
       where: { userId, enabled: true },
       select: { token: true },
     });
-    if (!devices.length) return;
+    if (!devices.length) return false;
 
     const messages = devices
       .filter(({ token }) => /^ExpoPushToken\[.+\]$/.test(token))
@@ -210,10 +210,11 @@ export class NotificationsService {
         body,
         data: data ?? {},
       }));
-    if (!messages.length) return;
+    if (!messages.length) return false;
 
     try {
-      await fetch('https://exp.host/--/api/v2/push/send', {
+      const response = await fetch('https://exp.host/--/api/v2/push/send', {
+        signal: AbortSignal.timeout(8_000),
         method: 'POST',
         headers: {
           accept: 'application/json',
@@ -222,8 +223,17 @@ export class NotificationsService {
         },
         body: JSON.stringify(messages),
       });
+      if (!response.ok) return false;
+      const result = (await response.json()) as {
+        data?: { status?: string }[];
+      };
+      return (
+        Array.isArray(result.data) &&
+        result.data.some((ticket) => ticket.status === 'ok')
+      );
     } catch {
       // Push là kênh tối ưu: notification in-app đã được lưu trước và vẫn hoạt động.
+      return false;
     }
   }
 }

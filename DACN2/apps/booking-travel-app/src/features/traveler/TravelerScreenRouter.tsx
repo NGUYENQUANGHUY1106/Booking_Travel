@@ -13,7 +13,7 @@ import { SearchScreen, type SearchScreenId } from './SearchScreens';
 import { SocialScreen, type SocialScreenId } from './SocialScreens';
 import { useTravelerStore } from './store';
 import { colors } from './theme';
-import { Button, Card, EmptyState, T, TravelerScaffold, go } from './ui';
+import { Card, EmptyState, T, TravelerScaffold, go } from './ui';
 
 const SEARCH: SearchScreenId[] = ['search-entry', 'destination', 'dates', 'guests', 'results', 'filters', 'sort', 'map', 'map-preview', 'accommodation', 'amenities', 'no-results', 'nearby'];
 const HOTEL: HotelScreenId[] = ['hotel-detail', 'gallery', 'hotel-amenities', 'policies', 'nearby-places', 'rooms', 'room-detail', 'sold-out', 'report-hotel'];
