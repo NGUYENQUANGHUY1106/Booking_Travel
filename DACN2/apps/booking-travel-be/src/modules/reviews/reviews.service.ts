@@ -232,7 +232,7 @@ export class ReviewsService {
     }
   }
 
-  async publicReviews(hotelId: string) {
+  async publicReviews(hotelId: string, userId?: string) {
     const hotel = await this.prisma.hotel.findFirst({
       where: {
         id: hotelId,
@@ -258,15 +258,57 @@ export class ReviewsService {
       select: {
         ...REVIEW_FIELDS,
         reply: { select: { content: true, isVisible: true } },
+        _count: { select: { helpfulVotes: true } },
+        helpfulVotes: {
+          where: { userId: userId ?? '' },
+          select: { userId: true },
+          take: 1,
+        },
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 20,
     });
-    return items.map(({ reply, ...review }) => ({
+    return items.map(({ reply, helpfulVotes, _count, ...review }) => ({
       ...review,
+      helpfulCount: _count.helpfulVotes,
+      helpfulByMe: helpfulVotes.length > 0,
       reply: reply?.isVisible ? { content: reply.content } : null,
       verifiedStay: true,
     }));
+  }
+
+  async setHelpful(reviewId: string, userId: string, helpful: boolean) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Review" WHERE id = ${reviewId} FOR UPDATE`;
+      const visible = await tx.review.findFirst({
+        where: {
+          id: reviewId,
+          deletedAt: null,
+          hiddenAt: null,
+          hotel: {
+            deletedAt: null,
+            status: HotelStatus.APPROVED,
+            isVisible: true,
+          },
+        },
+        select: { id: true },
+      });
+      if (!visible)
+        throw new NotFoundException('Không tìm thấy đánh giá công khai.');
+      if (helpful) {
+        await tx.reviewHelpful.upsert({
+          where: { reviewId_userId: { reviewId, userId } },
+          create: { reviewId, userId },
+          update: {},
+        });
+      } else {
+        await tx.reviewHelpful.deleteMany({ where: { reviewId, userId } });
+      }
+      return {
+        helpfulByMe: helpful,
+        helpfulCount: await tx.reviewHelpful.count({ where: { reviewId } }),
+      };
+    });
   }
 
   async myReviews(userId: string) {

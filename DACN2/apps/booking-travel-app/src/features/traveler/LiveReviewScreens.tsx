@@ -564,7 +564,54 @@ export function LiveMyReviews() {
   );
 }
 
-export function PublicHotelReviews({ hotelId }: { hotelId: string }) {
+type PublicReview = Review & { helpfulCount: number; helpfulByMe: boolean };
+
+function HelpfulReviewVote({ review, hotelId, canVote, queryKey }: {
+  review: PublicReview;
+  hotelId: string;
+  canVote: boolean;
+  queryKey: readonly string[];
+}) {
+  const client = useQueryClient();
+  const vote = useMutation({
+    mutationFn: async () => {
+      const path = `/reviews/${encodeURIComponent(review.id)}/helpful`;
+      const response = review.helpfulByMe
+        ? await apiClient.delete<Pick<PublicReview, 'helpfulCount' | 'helpfulByMe'>>(path)
+        : await apiClient.put<Pick<PublicReview, 'helpfulCount' | 'helpfulByMe'>>(path);
+      return response.data;
+    },
+    onSuccess: async (result) => {
+      await client.cancelQueries({ queryKey, exact: true });
+      client.setQueryData<PublicReview[]>(queryKey, (reviews) =>
+        reviews?.map((item) => item.id === review.id ? { ...item, ...result } : item));
+      void client.invalidateQueries({ queryKey: ['public-hotel-reviews', hotelId], refetchType: 'none' });
+    },
+  });
+
+  return <View style={{ gap: 4 }}>
+    <Button
+      compact
+      secondary={!review.helpfulByMe}
+      disabled={vote.isPending}
+      label={`${review.helpfulByMe ? '✓ Đã đánh dấu hữu ích' : 'Hữu ích'} · ${review.helpfulCount ?? 0}`}
+      onPress={() => {
+        if (canVote) vote.mutate();
+        else router.push({
+          pathname: '/auth/[id]',
+          params: { id: 'login', returnTo: 'hotel-review-helpful', hotelId, reviewId: review.id },
+        });
+      }}
+    />
+    {vote.isError ? <T accessibilityRole="alert">{reviewError(vote.error)}</T> : null}
+  </View>;
+}
+
+export function PublicHotelReviews({ hotelId, focusedId, onFocusedLayout }: {
+  hotelId: string;
+  focusedId?: string;
+  onFocusedLayout?: (y: number) => void;
+}) {
   const session = useTravelerStore((state) => state.session);
   const canReport =
     session?.mode === "api" &&
@@ -573,11 +620,13 @@ export function PublicHotelReviews({ hotelId }: { hotelId: string }) {
     review: Review;
     reply: boolean;
   } | null>(null);
+  const userId = session?.mode === 'api' ? session.userId : '';
+  const queryKey = ["public-hotel-reviews", hotelId, userId] as const;
   const items = useQuery({
-    queryKey: ["public-hotel-reviews", hotelId],
+    queryKey,
     queryFn: async () =>
       (
-        await apiClient.get<Review[]>(
+        await apiClient.get<PublicReview[]>(
           `/hotels/${encodeURIComponent(hotelId)}/reviews`,
         )
       ).data,
@@ -598,8 +647,10 @@ export function PublicHotelReviews({ hotelId }: { hotelId: string }) {
   return (
     <>
       {items.data.map((review) => (
-        <View key={review.id} style={{ gap: 6 }}>
+        <View key={review.id} style={{ gap: 6 }}
+          onLayout={review.id === focusedId ? (event) => onFocusedLayout?.(event.nativeEvent.layout.y) : undefined}>
           <ReviewCard review={review} />
+          <HelpfulReviewVote key={userId} review={review} hotelId={hotelId} canVote={canReport} queryKey={queryKey} />
           {canReport ? (
             <Button
               compact

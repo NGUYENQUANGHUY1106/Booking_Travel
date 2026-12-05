@@ -306,6 +306,7 @@ enum AiMessageRole {
 model User {
   roomWatches RoomWatch[]
   notificationPreference NotificationPreference?
+  helpfulReviewVotes ReviewHelpful[]
   travelHistoryEnabled          Boolean                        @default(false)
   searchHistory                 HotelSearchHistory[]
   viewedHotels                  HotelViewHistory[]
@@ -1379,7 +1380,19 @@ model Booking {
   @@index([checkOut, createdAt, id])
 }
 
+model ReviewHelpful {
+  reviewId String
+  userId String
+  createdAt DateTime @default(now())
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([reviewId, userId])
+  @@index([userId])
+}
+
 model Review {
+  helpfulVotes ReviewHelpful[]
   reports     ReviewReport[]
   reply       ReviewReply?
   actions     ReviewActionAudit[]
