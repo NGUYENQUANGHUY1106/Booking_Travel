@@ -206,6 +206,26 @@ export class RoomWatchesService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  async createAvailability(userId: string, input: RoomWatchStayDto) {
+    publicStayDates(input.checkIn, input.checkOut);
+    if (!input.roomId)
+      throw new BadRequestException('Chọn một hạng phòng để theo dõi.');
+    const data = this.stayData(input, 'AVAILABILITY', userId);
+    const where = { userId_key: { userId, key: data.key } };
+    const existing = await this.db.roomWatch.findUnique({ where });
+    if (existing) return existing;
+    const current = await this.evaluate(input);
+    if (!current.capacityFits)
+      throw new BadRequestException(
+        'Số khách vượt quá sức chứa của hạng phòng.',
+      );
+    if (current.available)
+      throw new BadRequestException(
+        'Phòng hiện đã đủ. Hãy kiểm tra lại để đặt phòng.',
+      );
+    return this.db.roomWatch.upsert({ where, create: data, update: {} });
+  }
+
   async pause(userId: string, id: string, paused: boolean) {
     const result = await this.db.roomWatch.updateMany({
       where: {
@@ -260,7 +280,12 @@ export class RoomWatchesService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async check(watch: RoomWatch, now: Date) {
-    const where = { id: watch.id, state: 'ACTIVE', updatedAt: watch.updatedAt };
+    const where = {
+      id: watch.id,
+      state: 'ACTIVE',
+      updatedAt: watch.updatedAt,
+      nextCheckAt: { lte: now },
+    };
     const nextCheckAt = new Date(now.getTime() + CHECK_INTERVAL);
     const claimed = await this.db.roomWatch.updateMany({
       where,
@@ -284,16 +309,24 @@ export class RoomWatchesService implements OnModuleInit, OnModuleDestroy {
     }
 
     const amount = current.amount;
-    if (!isPriceDrop(watch, amount, current.currency, now) || !amount) return;
+    const availability = watch.kind === 'AVAILABILITY';
+    if (
+      availability
+        ? !current.available
+        : !isPriceDrop(watch, amount, current.currency, now)
+    )
+      return;
 
-    const type = 'PRICE_DROP';
+    const type = availability ? 'ROOM_AVAILABLE' : 'PRICE_DROP';
     const channels = await this.notifications.notificationChannels(
       watch.userId,
       type,
     );
     if (!channels.inApp && !channels.push) return;
-    const title = 'Giá phòng đã giảm';
-    const body = `Tổng giá ${watch.checkIn} – ${watch.checkOut}: ${new Intl.NumberFormat('vi-VN', { style: 'currency', currency: watch.currency ?? 'VND' }).format(amount.toNumber())}. Kiểm tra lại khi đặt phòng.`;
+    const title = availability ? 'Phòng đã có lại' : 'Giá phòng đã giảm';
+    const body = availability
+      ? `Có đủ ${watch.quantity} phòng cho kỳ ${watch.checkIn} – ${watch.checkOut}. Mở ứng dụng để kiểm tra lại.`
+      : `Tổng giá ${watch.checkIn} – ${watch.checkOut}: ${new Intl.NumberFormat('vi-VN', { style: 'currency', currency: watch.currency ?? 'VND' }).format(amount?.toNumber() ?? 0)}. Kiểm tra lại khi đặt phòng.`;
     const data = {
       route: `/user/screen/price-alerts?watchId=${encodeURIComponent(watch.id)}`,
       checkIn: watch.checkIn,
@@ -301,13 +334,17 @@ export class RoomWatchesService implements OnModuleInit, OnModuleDestroy {
       quantity: watch.quantity,
       adults: watch.adults,
       children: watch.children,
-      price: amount.toString(),
+      price: amount?.toString() ?? null,
       currency: watch.currency,
     };
     const sent = await this.db.$transaction(async (tx) => {
       const result = await tx.roomWatch.updateMany({
         where: currentWhere,
-        data: { lastPrice: amount, lastSentAt: now },
+        data: {
+          lastPrice: amount,
+          lastSentAt: now,
+          ...(availability ? { state: 'SENT' } : {}),
+        },
       });
       if (!result.count) return false;
       if (channels.inApp)
@@ -316,12 +353,27 @@ export class RoomWatchesService implements OnModuleInit, OnModuleDestroy {
         });
       return true;
     });
-    if (
-      sent &&
-      channels.push &&
-      (await this.notifications.notificationChannels(watch.userId, type)).push
-    )
-      await this.notifications.sendExpoPush(watch.userId, title, body, data);
+    if (!sent || !channels.push) return;
+
+    const pushStillEnabled = (
+      await this.notifications.notificationChannels(watch.userId, type)
+    ).push;
+    const pushed =
+      pushStillEnabled &&
+      (await this.notifications.sendExpoPush(watch.userId, title, body, data));
+    if (!channels.inApp && !pushed)
+      await this.db.roomWatch.updateMany({
+        where: {
+          id: watch.id,
+          lastSentAt: now,
+          state: availability ? 'SENT' : 'ACTIVE',
+        },
+        data: {
+          state: 'ACTIVE',
+          lastPrice: watch.lastPrice,
+          lastSentAt: watch.lastSentAt,
+        },
+      });
   }
 }
 

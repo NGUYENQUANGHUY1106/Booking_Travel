@@ -105,6 +105,31 @@ export function RoomWatchForm({ hotelId, roomId, validStay, priceAvailable }: {
   );
 }
 
+export function AvailabilityWatchButton({ hotelId, roomId }: { hotelId: string; roomId: string }) {
+  const { user, query, refresh } = useRoomWatches();
+  const { checkIn, checkOut, adults, children, rooms } = useTravelerStore();
+  const watch = query.data?.find((item) => item.kind === 'AVAILABILITY'
+    && item.roomId === roomId && item.checkIn === checkIn && item.checkOut === checkOut
+    && item.quantity === rooms && item.adults === adults && item.children === children);
+  const create = useMutation({
+    mutationFn: () => apiClient.post('/room-watches/availability', {
+      hotelId, roomId, checkIn, checkOut, quantity: rooms, adults, children,
+    }),
+    onSuccess: refresh,
+  });
+
+  return <Card>
+    <Button label={watch ? 'Xem theo dõi phòng' : 'Báo tôi khi có phòng'} secondary disabled={create.isPending}
+      onPress={() => {
+        if (!user) router.push('/auth/login');
+        else if (watch) go('price-alerts');
+        else create.mutate();
+      }} />
+    {create.isError ? <T accessibilityRole="alert">{errorMessage(create.error)}</T> : null}
+    {watch ? <T>{STATUS[watch.state]}</T> : null}
+  </Card>;
+}
+
 export function RoomWatchesScreen() {
   const { user, query, refresh } = useRoomWatches();
   const { watchId } = useLocalSearchParams<{ watchId?: string }>();
@@ -136,7 +161,7 @@ export function RoomWatchesScreen() {
     {watches.map((watch) => <Card key={watch.id}>
       <T weight="bold">{watch.hotelName ?? 'Khách sạn'}{watch.roomName ? ` · ${watch.roomName}` : ''}</T>
       <T>{watch.checkIn} – {watch.checkOut} · {watch.quantity} phòng</T>
-      <T>{STATUS[watch.state]}{watch.target ? ` · Mục tiêu ${priceLabel(watch.target, watch.currency)}` : ''}</T>
+      <T>{watch.kind === 'AVAILABILITY' ? 'Phòng có lại' : 'Giảm giá'} · {STATUS[watch.state]}{watch.target ? ` · Mục tiêu ${priceLabel(watch.target, watch.currency)}` : ''}</T>
       <Button label="Xem chỗ ở" secondary onPress={() => open(watch)} />
       {watch.state === 'ACTIVE' || watch.state === 'PAUSED' ? <Button label={watch.state === 'ACTIVE' ? 'Tạm dừng' : 'Tiếp tục'} secondary disabled={mutation.isPending} onPress={() => mutation.mutate({ watch })} /> : null}
       <Button label="Xóa theo dõi" secondary disabled={mutation.isPending} onPress={() => mutation.mutate({ watch, remove: true })} />
