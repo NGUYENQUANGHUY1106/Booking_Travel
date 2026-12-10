@@ -1,3 +1,7 @@
+import { OWNER_WORKSPACE_NAV } from '@/features/hotel-owner/navigation/workspace-navigation';
+import { useWindowDimensions } from 'react-native';
+import { useOwnerDesktop } from '@/features/hotel-owner/navigation/OwnerWorkspace';
+import { breakpoint, color, radius } from '@/theme';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OWNER_FONT } from '@/features/hotel-owner/styles/tokens';
@@ -6,82 +10,47 @@ import { OwnerTabIcon } from '@/features/hotel-owner';
 
 const tabBarStyle = {
   width: '100%',
-  maxWidth: 520,
   alignSelf: 'center',
-  height: 70,
-  paddingTop: 8,
-  paddingBottom: 8,
-  borderTopColor: '#F0F2F5',
-  backgroundColor: '#FFFFFF',
+  borderTopColor: color.border,
+  backgroundColor: color.surface,
 } as const;
 
 export default function HotelOwnerTabsLayout() {
   const insets = useSafeAreaInsets();
+  const desktop = useOwnerDesktop();
+  const { width } = useWindowDimensions();
   return (
     <Tabs
+        tabBar={desktop ? () => null : undefined}
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: '#175ED6',
-          tabBarInactiveTintColor: '#57667A',
+          tabBarActiveTintColor: color.primary,
+          tabBarActiveBackgroundColor: color.primarySoft,
+          tabBarInactiveTintColor: color.muted,
           tabBarLabelStyle: {
-            fontSize: 11,
+            fontSize: width < breakpoint.compact ? 10 : 11,
             lineHeight: 16,
             fontFamily: OWNER_FONT.medium,
           },
-          tabBarItemStyle: { minWidth: 0, maxWidth: 104, flex: 1 },
+          tabBarItemStyle: { minWidth: 0, borderRadius: radius.md, flex: 1 },
           tabBarStyle: {
             ...tabBarStyle,
-            height: 74 + insets.bottom,
-            paddingBottom: 8 + insets.bottom,
+            height: 56 + insets.bottom,
+            paddingBottom: insets.bottom,
           },
           tabBarHideOnKeyboard: true,
         }}
       >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: 'Tổng quan',
-            tabBarIcon: ({ focused }) => (
-              <OwnerTabIcon focused={focused} name="dashboard" />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="hotels"
-          options={{
-            title: 'Khách sạn',
-            tabBarIcon: ({ focused }) => (
-              <OwnerTabIcon focused={focused} name="hotel" />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="bookings"
-          options={{
-            title: 'Đặt phòng',
-            tabBarIcon: ({ focused }) => (
-              <OwnerTabIcon focused={focused} name="booking" />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="messages"
-          options={{
-            title: 'Tin nhắn',
-            tabBarIcon: ({ focused }) => (
-              <OwnerTabIcon focused={focused} name="message" />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="profile"
-          options={{
-            title: 'Tài khoản',
-            tabBarIcon: ({ focused }) => (
-              <OwnerTabIcon focused={focused} name="account" />
-            ),
-          }}
-        />
+        {OWNER_WORKSPACE_NAV.map((item) => (
+          <Tabs.Screen
+            key={item.screen}
+            name={item.screen}
+            options={{
+              title: item.label,
+              tabBarIcon: ({ focused }) => <OwnerTabIcon focused={focused} name={item.id} />,
+            }}
+          />
+        ))}
         <Tabs.Screen name="pricing" options={{ href: null }} />
     </Tabs>
   );

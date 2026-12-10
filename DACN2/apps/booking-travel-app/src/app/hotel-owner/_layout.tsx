@@ -1,11 +1,5 @@
+import { OwnerWorkspace } from '@/features/hotel-owner/navigation/OwnerWorkspace';
 import { Redirect, Stack, usePathname, type Href } from 'expo-router';
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  useFonts,
-} from '@expo-google-fonts/inter';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Text, View } from 'react-native';
@@ -18,12 +12,6 @@ import { responseStatus } from '@/features/hotel-owner/dashboard/queries';
 import { clearOwnerDashboardCache } from '@/features/hotel-owner/dashboard/model';
 
 export default function HotelOwnerLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-  });
   const pathname = usePathname();
   const client = useQueryClient();
   const session = useTravelerStore((state) => state.session);
@@ -55,7 +43,7 @@ export default function HotelOwnerLayout() {
     return () => subscription.remove();
   }, [userId, refetchVerification]);
 
-  if (!hydrated || (!fontsLoaded && !fontError)) return null;
+  if (!hydrated) return null;
   if (!session) return <Redirect href="/auth/login" />;
   if (session.role !== 'HOTEL_OWNER')
     return <Redirect href={'/owner-application/status' as Href} />;
@@ -101,8 +89,10 @@ export default function HotelOwnerLayout() {
   }
 
   return (
-    <Stack
-      screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
-    />
+    <OwnerWorkspace>
+      <Stack
+        screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+      />
+    </OwnerWorkspace>
   );
 }

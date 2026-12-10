@@ -35,11 +35,11 @@ export type SocialScreenId =
   | "my-reviews"
   | "report-review";
 
-function NotificationScreen({
+export function NotificationScreen({
   preferences = false,
 }: {
   preferences?: boolean;
-}) {
+} = {}) {
   const session = useTravelerStore((state) => state.session);
   const ownerNotifications = useOwnerNotifications(
     session?.mode === "api" ? session.userId : undefined,

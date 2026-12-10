@@ -86,6 +86,7 @@ export function OwnerProfileScreen() {
       <InfoCard><SectionTitle>{session?.mode === 'api' ? profile.name : ownerProfile.name}</SectionTitle><Text style={styles.muted}>{session?.mode === 'api' ? profile.email : `Chủ sở hữu ${ownerProfile.hotel}`}</Text></InfoCard>
       <View style={styles.metric}><Text style={styles.muted}>Hồ sơ xác minh</Text><Text style={styles.metricValue}>{session?.mode === 'api' ? 'Xem trạng thái' : 'Đã duyệt'}</Text></View>
       <InfoCard><Text style={styles.rowText}>Tài khoản & bảo mật　›</Text></InfoCard>
+      <OwnerButton label="Thông báo" onPress={() => router.push('/hotel-owner/notifications')} secondary />
       <OwnerButton label="Chuyển về tài khoản du khách" onPress={() => router.replace('/user/profile')} secondary />
       <OwnerButton label={session?.mode === 'api' ? 'Chuyển vai trò' : 'Xem luồng xác minh'} onPress={() => router.push((session?.mode === 'api' ? '/owner-application/role-switcher' : ownerScreenHref('role-switcher')) as Href)} secondary />
       <OwnerButton danger label="Đăng xuất" onPress={handleLogout} />

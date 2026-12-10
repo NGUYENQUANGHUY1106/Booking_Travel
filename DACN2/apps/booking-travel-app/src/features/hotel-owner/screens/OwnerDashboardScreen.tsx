@@ -14,6 +14,7 @@ import { useOwnerCurrent } from '@/features/owner-application/api';
 import { useNotifications, useReadNotification } from '@/features/notifications/api';
 import { useTravelerStore } from '@/features/traveler/store';
 import { OwnerButton } from '../components';
+import { useOwnerDesktop } from '../navigation/OwnerWorkspace';
 import { ownerRoomHref, ownerScreenHref } from '../navigation/routes';
 import { ownerHotelListKey } from '../hotels/api';
 import {
@@ -45,11 +46,12 @@ import { clearOwnerDashboardCache } from '../dashboard/model';
 import { dashboardStyles as s } from '../dashboard/styles';
 
 export function OwnerDashboardScreen() {
+  const desktop = useOwnerDesktop();
   const session = useTravelerStore((state) => state.session);
   if (session?.mode !== 'api')
     return (
       <SafeAreaView style={s.safe}>
-        <View style={s.content}>
+        <View style={[s.content, desktop && s.desktopContent]}>
           <Text style={s.heading}>Đăng nhập để xem tổng quan</Text>
           <Text style={s.body}>
             Dashboard sử dụng dữ liệu khách sạn của tài khoản đã xác minh.
@@ -80,6 +82,7 @@ function DashboardContent({
   sessionId: string;
   owner: boolean;
 }) {
+  const desktop = useOwnerDesktop();
   const client = useQueryClient();
   const verification = useOwnerCurrent(owner ? userId : undefined);
   const [filter, setFilter] = useState<DashboardFilter>(() => {
@@ -154,7 +157,7 @@ function DashboardContent({
     >
       <ScrollView
         testID="owner-dashboard-scroll"
-        contentContainerStyle={s.content}
+        contentContainerStyle={[s.content, desktop && s.desktopContent]}
         refreshControl={
           <RefreshControl
             refreshing={query.isFetching && Boolean(data)}

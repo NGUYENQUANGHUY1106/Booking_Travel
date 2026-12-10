@@ -1,12 +1,15 @@
 import { router, type Href } from "expo-router";
+import { breakpoint, color, radius, space, typography } from "@/theme";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 
@@ -60,6 +63,8 @@ function initials(name: string) {
 }
 
 export function HomeScreen() {
+  const { width } = useWindowDimensions();
+  const desktop = Platform.OS === "web" && width >= breakpoint.desktop;
   const session = useTravelerStore((state) => state.session);
   const profile = useTravelerStore((state) => state.profile);
   const setSearch = useTravelerStore((state) => state.setSearch);
@@ -92,19 +97,20 @@ export function HomeScreen() {
   };
 
   return (
-    <TravelerScaffold background="#F8FAFC">
+    <TravelerScaffold wide>
       <View style={styles.header}>
         <View style={styles.headerCopy}>
-          <T weight="bold" style={styles.brand}>
+          {!desktop ? <T weight="bold" style={styles.brand}>
             BOOKING TRAVEL
-          </T>
+          </T> : null}
           <T style={styles.greeting}>
             {session ? `Xin chào, ${firstName}` : "Xin chào, bạn"}
           </T>
-          <T localized weight="bold" style={styles.heading}>
+          <T accessibilityRole="header" localized weight="bold" style={styles.heading}>
             Khám phá chỗ ở thật
           </T>
         </View>
+        {!desktop ? <>
         <Pressable
           accessibilityLabel="Thông báo"
           onPress={() => go("notifications")}
@@ -128,6 +134,7 @@ export function HomeScreen() {
             </T>
           )}
         </Pressable>
+        </> : null}
       </View>
 
       <View style={styles.searchBox}>
@@ -291,9 +298,13 @@ export function HomeScreen() {
             <SectionTitle title="Khách sạn nổi bật" />
           ) : null}
           {featured.length ? (
-            featured.map((hotel) => (
-              <PublicHotelCard hotel={hotel} key={hotel.id} />
-            ))
+            <View style={[styles.hotelList, desktop && styles.hotelGrid]}>
+              {featured.map((hotel) => (
+                <View key={hotel.id} style={desktop && styles.hotelColumn}>
+                  <PublicHotelCard hotel={hotel} />
+                </View>
+              ))}
+            </View>
           ) : !filteredHotels.length ? (
             <EmptyState
               detail="Không có khách sạn trong cơ sở dữ liệu khớp từ khóa hoặc danh mục đã chọn."
@@ -324,12 +335,14 @@ export function HomeScreen() {
               onPress={() => void recommendations.refetch()}
             />
           ) : null}
+          <View style={[styles.hotelList, desktop && styles.hotelGrid]}>
           {suggested?.items.map((item) => (
-            <View key={item.hotel.id} style={{ gap: 6 }}>
+            <View key={item.hotel.id} style={[styles.suggestedHotel, desktop && styles.hotelColumn]}>
               <PublicHotelCard hotel={item.hotel} fromSearch />
               <HotelMatchExplanation recommendation={item} />
             </View>
           ))}
+          </View>
           {suggested?.items.length === 0 ? (
             <T localized style={styles.stateText}>
               Chưa có khách sạn phù hợp với điều kiện hiện tại.
@@ -340,7 +353,13 @@ export function HomeScreen() {
       {otherHotels.length ? (
         <>
           <SectionTitle title="Khách sạn khác" />
-          {otherHotels.map((hotel) => <PublicHotelCard hotel={hotel} key={hotel.id} />)}
+          <View style={[styles.hotelList, desktop && styles.hotelGrid]}>
+            {otherHotels.map((hotel) => (
+              <View key={hotel.id} style={desktop && styles.hotelColumn}>
+                <PublicHotelCard hotel={hotel} />
+              </View>
+            ))}
+          </View>
         </>
       ) : null}
     </TravelerScaffold>
@@ -374,11 +393,15 @@ function CategoryChip({
 }
 
 const styles = StyleSheet.create({
+  hotelList: { gap: space.lg },
+  hotelGrid: { flexDirection: "row", flexWrap: "wrap" },
+  hotelColumn: { width: "48.5%", minWidth: 0 },
+  suggestedHotel: { gap: space.sm },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
   headerCopy: { flex: 1, minWidth: 0 },
-  brand: { color: "#2563EB", fontSize: 11, letterSpacing: 1.2 },
-  greeting: { color: "#64748B", fontSize: 13, marginTop: 3 },
-  heading: { color: "#1E293B", fontSize: 24, lineHeight: 32 },
+  brand: { color: color.primary, fontFamily: typography.family.display, ...typography.caption },
+  greeting: { color: color.muted, fontSize: 13, marginTop: 3 },
+  heading: { color: color.primary, fontFamily: typography.family.display, ...typography.editorial },
   roundButton: {
     width: 42,
     height: 42,
@@ -402,7 +425,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: color.borderControl,
   },
   searchInput: {
     flex: 1,
@@ -415,10 +438,10 @@ const styles = StyleSheet.create({
   searchButton: {
     minHeight: 44,
     paddingHorizontal: 16,
-    borderRadius: 12,
+    borderRadius: radius.lg,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#2563EB",
+    backgroundColor: color.primary,
   },
   searchButtonText: { color: "#FFFFFF" },
   aiCard: { padding: 16, gap: 10, borderRadius: 16, backgroundColor: "#EDE9FE" },

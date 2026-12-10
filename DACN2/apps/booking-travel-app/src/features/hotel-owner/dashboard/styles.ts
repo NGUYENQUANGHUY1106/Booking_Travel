@@ -1,8 +1,10 @@
+import { color } from '@/theme';
 import { StyleSheet } from 'react-native';
 import { OWNER_FONT as font, ownerColors as c } from '../styles/tokens';
 
 export const dashboardStyles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.surface },
+  desktopContent: { maxWidth: 1120, paddingHorizontal: 24, paddingTop: 20 },
   emptySafe: { backgroundColor: c.background },
   content: {
     flexGrow: 1,
@@ -171,7 +173,7 @@ export const dashboardStyles = StyleSheet.create({
     borderRadius: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DBEAFE',
+    backgroundColor: color.primarySoft,
   },
   emptySymbol: {
     fontFamily: font.bold,
@@ -188,7 +190,7 @@ export const dashboardStyles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: '#11182780',
+    backgroundColor: color.scrim,
   },
   modal: {
     width: '100%',

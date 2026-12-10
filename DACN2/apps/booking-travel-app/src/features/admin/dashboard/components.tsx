@@ -1,3 +1,5 @@
+import { color, interaction, radius, space, touchTarget, typography } from '@/theme';
+import { ControlPressable } from '@/components/control';
 import { Asset } from 'expo-asset';
 import type { Href } from 'expo-router';
 import { router, usePathname } from 'expo-router';
@@ -80,43 +82,92 @@ export function openAdminDestination(destination: AdminDestination | 'overview',
   else onUnavailable(item.label);
 }
 
-function AdminText({ children, style, weight = 'regular', ...props }: PropsWithChildren<{ style?: object; weight?: keyof typeof ADMIN_FONT; accessibilityRole?: 'header' | 'text'; numberOfLines?: number }>) {
+function AdminText({ children, style, weight = 'regular', ...props }: PropsWithChildren<{ style?: object; weight?: keyof typeof ADMIN_FONT; accessibilityRole?: 'header' | 'text'; numberOfLines?: number; accessibilityLiveRegion?: 'none' | 'polite' | 'assertive' }>) {
   return <Text {...props} style={[{ color: ADMIN_COLORS.heading, fontFamily: ADMIN_FONT[weight] }, style]}>{children}</Text>;
 }
 
-export function AdminSidebar({ compact, onUnavailable, onLogout, apiMode = false }: { compact: boolean; onUnavailable: (label: string) => void; onLogout?: () => void; apiMode?: boolean }) {
+const ADMIN_MENU_GROUPS = [
+  { label: undefined, ids: ['overview'] },
+  { label: 'Tài khoản và chỗ ở', ids: ['users', 'ownerVerification', 'hotelModeration', 'hotels'] },
+  { label: 'Vận hành', ids: ['bookings', 'payments', 'reviews', 'promotions'] },
+  { label: 'Giám sát', ids: ['analytics', 'fraud', 'audit'] },
+] as const;
+
+export function AdminSidebar({
+  compact,
+  onUnavailable,
+  onLogout,
+  apiMode = false,
+  mobile = false,
+  email,
+  onNavigate,
+  onClose,
+}: {
+  compact: boolean;
+  onUnavailable: (label: string) => void;
+  onLogout?: () => void;
+  apiMode?: boolean;
+  mobile?: boolean;
+  email?: string;
+  onNavigate?: () => void;
+  onClose?: () => void;
+}) {
   const fraudSummary = useFraudSummary();
-  const pathname = usePathname();
-  const activeSection = adminSectionFromPath(pathname);
-  return <View style={[styles.sidebar, compact && styles.sidebarCompact]}>
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sidebarScroll} style={{ flex: 1 }}>
+  const activeSection = adminSectionFromPath(usePathname());
+  const fraudCount = fraudSummary.data?.badgeCount ?? 0;
+  return (
+    <View style={[styles.sidebar, compact && styles.sidebarCompact, mobile && styles.sidebarMobile]}>
       <View style={[styles.brand, compact && styles.brandCompact]}>
-        {compact ? <AdminText weight="bold" style={styles.brandShort}>BT</AdminText> : <>
-          <AdminText weight="bold" style={styles.brandTitle}>BOOKING TRAVEL</AdminText>
-          <AdminText weight="semibold" style={styles.brandSubtitle}>ADMIN CONSOLE</AdminText>
-        </>}
+        <View>
+          <AdminText weight={compact ? 'bold' : 'display'} style={styles.brandTitle}>{compact ? 'BT' : 'Booking Travel'}</AdminText>
+          {!compact ? <AdminText style={styles.brandSubtitle}>Quản trị hệ thống</AdminText> : null}
+        </View>
+        {onClose ? (
+          <ControlPressable inverseFocus accessibilityRole="button" accessibilityLabel="Đóng menu Admin" onPress={onClose} style={styles.closeNav}>
+            <AdminText style={styles.logoutLabel}>Đóng</AdminText>
+          </ControlPressable>
+        ) : null}
       </View>
-      {ADMIN_NAVIGATION.map((item) => {
-        const active = item.id === activeSection;
-        const available = isAdminDestinationAvailable(item.id, apiMode);
-        return <Pressable
-          key={item.id}
-          accessibilityLabel={item.label}
-          accessibilityRole="button"
-          accessibilityState={{ selected: active, disabled: !available }}
-          accessibilityHint={!available ? 'Chức năng chưa có dữ liệu thật' : undefined}
-          disabled={!available}
-          onPress={() => openAdminDestination(item.id, onUnavailable, apiMode)}
-          style={({ pressed }) => [styles.navItem, active && styles.navActive, !available && styles.navUnavailable, pressed && { opacity: 0.75 }]}
-        >
-          <SvgUri height={18} uri={Asset.fromModule(item.icon).uri} width={18} />
-          {!compact && <AdminText weight={active ? 'semibold' : 'medium'} numberOfLines={1} style={[styles.navLabel, !active && styles.navLabelInactive]}>{item.label}</AdminText>}
-          {item.id === 'fraud' && apiMode && (fraudSummary.data?.badgeCount ?? 0) > 0 ? <AdminText weight="bold" style={{ color: '#FFFFFF' }}>{fraudSummary.data!.badgeCount}</AdminText> : null}
-        </Pressable>;
-      })}
-    </ScrollView>
-    {onLogout ? <Pressable accessibilityLabel="Đăng xuất Admin" accessibilityRole="button" onPress={onLogout} style={styles.logoutButton}><AdminText weight="semibold" style={styles.logoutLabel}>Đăng xuất</AdminText></Pressable> : null}
-  </View>;
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sidebarScroll} style={styles.sidebarList}>
+        {ADMIN_MENU_GROUPS.map((group) => (
+          <View key={group.ids[0]} style={styles.navGroup}>
+            {!compact && group.label ? <AdminText weight="medium" style={styles.navGroupLabel}>{group.label}</AdminText> : null}
+            {ADMIN_NAVIGATION.filter((item) => group.ids.some((id) => id === item.id)).map((item) => {
+              const active = item.id === activeSection;
+              const available = isAdminDestinationAvailable(item.id, apiMode);
+              const label = mobile ? item.mobileLabel ?? item.label : item.label;
+              return (
+                <ControlPressable
+                  inverseFocus
+                  key={item.id}
+                  accessibilityLabel={label}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active, disabled: !available }}
+                  aria-current={active ? 'page' : undefined}
+                  accessibilityHint={!available ? 'Chức năng chưa có dữ liệu thật' : undefined}
+                  disabled={!available}
+                  onPress={() => { onNavigate?.(); openAdminDestination(item.id, onUnavailable, apiMode); }}
+                  style={({ pressed }) => [styles.navItem, active && styles.navActive, !available && styles.navUnavailable, pressed && styles.navPressed]}
+                >
+                  <SvgUri height={18} uri={Asset.fromModule(item.icon).uri} width={18} />
+                  {!compact ? <AdminText weight={active ? 'semibold' : 'medium'} style={[styles.navLabel, !active && styles.navLabelInactive]}>{label}</AdminText> : null}
+                  {item.id === 'fraud' && apiMode && fraudCount > 0 ? <AdminText weight="bold" style={styles.navBadge}>{fraudCount}</AdminText> : null}
+                </ControlPressable>
+              );
+            })}
+          </View>
+        ))}
+      </ScrollView>
+      {onLogout ? (
+        <View style={styles.sidebarFooter}>
+          {email ? <AdminText numberOfLines={2} style={styles.sidebarEmail}>{email}</AdminText> : null}
+          <ControlPressable inverseFocus accessibilityLabel="Đăng xuất Admin" accessibilityRole="button" onPress={onLogout} style={styles.logoutButton}>
+            <AdminText weight="semibold" style={styles.logoutLabel}>Đăng xuất</AdminText>
+          </ControlPressable>
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
 export function DashboardKpiCard({ kpi, loading = false, onRetry }: { kpi: DashboardKpi; loading?: boolean; onRetry?: () => void }) {
@@ -189,21 +240,29 @@ export function DashboardSkeleton({ stacked = false }: { stacked?: boolean }) {
 export { AdminText };
 
 const styles = StyleSheet.create({
-  sidebar: { width: 236, backgroundColor: ADMIN_COLORS.sidebar },
+  sidebar: { width: 252, backgroundColor: color.primary },
   sidebarCompact: { width: 64 },
-  sidebarScroll: { paddingHorizontal: 16, paddingTop: 22, paddingBottom: 20, gap: 3 },
-  brand: { paddingBottom: 16, gap: 3 },
-  brandCompact: { alignItems: 'center', height: 57 },
-  brandTitle: { color: '#FFFFFF', fontSize: 17, lineHeight: 24 },
-  brandShort: { color: '#FFFFFF', fontSize: 17, lineHeight: 24 },
-  brandSubtitle: { color: 'rgba(255,255,255,0.65)', fontSize: 10, lineHeight: 14 },
-  navItem: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, borderRadius: 9 },
-  navActive: { backgroundColor: ADMIN_COLORS.sidebarActive },
+  sidebarMobile: { flex: 1, width: '100%' },
+  sidebarList: { flex: 1 },
+  sidebarScroll: { paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.md },
+  brand: { paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: color.secondary },
+  brandCompact: { justifyContent: 'center' },
+  brandTitle: { ...typography.heading, color: color.primaryForeground },
+  brandSubtitle: { ...typography.caption, color: color.primarySoft },
+  closeNav: { minHeight: touchTarget.standard, justifyContent: 'center', paddingHorizontal: space.sm },
+  navGroup: { gap: space.xs },
+  navGroupLabel: { ...typography.caption, color: color.primarySoft, paddingLeft: space.md },
+  navItem: { minHeight: touchTarget.compact, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.md, borderLeftWidth: 2, borderLeftColor: 'transparent' },
+  navActive: { backgroundColor: color.secondary, borderLeftColor: color.accent },
   navUnavailable: { opacity: 0.55 },
-  navLabel: { fontSize: 13, lineHeight: 18, color: '#FFFFFF' },
-  navLabelInactive: { color: 'rgba(255,255,255,0.82)' },
-  logoutButton: { minHeight: 48, marginHorizontal: 16, marginBottom: 16, paddingHorizontal: 12, justifyContent: 'center', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.2)' },
-  logoutLabel: { color: '#FFFFFF', fontSize: 13 },
+  navPressed: { opacity: interaction.pressedOpacity },
+  navLabel: { ...typography.label, color: color.primaryForeground, flex: 1, minWidth: 0 },
+  navLabelInactive: { color: color.primarySoft },
+  navBadge: { ...typography.caption, backgroundColor: color.accent, color: color.accentForeground, paddingHorizontal: space.xs, borderRadius: radius.sm },
+  sidebarFooter: { borderTopWidth: 1, borderTopColor: color.secondary, paddingHorizontal: space.lg, paddingTop: space.sm },
+  sidebarEmail: { ...typography.caption, color: color.primarySoft },
+  logoutButton: { minHeight: touchTarget.standard, justifyContent: 'center' },
+  logoutLabel: { ...typography.label, color: color.primaryForeground },
   kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   kpiCard: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 110, padding: 14, gap: 8, backgroundColor: ADMIN_COLORS.surface, borderColor: ADMIN_COLORS.border, borderWidth: 1, borderRadius: 12 },
   kpiLabel: { fontSize: 12, lineHeight: 17, color: ADMIN_COLORS.secondaryText },
@@ -243,7 +302,7 @@ const styles = StyleSheet.create({
   skeletonKpiStacked: { flexBasis: '47%' },
   skeletonMiddleStacked: { flexDirection: 'column' },
   skeletonFullWidth: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%' },
-  skeletonSurface: { backgroundColor: '#E9EEF5', borderColor: '#E9EEF5' },
+  skeletonSurface: { backgroundColor: color.surfaceSubtle, borderColor: color.surfaceSubtle },
 });
 
 export const dashboardStyles = styles;
