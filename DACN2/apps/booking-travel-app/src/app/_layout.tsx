@@ -1,5 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
+import { useFonts } from "expo-font";
+import { APP_FONTS } from "@/theme/fonts";
+import { color } from "@/theme";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -8,6 +11,7 @@ import { clearOwnerDashboardCache } from "@/features/hotel-owner/dashboard/model
 import { registerPushDeviceToken } from "@/features/notifications";
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   const [queryClient] = useState(() => new QueryClient());
   const session = useTravelerStore((state) => state.session);
   const apiSession = session?.mode === "api" ? session : undefined;
@@ -45,10 +49,12 @@ export default function RootLayout() {
       }),
     [queryClient],
   );
+  if (!fontsLoaded && !fontError) return null;
+
   return (
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.background } }} />
         <StatusBar style="auto" />
       </SafeAreaProvider>
     </QueryClientProvider>

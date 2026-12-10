@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/be-vietnam-pro": "^0.4.1",
+    "@expo-google-fonts/playfair-display": "^0.4.2",
     "@expo/metro-runtime": "~58.0.17",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.2.1",
@@ -52,6 +53,7 @@
     "test:traveler": "node --experimental-strip-types --test test/traveler-logic.test.mjs test/hotel-discovery.test.mjs test/hotel-map.test.mjs test/nearby-search.test.mjs test/nearby-places.test.mjs test/room-list.test.mjs test/booking-model.test.mjs test/booking-history.test.mjs test/payment-model.test.mjs test/payment-state.test.mjs test/stay-context.test.mjs test/favorites.test.mjs",
     "test:owner-dashboard": "node --experimental-strip-types --test test/owner-dashboard.test.mjs",
     "test:admin": "node --experimental-strip-types --test test/admin-dashboard.test.mjs test/admin-modules.test.mjs",
+    "test:design-system": "node --experimental-strip-types --test test/design-system.test.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
   },
