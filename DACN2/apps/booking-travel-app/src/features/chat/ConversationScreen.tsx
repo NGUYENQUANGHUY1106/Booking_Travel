@@ -1,3 +1,4 @@
+import { color } from '@/theme';
 import { useCallback, useState } from "react";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/services/api-client';
@@ -316,7 +317,7 @@ const styles = StyleSheet.create({
   mineText: { color: colors.white },
   sender: { color: colors.primaryDark, fontSize: 12 },
   time: { color: colors.muted, fontSize: 11, textAlign: "right" },
-  mineTime: { color: "#DBEAFE" },
+  mineTime: { color: color.primarySoft },
   error: { color: colors.error, fontSize: 13 },
   composer: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   input: {

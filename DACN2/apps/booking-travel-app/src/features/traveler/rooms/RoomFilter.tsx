@@ -1,4 +1,6 @@
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { color, radius, space, touchTarget, typography } from '@/theme';
+import { ControlPressable } from "@/components/control";
+import { Modal, ScrollView, StyleSheet, View } from "react-native";
 
 import { colors } from "../theme";
 import { T } from "../ui";
@@ -25,15 +27,16 @@ function Chips({
       {items.map((item) => {
         const active = values.includes(item.value);
         return (
-          <Pressable
+          <ControlPressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: active }}
+            aria-checked={active}
             key={item.value}
             onPress={() => onChange(toggle(values, item.value))}
             style={[styles.chip, active && styles.chipActive]}
           >
             <T style={[styles.chipText, active && styles.chipTextActive]}>{item.label}</T>
-          </Pressable>
+          </ControlPressable>
         );
       })}
     </View>
@@ -68,8 +71,8 @@ export function RoomFilter({
   return (
     <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.header}><T weight="bold" style={styles.title}>Lọc và sắp xếp phòng</T><Pressable onPress={onClose}><T style={styles.close}>Đóng</T></Pressable></View>
+        <View accessibilityViewIsModal style={styles.sheet}>
+          <View style={styles.header}><T weight="bold" style={styles.title}>Lọc và sắp xếp phòng</T><ControlPressable accessibilityRole="button" onPress={onClose} style={styles.closeButton}><T style={styles.close}>Đóng</T></ControlPressable></View>
           <ScrollView contentContainerStyle={styles.body}>
             <T weight="semibold">Sắp xếp</T>
             <Chips items={sorts} values={[filters.sort]} onChange={(values) => set("sort", (values.at(-1) as RoomSort | undefined) ?? "priceAsc")} />
@@ -79,8 +82,8 @@ export function RoomFilter({
             {amenities.length ? <><T weight="semibold">Tiện nghi</T><Chips items={amenities} values={filters.amenities} onChange={(value) => set("amenities", value)} /></> : null}
           </ScrollView>
           <View style={styles.footer}>
-            <Pressable onPress={() => onChange(EMPTY_ROOM_FILTERS)} style={[styles.action, styles.reset]}><T style={styles.resetText}>Xóa bộ lọc</T></Pressable>
-            <Pressable onPress={onClose} style={[styles.action, styles.apply]}><T weight="semibold" style={styles.applyText}>Xem kết quả</T></Pressable>
+            <ControlPressable accessibilityRole="button" onPress={() => onChange(EMPTY_ROOM_FILTERS)} style={[styles.action, styles.reset]}><T style={styles.resetText}>Xóa bộ lọc</T></ControlPressable>
+            <ControlPressable accessibilityRole="button" onPress={onClose} style={[styles.action, styles.apply]}><T weight="semibold" style={styles.applyText}>Xem kết quả</T></ControlPressable>
           </View>
         </View>
       </View>
@@ -89,19 +92,20 @@ export function RoomFilter({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "#0F172A88" },
-  sheet: { maxHeight: "88%", borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: colors.white },
-  header: { padding: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: colors.line },
+  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: color.scrim },
+  sheet: { maxHeight: "88%", borderTopLeftRadius: radius.overlay, borderTopRightRadius: radius.overlay, backgroundColor: colors.white },
+  header: { padding: space.lg, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: colors.line },
   title: { color: colors.navy, fontSize: 18 },
+  closeButton: { minHeight: touchTarget.compact, paddingHorizontal: space.sm, justifyContent: 'center' },
   close: { color: colors.primary },
-  body: { padding: 18, gap: 12 },
+  body: { padding: space.lg, gap: 12 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { minHeight: 40, justifyContent: "center", paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line, borderRadius: 20 },
-  chipActive: { borderColor: colors.primary, backgroundColor: "#DBEAFE" },
+  chip: { minHeight: 40, justifyContent: "center", paddingHorizontal: 12, borderWidth: 1, borderColor: color.borderControl, borderRadius: radius.md },
+  chipActive: { borderColor: colors.primary, backgroundColor: color.primarySoft },
   chipText: { color: colors.gray, fontSize: 12 },
-  chipTextActive: { color: colors.primaryDark, fontWeight: "700" },
+  chipTextActive: { color: colors.primaryDark, fontFamily: typography.family.semibold },
   footer: { padding: 16, flexDirection: "row", gap: 10, borderTopWidth: 1, borderTopColor: colors.line },
-  action: { flex: 1, minHeight: 46, alignItems: "center", justifyContent: "center", borderRadius: 12 },
+  action: { flex: 1, minHeight: touchTarget.standard, alignItems: "center", justifyContent: "center", borderRadius: 12 },
   reset: { borderWidth: 1, borderColor: colors.primary },
   apply: { backgroundColor: colors.primary },
   resetText: { color: colors.primary },

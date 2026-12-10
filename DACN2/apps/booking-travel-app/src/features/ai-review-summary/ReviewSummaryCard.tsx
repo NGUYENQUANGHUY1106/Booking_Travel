@@ -1,3 +1,4 @@
+import { color, semantic } from '@/theme';
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -13,9 +14,9 @@ import { useTravelerStore } from "@/features/traveler/store";
 import { apiClient } from "@/services/api-client";
 
 const sentiment = {
-  POSITIVE: { label: "Tích cực", color: "#18754b" },
-  NEUTRAL: { label: "Trung lập", color: "#526279" },
-  NEGATIVE: { label: "Tiêu cực", color: "#b93829" },
+  POSITIVE: { label: "Tích cực", color: color.success },
+  NEUTRAL: { label: "Trung lập", color: color.muted },
+  NEGATIVE: { label: "Tiêu cực", color: color.danger },
 };
 
 type SummaryResponse = {
@@ -222,7 +223,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: "#fff",
     borderRadius: 16,
-    borderColor: "#dbe5f4",
+    borderColor: color.border,
     borderWidth: 1,
     padding: 16,
     gap: 10,
@@ -232,7 +233,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 16,
-    backgroundColor: "#0f172a88",
+    backgroundColor: color.scrim,
   },
   report: { width: "100%", maxWidth: 640, maxHeight: "90%" },
   reportHeader: {
@@ -244,9 +245,9 @@ const styles = StyleSheet.create({
   },
   reportScroll: { flexGrow: 0, flexShrink: 1 },
   reportContent: { gap: 10 },
-  title: { fontSize: 17, fontWeight: "700", color: "#17243b" },
-  label: { fontSize: 14, fontWeight: "600", color: "#17243b" },
-  muted: { fontSize: 14, lineHeight: 20, color: "#526279" },
+  title: { fontSize: 17, fontWeight: "700", color: color.foreground },
+  label: { fontSize: 14, fontWeight: "600", color: color.foreground },
+  muted: { fontSize: 14, lineHeight: 20, color: color.muted },
   metric: {
     flexDirection: "row",
     alignItems: "center",
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
   track: {
     flex: 1,
     minWidth: 48,
-    backgroundColor: "#e9eff7",
+    backgroundColor: color.surfaceSubtle,
     borderRadius: 8,
     height: 7,
     overflow: "hidden",
@@ -268,7 +269,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 14,
     borderRadius: 10,
-    backgroundColor: "#eaf1ff",
+    backgroundColor: semantic.ai.surface,
   },
-  buttonText: { fontWeight: "700", color: "#1c50bc" },
+  buttonText: { fontWeight: "700", color: semantic.ai.text },
 });

@@ -1,3 +1,4 @@
+import { color } from '@/theme';
 import { useDisplayMoney, useTravelerLanguage } from '../display-preferences';
 import { useState } from "react";
 import {
@@ -132,8 +133,8 @@ const styles = StyleSheet.create({
   card: { overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.white },
   selected: { borderWidth: 2, borderColor: colors.primary },
   photo: { width: "100%", height: 210 },
-  placeholder: { alignItems: "center", justifyContent: "center", backgroundColor: "#E8EFF8" },
-  counter: { position: "absolute", right: 12, bottom: 12, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 14, backgroundColor: "#0F172ACC" },
+  placeholder: { alignItems: "center", justifyContent: "center", backgroundColor: color.primarySoft },
+  counter: { position: "absolute", right: 12, bottom: 12, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 14, backgroundColor: color.primary },
   counterText: { color: colors.white, fontSize: 12 },
   content: { padding: 15, gap: 7 },
   name: { color: colors.navy, fontSize: 18 },

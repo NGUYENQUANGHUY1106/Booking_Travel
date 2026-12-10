@@ -1,3 +1,4 @@
+import { risk } from '@/theme';
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -51,6 +52,9 @@ const STATUS: Record<FraudFlagStatus, string> = {
   INSUFFICIENT_EVIDENCE: "Không đủ bằng chứng",
   CLEARED: "Tín hiệu không còn",
 };
+const SEVERITY_TONE = { LOW: 'risk-low', MEDIUM: 'risk-medium', HIGH: 'risk-high' } as const;
+const SEVERITY_INK = { LOW: risk.low.text, MEDIUM: risk.medium.text, HIGH: risk.high.text } as const;
+
 const SEVERITY: Record<FraudSeverity, string> = {
   LOW: "Thấp",
   MEDIUM: "Trung bình",
@@ -679,12 +683,12 @@ export function FraudDetailScreen({ id }: { id: string }) {
         <>
           <AdminCard
             title={DETECTOR[flag.detectorId] ?? flag.detectorId}
-            tone={flag.severity === "HIGH" ? "red" : "yellow"}
+            tone={SEVERITY_TONE[flag.severity]}
           >
             <AdminText weight="semibold">
               Case #{flag.id} · Tín hiệu nghi vấn
             </AdminText>
-            <AdminText weight="semibold">
+            <AdminText weight="semibold" style={{ color: SEVERITY_INK[flag.severity] }}>
               Điểm ưu tiên điều tra: {flag.score}/100 · Mức{" "}
               {SEVERITY[flag.severity]}
             </AdminText>

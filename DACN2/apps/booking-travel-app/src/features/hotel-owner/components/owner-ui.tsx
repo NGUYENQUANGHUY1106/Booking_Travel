@@ -1,9 +1,11 @@
-import { router } from 'expo-router';
+import { ControlPressable } from '@/components/control';
+import { router, usePathname } from 'expo-router';
+import { Breadcrumb } from '@/components/layout-navigation';
+import { OWNER_WORKSPACE_NAV, ownerWorkspaceArea } from '../navigation/workspace-navigation';
 import type { PropsWithChildren, ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleProp,
@@ -12,9 +14,12 @@ import {
   TextInput,
   View,
   ViewStyle,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { breakpoint, color, interaction, radius, semantic, space, touchTarget, typography } from '@/theme';
+import { useControlFocus, useControlHover } from '@/theme/control-focus';
 import { ownerColors } from '../styles/tokens';
 
 const MAX_CONTENT_WIDTH = 520;
@@ -43,6 +48,8 @@ export function OwnerScaffold({
   style,
   testID,
 }: OwnerScaffoldProps) {
+  const { width } = useWindowDimensions();
+  const desktop = Platform.OS === 'web' && width >= breakpoint.desktop;
   const content = <View style={[styles.content, style]}>{children}</View>;
 
   return (
@@ -54,7 +61,7 @@ export function OwnerScaffold({
         <OwnerHeader overline={overline} title={title} />
         {scroll ? (
           <ScrollView
-            contentContainerStyle={[styles.scrollContent, footer ? { paddingBottom: footerPadding } : null]}
+            contentContainerStyle={[styles.scrollContent, desktop && styles.workspaceWidth, footer ? { paddingBottom: footerPadding } : null]}
             keyboardShouldPersistTaps="handled"
             refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={ownerColors.primary} /> : undefined}
             showsVerticalScrollIndicator={false}
@@ -62,19 +69,26 @@ export function OwnerScaffold({
             {content}
           </ScrollView>
         ) : (
-          <View style={[styles.flex, footer ? styles.withFooter : null]}>{content}</View>
+          <View style={[styles.scrollContent, styles.flex, desktop && styles.workspaceWidth, footer ? styles.withFooter : null]}>{content}</View>
         )}
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
+        {footer ? <View style={[styles.footer, desktop && styles.workspaceWidth]}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 export function OwnerHeader({ title, overline }: { title: string; overline?: string }) {
+  const { width } = useWindowDimensions();
+  const pathname = usePathname();
+  const desktop = Platform.OS === 'web' && width >= breakpoint.desktop;
+  const crumb = desktop && pathname.startsWith('/hotel-owner/screen/')
+    ? OWNER_WORKSPACE_NAV.find((item) => item.id === ownerWorkspaceArea(pathname))
+    : undefined;
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, desktop && styles.workspaceWidth]}>
+      {crumb ? <Breadcrumb label={crumb.label} href={crumb.href} /> : null}
       {overline ? <Text style={styles.overline}>{overline}</Text> : null}
-      <Text numberOfLines={2} style={styles.headerTitle}>
+      <Text accessibilityRole="header" numberOfLines={2} style={styles.headerTitle}>
         {title}
       </Text>
     </View>
@@ -94,8 +108,10 @@ export function OwnerButton({
   danger?: boolean;
   disabled?: boolean;
 }) {
+  const { hovered, hoverHandlers } = useControlHover();
   return (
-    <Pressable
+    <ControlPressable
+      {...hoverHandlers}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
@@ -105,12 +121,13 @@ export function OwnerButton({
         styles.button,
         secondary && styles.buttonSecondary,
         danger && styles.buttonDanger,
+        hovered && !disabled && !secondary && !danger && styles.buttonHover,
         disabled && styles.buttonDisabled,
         pressed && !disabled && styles.buttonPressed,
       ]}
     >
-      <Text style={[styles.buttonText, secondary && styles.buttonSecondaryText, danger && styles.buttonDangerText]}>{label}</Text>
-    </Pressable>
+      <Text style={[styles.buttonText, secondary && styles.buttonSecondaryText, danger && styles.buttonDangerText, disabled && styles.buttonDisabledText]}>{label}</Text>
+    </ControlPressable>
   );
 }
 
@@ -137,16 +154,18 @@ export function FieldCard({
   onBlur?: () => void;
   compact?: boolean;
 }) {
+  const focus = useControlFocus();
   return (
     <View style={styles.fieldGroup}>
       {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
-      <View style={[styles.fieldCard, compact && styles.fieldCardCompact]}>
+      <View style={[styles.fieldCard, compact && styles.fieldCardCompact, onChangeText && styles.editableField, onChangeText && focus.ring]}>
         {onChangeText ? (
           <TextInput
             accessibilityLabel={label}
             multiline={multiline}
             onChangeText={onChangeText}
-            onBlur={onBlur}
+            onFocus={focus.onFocus}
+            onBlur={() => { focus.onBlur(); onBlur?.(); }}
             placeholder={placeholder}
             placeholderTextColor={ownerColors.muted}
             style={[styles.fieldValue, multiline && styles.multiline, compact && multiline && styles.compactMultiline]}
@@ -172,7 +191,7 @@ export function StatusPanel({
 }) {
   return (
     <View style={[styles.status, styles[`status_${tone}`]]}>
-      <Text style={[styles.statusTitle, styles[`statusTitle_${tone}`]]}>● {title}</Text>
+      <Text accessibilityRole="header" style={[styles.statusTitle, styles[`statusTitle_${tone}`]]}>{title}</Text>
       <Text style={styles.statusBody}>{body}</Text>
     </View>
   );
@@ -185,9 +204,9 @@ export function SectionTitle({ children }: PropsWithChildren) {
 export function BackRow({ title }: { title: string }) {
   return (
     <View style={styles.backRow}>
-      <Pressable accessibilityLabel="Quay lại" onPress={() => router.back()} style={styles.backButton}>
+      <ControlPressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={() => router.back()} style={styles.backButton}>
         <Text style={styles.backIcon}>‹</Text>
-      </Pressable>
+      </ControlPressable>
       <Text style={styles.backTitle}>{title}</Text>
       <View style={styles.backSpacer} />
     </View>
@@ -223,23 +242,24 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MAX_CONTENT_WIDTH,
     alignSelf: 'center',
-    minHeight: 74,
+    minHeight: 64,
     justifyContent: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
     backgroundColor: ownerColors.surface,
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: color.border,
   },
   overline: {
     color: ownerColors.primary,
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: typography.family.bold,
     lineHeight: 14,
     letterSpacing: 0.35,
     marginBottom: 3,
   },
-  headerTitle: { color: ownerColors.text, fontSize: 21, fontWeight: '700', lineHeight: 28 },
+  headerTitle: { color: ownerColors.text, fontSize: 21, fontFamily: typography.family.bold, lineHeight: 28 },
+  workspaceWidth: { maxWidth: 1120 },
   scrollContent: { flexGrow: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   withFooter: { paddingBottom: 82 },
   content: { flex: 1, width: '100%', alignSelf: 'stretch', padding: 16, gap: 12 },
@@ -257,45 +277,48 @@ const styles = StyleSheet.create({
   },
   button: {
     width: '100%',
-    minHeight: 40,
+    minHeight: touchTarget.standard,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,
     backgroundColor: ownerColors.primary,
     paddingHorizontal: 16,
   },
-  buttonPressed: { opacity: 0.82 },
-  buttonDisabled: { backgroundColor: ownerColors.disabled },
-  buttonSecondary: { backgroundColor: '#DBEAFE' },
-  buttonDanger: { backgroundColor: '#FEE2E2', borderWidth: 1, borderColor: '#FCA5A5' },
-  buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  buttonHover: { backgroundColor: color.primaryHover },
+  buttonPressed: { opacity: interaction.pressedOpacity },
+  buttonDisabled: { backgroundColor: interaction.disabled.background, borderColor: interaction.disabled.background },
+  buttonDisabledText: { color: interaction.disabled.foreground },
+  buttonSecondary: { backgroundColor: color.primarySoft },
+  buttonDanger: { backgroundColor: semantic.danger.surface, borderWidth: 1, borderColor: semantic.danger.text },
+  buttonText: { color: color.primaryForeground, fontSize: 16, fontFamily: typography.family.bold, },
   buttonSecondaryText: { color: ownerColors.primaryDark },
-  buttonDangerText: { color: '#B91C1C' },
-  card: { borderRadius: 12, backgroundColor: ownerColors.surface, padding: 14, gap: 8 },
+  buttonDangerText: { color: color.danger },
+  card: { borderRadius: radius.lg, backgroundColor: color.surface, padding: space.lg, gap: space.sm },
   fieldGroup: { gap: 8 },
-  fieldLabel: { color: ownerColors.muted, fontSize: 14, fontWeight: '700' },
-  fieldCard: { minHeight: 78, justifyContent: 'center', borderRadius: 12, backgroundColor: '#FFFFFF', padding: 14, gap: 8 },
+  fieldLabel: { color: ownerColors.muted, fontSize: 14, fontFamily: typography.family.bold, },
+  fieldCard: { minHeight: 78, justifyContent: 'center', borderRadius: 12, backgroundColor: color.surface, padding: space.md, gap: space.sm },
+  editableField: { borderColor: color.borderControl, borderWidth: 1 },
   fieldCardCompact: { minHeight: 68, paddingVertical: 10 },
-  fieldValue: { padding: 0, color: ownerColors.text, fontSize: 16, fontWeight: '700', lineHeight: 22 },
+  fieldValue: { padding: 0, color: ownerColors.text, fontSize: 16, fontFamily: typography.family.bold, lineHeight: 22 },
   multiline: { minHeight: 44, textAlignVertical: 'top' },
   compactMultiline: { minHeight: 22 },
-  fieldHint: { color: ownerColors.muted, fontSize: 14, lineHeight: 20 },
-  status: { borderRadius: 12, padding: 16, gap: 10 },
-  status_blue: { backgroundColor: '#D9E9FE' },
+  fieldHint: { color: ownerColors.muted, fontFamily: typography.family.regular, fontSize: 14, lineHeight: 20 },
+  status: { borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+  status_blue: { backgroundColor: semantic.info.surface },
   status_yellow: { backgroundColor: ownerColors.yellowSoft },
-  status_red: { backgroundColor: '#F3F4F6' },
+  status_red: { backgroundColor: semantic.danger.surface },
   status_purple: { backgroundColor: ownerColors.aiSoft },
-  statusTitle: { fontSize: 16, fontWeight: '700' },
-  statusTitle_blue: { color: ownerColors.success },
+  statusTitle: { fontSize: 16, fontFamily: typography.family.bold, },
+  statusTitle_blue: { color: color.info },
   statusTitle_yellow: { color: ownerColors.warning },
   statusTitle_red: { color: ownerColors.danger },
   statusTitle_purple: { color: ownerColors.ai },
-  statusBody: { color: ownerColors.muted, fontSize: 14, lineHeight: 21 },
-  sectionTitle: { color: ownerColors.textModern, fontSize: 17, fontWeight: '700', lineHeight: 24 },
+  statusBody: { color: ownerColors.muted, fontFamily: typography.family.regular, fontSize: 14, lineHeight: 21 },
+  sectionTitle: { color: ownerColors.textModern, fontSize: 17, fontFamily: typography.family.bold, lineHeight: 24 },
   backRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   backButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   backIcon: { color: ownerColors.primary, fontSize: 32, lineHeight: 34 },
-  backTitle: { color: ownerColors.textModern, fontSize: 20, fontWeight: '700' },
+  backTitle: { color: ownerColors.textModern, fontSize: 20, fontFamily: typography.family.bold, },
   backSpacer: { width: 38 },
   tabIcon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
 });

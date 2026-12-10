@@ -1,3 +1,5 @@
+import { ValidationMessage } from '@/components/control';
+import { color, interaction } from '@/theme';
 import { router } from "expo-router";
 import { Switch, View } from "react-native";
 import { useTravelerStore } from "@/features/traveler/store";
@@ -32,6 +34,8 @@ export function NotificationPreferencesScreen() {
                 <Switch
                   accessibilityLabel={`${label} · ${channel}`}
                   value={query.data?.[key] ?? true}
+                  trackColor={{ false: color.borderControl, true: color.primary }}
+                  thumbColor={update.isPending ? interaction.disabled.background : color.surface}
                   disabled={update.isPending}
                   onValueChange={(value) => update.mutate({ [key]: value })}
                 />
@@ -39,7 +43,7 @@ export function NotificationPreferencesScreen() {
             ))}
           </Card>
         ))}
-        {update.isError ? <T accessibilityRole="alert">Chưa lưu được. Vui lòng thử lại.</T> : null}
+        {update.isError ? <ValidationMessage accessibilityRole="alert">Chưa lưu được. Vui lòng thử lại.</ValidationMessage> : null}
       </> : null}
     </TravelerScaffold>
   );

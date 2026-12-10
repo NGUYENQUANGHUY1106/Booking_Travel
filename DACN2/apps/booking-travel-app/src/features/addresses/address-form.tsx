@@ -1,3 +1,4 @@
+import { color, semantic } from '@/theme';
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -322,12 +323,12 @@ export function AddressForm({
 
 const styles = StyleSheet.create({
   container: { gap: 16 },
-  heading: { color: "#101828", fontSize: 22, fontWeight: "700" },
+  heading: { color: color.foreground, fontSize: 22, fontWeight: "700" },
   segmented: {
     flexDirection: "row",
     padding: 4,
     borderRadius: 12,
-    backgroundColor: "#F2F4F7",
+    backgroundColor: color.surfaceSubtle,
   },
   segment: {
     flex: 1,
@@ -336,23 +337,23 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     alignItems: "center",
   },
-  segmentActive: { backgroundColor: "#FFFFFF" },
-  segmentText: { color: "#667085", fontSize: 13, fontWeight: "600" },
-  segmentTextActive: { color: "#175CD3" },
+  segmentActive: { backgroundColor: color.surface },
+  segmentText: { color: color.muted, fontSize: 13, fontWeight: "600" },
+  segmentTextActive: { color: color.primary },
   field: { gap: 6 },
-  label: { color: "#344054", fontSize: 14, fontWeight: "600" },
+  label: { color: color.foreground, fontSize: 14, fontWeight: "600" },
   input: {
     minHeight: 48,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: "#D0D5DD",
+    borderColor: color.borderControl,
     borderRadius: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: color.surface,
   },
-  hint: { color: "#667085", fontSize: 12 },
+  hint: { color: color.muted, fontSize: 12 },
   suggestions: {
     borderWidth: 1,
-    borderColor: "#EAECF0",
+    borderColor: color.border,
     borderRadius: 10,
     overflow: "hidden",
   },
@@ -361,29 +362,29 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#EAECF0",
+    borderBottomColor: color.border,
   },
   preview: {
     padding: 14,
     borderRadius: 12,
-    backgroundColor: "#EFF8FF",
+    backgroundColor: semantic.info.surface,
     gap: 5,
   },
   previewLabel: {
-    color: "#175CD3",
+    color: color.primary,
     fontSize: 12,
     fontWeight: "700",
     textTransform: "uppercase",
   },
-  previewText: { color: "#1849A9", lineHeight: 21 },
+  previewText: { color: color.info, lineHeight: 21 },
   transitionBox: {
     padding: 14,
     borderRadius: 12,
-    backgroundColor: "#FFFAEB",
+    backgroundColor: semantic.warning.surface,
     gap: 6,
   },
-  transitionTitle: { color: "#93370D", fontWeight: "700" },
-  transitionItem: { color: "#7A2E0E" },
-  warningText: { color: "#B54708", fontSize: 12, lineHeight: 18 },
-  errorText: { color: "#B42318" },
+  transitionTitle: { color: color.warning, fontWeight: "700" },
+  transitionItem: { color: color.warning },
+  warningText: { color: color.warning, fontSize: 12, lineHeight: 18 },
+  errorText: { color: color.danger },
 });

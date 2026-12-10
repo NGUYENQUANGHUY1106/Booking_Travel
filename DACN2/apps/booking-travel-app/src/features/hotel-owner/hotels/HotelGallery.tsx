@@ -1,3 +1,4 @@
+import { color } from '@/theme';
 import { useRef, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -43,9 +44,9 @@ const styles = StyleSheet.create({
   thumbWrap: { width: 112, gap: 4 },
   thumb: { width: 112, height: 84, borderRadius: 10, backgroundColor: ownerColors.primarySoft },
   coverBadge: { color: ownerColors.primaryDark, fontSize: 12, fontWeight: '700' },
-  viewer: { flex: 1, backgroundColor: '#111827', paddingHorizontal: 16, paddingVertical: 36, justifyContent: 'center', gap: 16 },
+  viewer: { flex: 1, backgroundColor: color.primary, paddingHorizontal: 16, paddingVertical: 36, justifyContent: 'center', gap: 16 },
   full: { width: '100%', height: '65%' },
-  counter: { color: '#FFFFFF', textAlign: 'center', fontSize: 16, fontWeight: '700' },
+  counter: { color: color.primaryForeground, textAlign: 'center', fontSize: 16, fontWeight: '700' },
   viewerActions: { flexDirection: 'row', gap: 12 },
   viewerAction: { flex: 1, minWidth: 0 },
 });

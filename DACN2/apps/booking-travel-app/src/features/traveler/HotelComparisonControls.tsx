@@ -1,3 +1,4 @@
+import { color } from '@/theme';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { useTravelerStore } from './store';
@@ -41,6 +42,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 12,
   },
-  selected: { backgroundColor: '#EFF6FF' },
+  selected: { backgroundColor: color.primarySoft },
   disabled: { opacity: 0.55 },
 });

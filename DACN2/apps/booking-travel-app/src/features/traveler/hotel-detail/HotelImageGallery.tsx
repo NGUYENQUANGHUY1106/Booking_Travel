@@ -1,9 +1,10 @@
+import { ControlPressable } from '@/components/control';
+import { color } from '@/theme';
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -117,7 +118,7 @@ export function HotelImageGallery({
           showsHorizontalScrollIndicator={false}
         >
           {ordered.map((image, imageIndex) => (
-            <Pressable
+            <ControlPressable accessibilityRole="button"
               accessibilityLabel={`Mở ảnh ${imageIndex + 1} trên ${ordered.length}`}
               key={image.id}
               onPress={() => open(imageIndex)}
@@ -126,7 +127,7 @@ export function HotelImageGallery({
                 style={[styles.hero, { width }]}
                 url={image.url}
               />
-            </Pressable>
+            </ControlPressable>
           ))}
         </ScrollView>
         <View style={styles.counter}>
@@ -142,9 +143,9 @@ export function HotelImageGallery({
           showsHorizontalScrollIndicator={false}
         >
           {ordered.slice(1, 5).map((image, imageIndex) => (
-            <Pressable key={image.id} onPress={() => open(imageIndex + 1)}>
+            <ControlPressable accessibilityRole="button" key={image.id} accessibilityLabel={`Xem ảnh ${imageIndex + 2}`} onPress={() => open(imageIndex + 1)}>
               <GalleryPhoto style={styles.thumbnail} url={image.url} />
-            </Pressable>
+            </ControlPressable>
           ))}
         </ScrollView>
       ) : null}
@@ -164,9 +165,8 @@ export function HotelImageGallery({
             <T weight="semibold" style={styles.modalText}>
               {index + 1}/{ordered.length}
             </T>
-            <Pressable
+            <ControlPressable inverseFocus accessibilityRole="button"
               accessibilityLabel="Đóng bộ sưu tập"
-              accessibilityRole="button"
               hitSlop={12}
               onPress={() => setVisible(false)}
               style={styles.close}
@@ -174,7 +174,7 @@ export function HotelImageGallery({
               <T weight="bold" style={styles.modalText}>
                 ×
               </T>
-            </Pressable>
+            </ControlPressable>
           </View>
           <ScrollView
             contentContainerStyle={styles.modalContent}
@@ -209,13 +209,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 32,
-    backgroundColor: "#E8EFF8",
+    backgroundColor: color.primarySoft,
   },
   photoFrame: {
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    backgroundColor: "#E8EFF8",
+    backgroundColor: color.primarySoft,
   },
   placeholderText: { color: colors.muted, textAlign: "center" },
   counter: {
@@ -225,12 +225,12 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    backgroundColor: "rgba(15,23,42,0.78)",
+    backgroundColor: color.scrim,
   },
   counterText: { color: colors.white, fontSize: 12 },
   thumbnails: { gap: 8, padding: 12 },
   thumbnail: { width: 106, height: 74, borderRadius: 10 },
-  modal: { flex: 1, backgroundColor: "#020617" },
+  modal: { flex: 1, backgroundColor: color.primary },
   modalHeader: {
     position: "absolute",
     left: 0,
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(15,23,42,0.82)",
+    backgroundColor: color.primary,
   },
   modalScroll: { flex: 1 },
   modalContent: { alignItems: "stretch" },

@@ -1,3 +1,6 @@
+import { ValidationMessage, controlStyles } from '@/components/control';
+import { useControlFocus } from '@/theme/control-focus';
+import { breakpoint, color, radius, shadow, space } from '@/theme';
 import { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -13,7 +16,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AdminText } from "../dashboard/components";
 import { AdminButton, AdminCard } from "../shared/ui";
-import { ADMIN_COLORS, ADMIN_FONT } from "../theme";
 import type { AccountAction, AdminUserDetail } from "./api";
 
 const ACTION_LABELS: Record<
@@ -60,6 +62,7 @@ export function AccountActionDialog({
   onCancel: () => void;
   onConfirm: (reason: string) => Promise<void>;
 }) {
+  const { ring, ...focusHandlers } = useControlFocus();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const pending = useRef(false);
@@ -125,7 +128,7 @@ export function AccountActionDialog({
             },
           ]}
         >
-          <View style={[styles.dialog, width < 768 && styles.dialogMobile]}>
+          <View accessibilityViewIsModal style={[styles.dialog, width < breakpoint.tablet && styles.dialogMobile]}>
             <AdminText weight="bold" style={styles.title}>
               {details.title}
             </AdminText>
@@ -150,14 +153,14 @@ export function AccountActionDialog({
               </AdminText>
             </AdminCard>
             <AdminCard title="Lý do quyết định" tone="yellow">
-              <TextInput
+              <TextInput {...focusHandlers}
                 accessibilityLabel="Lý do quyết định"
                 multiline
                 maxLength={500}
                 onChangeText={setReason}
                 placeholder="Ghi rõ lý do và bằng chứng đã đối chiếu"
-                placeholderTextColor="#75879B"
-                style={styles.reason}
+                placeholderTextColor={color.muted}
+                style={[styles.reason, error && styles.inputError, ring]}
                 textAlignVertical="top"
                 value={reason}
               />
@@ -165,7 +168,7 @@ export function AccountActionDialog({
                 {reason.length}/500 ký tự
               </AdminText>
               {error ? (
-                <AdminText style={styles.error}>{error}</AdminText>
+                <ValidationMessage>{error}</ValidationMessage>
               ) : null}
             </AdminCard>
             <AdminCard>
@@ -180,7 +183,7 @@ export function AccountActionDialog({
                 hồi.
               </AdminText>
             ) : null}
-            <View style={[styles.actions, width < 768 && styles.actionsMobile]}>
+            <View style={[styles.actions, width < breakpoint.tablet && styles.actionsMobile]}>
               <AdminButton
                 label="Hủy"
                 variant="outline"
@@ -204,7 +207,7 @@ export function AccountActionDialog({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.46)" },
+  overlay: { flex: 1, backgroundColor: color.scrim },
   wrap: {
     flexGrow: 1,
     alignItems: "center",
@@ -214,28 +217,18 @@ const styles = StyleSheet.create({
   dialog: {
     width: "100%",
     maxWidth: 520,
-    borderRadius: 16,
-    backgroundColor: ADMIN_COLORS.background,
-    padding: 20,
+    borderRadius: radius.overlay,
+    backgroundColor: color.surfaceElevated, ...shadow.overlay,
+    padding: space.xl,
     gap: 12,
   },
   dialogMobile: { padding: 12 },
-  title: { fontSize: 24, lineHeight: 32, color: "#111827" },
-  subtitle: { fontSize: 12, lineHeight: 18, color: "#4B5563" },
-  muted: { fontSize: 13, lineHeight: 20, color: "#4B5563" },
-  reason: {
-    minHeight: 92,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#D7E2EF",
-    borderRadius: 8,
-    backgroundColor: "#FFFFFF",
-    color: "#111827",
-    fontFamily: ADMIN_FONT.regular,
-    fontSize: 14,
-  },
-  error: { color: "#B91C1C", fontSize: 12 },
-  warning: { color: "#B45309", fontSize: 13, lineHeight: 19 },
+  title: { fontSize: 24, lineHeight: 32, color: color.foreground },
+  subtitle: { fontSize: 12, lineHeight: 18, color: color.muted },
+  muted: { fontSize: 13, lineHeight: 20, color: color.muted },
+  reason: { ...controlStyles.input, minHeight: 92 },
+  inputError: { borderColor: color.danger },
+  warning: { color: color.warning, fontSize: 13, lineHeight: 19 },
   actions: { flexDirection: "row", gap: 8 },
   actionsMobile: { flexDirection: "column" },
   actionButton: { flex: 1, minHeight: 44 },

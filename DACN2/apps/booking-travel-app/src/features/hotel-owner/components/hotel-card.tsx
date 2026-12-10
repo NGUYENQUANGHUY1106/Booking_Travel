@@ -1,5 +1,7 @@
+import { color, interaction, radius, shadow, space, typography } from '@/theme';
 import { router } from 'expo-router';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ControlPressable } from '@/components/control';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { hotel } from '../mocks';
 import { ownerScreenHref } from '../navigation';
@@ -28,13 +30,13 @@ export function HotelCard({ pressable = true }: { pressable?: boolean }) {
   if (!pressable) return <View style={styles.card}>{content}</View>;
 
   return (
-    <Pressable
+    <ControlPressable
       accessibilityRole="button"
       onPress={() => router.push(ownerScreenHref('hotel-detail'))}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       {content}
-    </Pressable>
+    </ControlPressable>
   );
 }
 
@@ -44,27 +46,18 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     alignSelf: 'stretch',
     overflow: 'hidden',
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-    ...Platform.select({
-      web: { boxShadow: '0 1px 6px rgba(0, 0, 0, 0.08)' },
-      default: {
-        shadowColor: '#000000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.08,
-        shadowRadius: 3,
-        elevation: 2,
-      },
-    }),
+    borderRadius: radius.xl,
+    backgroundColor: color.surface,
+    ...shadow.raised,
   },
-  pressed: { opacity: 0.9 },
-  imageFrame: { width: '100%', aspectRatio: 340 / 228, overflow: 'hidden', borderRadius: 14 },
+  pressed: { opacity: interaction.pressedOpacity },
+  imageFrame: { width: '100%', aspectRatio: 340 / 228, overflow: 'hidden', borderRadius: radius.lg },
   image: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: undefined, height: undefined },
-  body: { padding: 16, gap: 7 },
-  name: { color: ownerColors.text, fontSize: 18, fontWeight: '700', lineHeight: 24 },
+  body: { padding: space.lg, gap: space.sm },
+  name: { color: ownerColors.text, fontSize: 18, fontFamily: typography.family.bold, lineHeight: 24 },
   muted: { color: ownerColors.muted, fontSize: 14, lineHeight: 19 },
-  rating: { color: '#334155', fontSize: 14, fontWeight: '700', lineHeight: 19 },
-  price: { color: ownerColors.primaryDark, fontSize: 19, fontWeight: '700', lineHeight: 24 },
-  promo: { color: '#C2410C', fontSize: 12, lineHeight: 17 },
+  rating: { color: color.secondary, fontSize: 14, fontFamily: typography.family.bold, lineHeight: 19 },
+  price: { color: ownerColors.primaryDark, fontSize: 19, fontFamily: typography.family.bold, lineHeight: 24 },
+  promo: { color: color.warning, fontSize: 12, lineHeight: 17 },
 });
 

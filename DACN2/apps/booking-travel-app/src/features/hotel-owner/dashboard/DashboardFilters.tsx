@@ -1,10 +1,10 @@
+import { ControlPressable } from '@/components/control';
 import type { PropsWithChildren } from 'react';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   Text,
   TextInput,
@@ -41,14 +41,14 @@ export function DashboardSheet({
             <Text accessibilityRole="header" style={s.heading}>
               {title}
             </Text>
-            <Pressable
+            <ControlPressable
               accessibilityRole="button"
               accessibilityLabel="Đóng"
               onPress={close}
               style={s.linkTouch}
             >
               <Text style={s.link}>Đóng</Text>
-            </Pressable>
+            </ControlPressable>
           </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"
@@ -86,14 +86,14 @@ export function HotelPicker({
 }) {
   return (
     <DashboardSheet title="Chọn khách sạn" close={close}>
-      <Pressable
+      <ControlPressable
         accessibilityRole="radio"
         accessibilityState={{ checked: !selected }}
         onPress={() => choose()}
         style={[s.option, !selected && s.selected]}
       >
         <Text style={s.body}>Tất cả khách sạn</Text>
-      </Pressable>
+      </ControlPressable>
       {error ? (
         <View style={s.notice}>
           <Text style={s.body}>Không thể cập nhật danh sách khách sạn.</Text>
@@ -101,7 +101,7 @@ export function HotelPicker({
         </View>
       ) : null}
       {items.map((hotel) => (
-        <Pressable
+        <ControlPressable
           key={hotel.id}
           accessibilityRole="radio"
           accessibilityState={{ checked: selected === hotel.id }}
@@ -110,7 +110,7 @@ export function HotelPicker({
         >
           <Text style={s.body}>{hotel.name}</Text>
           <Text style={s.caption}>{HOTEL_STATUS_LABEL[hotel.status]}</Text>
-        </Pressable>
+        </ControlPressable>
       ))}
       {loading ? <Text style={s.body}>Đang tải khách sạn…</Text> : null}
       {more ? (
