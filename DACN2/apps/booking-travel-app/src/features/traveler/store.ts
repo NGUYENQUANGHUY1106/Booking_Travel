@@ -40,6 +40,7 @@ export interface MockBooking {
   guestName?: string;
   room: string;
   amount: number;
+  currency?: string;
   status: BookingStatus;
   live?: boolean;
 }

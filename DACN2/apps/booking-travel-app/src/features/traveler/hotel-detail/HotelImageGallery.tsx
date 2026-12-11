@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Image,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -76,6 +77,8 @@ export function HotelImageGallery({
   const [index, setIndex] = useState(0);
   const [previewIndex, setPreviewIndex] = useState(0);
   const { width } = useWindowDimensions();
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  const previewWidth = measuredWidth || width;
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
 
@@ -99,7 +102,7 @@ export function HotelImageGallery({
 
   return (
     <>
-      <View>
+      <View onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}>
         <ScrollView
           accessibilityLabel="Bộ sưu tập ảnh khách sạn"
           horizontal
@@ -109,7 +112,7 @@ export function HotelImageGallery({
                 0,
                 Math.min(
                   ordered.length - 1,
-                  Math.round(event.nativeEvent.contentOffset.x / width),
+                  Math.round(event.nativeEvent.contentOffset.x / previewWidth),
                 ),
               ),
             )
@@ -124,7 +127,7 @@ export function HotelImageGallery({
               onPress={() => open(imageIndex)}
             >
               <GalleryPhoto
-                style={[styles.hero, { width }]}
+                style={{ width: previewWidth, height: Math.min(352, Math.max(204, Math.round(previewWidth / 2.4))) }}
                 url={image.url}
               />
             </ControlPressable>
@@ -132,7 +135,7 @@ export function HotelImageGallery({
         </ScrollView>
         <View style={styles.counter}>
           <T weight="semibold" style={styles.counterText}>
-            {previewIndex + 1}/{ordered.length} · Vuốt để xem ảnh
+            {previewIndex + 1}/{ordered.length} · {Platform.OS === "web" ? "Mở bộ sưu tập" : "Vuốt để xem ảnh"}
           </T>
         </View>
       </View>
@@ -203,9 +206,8 @@ export function HotelImageGallery({
 }
 
 const styles = StyleSheet.create({
-  hero: { height: 280 },
   empty: {
-    height: 230,
+    minHeight: 204,
     alignItems: "center",
     justifyContent: "center",
     padding: 32,
@@ -221,10 +223,10 @@ const styles = StyleSheet.create({
   counter: {
     position: "absolute",
     right: 16,
-    bottom: 14,
+    bottom: 16,
     borderRadius: 18,
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 8,
     backgroundColor: color.scrim,
   },
   counterText: { color: colors.white, fontSize: 12 },

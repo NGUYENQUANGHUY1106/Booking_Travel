@@ -13,6 +13,14 @@ import { BookingQuoteToken, policyFingerprint } from './booking-quote-token';
 import { inventoryRange } from '../rooms/inventory';
 
 describe('BookingsService', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2026-11-16T00:00:00.000Z') });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   type CapturedBookingData = {
     nights: number;
     pricePerNight: Prisma.Decimal;

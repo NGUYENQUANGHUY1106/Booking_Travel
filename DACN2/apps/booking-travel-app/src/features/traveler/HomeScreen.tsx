@@ -1,11 +1,12 @@
 import { router, type Href } from "expo-router";
-import { breakpoint, color, radius, space, typography } from "@/theme";
+import { ControlPressable } from "@/components/control";
+import { useControlFocus } from "@/theme/control-focus";
+import { breakpoint, color, radius, semantic, space, touchTarget, typography } from "@/theme";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -32,6 +33,7 @@ import {
 } from "./public-hotels";
 import { useTravelerStore } from "./store";
 import {
+  Chip,
   EmptyState,
   FigmaIcon,
   SectionTitle,
@@ -42,6 +44,7 @@ import {
 
 const notificationIcon = require("./assets/308c8.svg");
 const searchIcon = require("./assets/0823a.svg");
+const COASTAL_PHOTO = require("./assets/a6086.png");
 const CATEGORY_ORDER: PublicAccommodationType[] = [
   "HOTEL",
   "RESORT",
@@ -64,6 +67,7 @@ function initials(name: string) {
 
 export function HomeScreen() {
   const { width } = useWindowDimensions();
+  const searchFocus = useControlFocus();
   const desktop = Platform.OS === "web" && width >= breakpoint.desktop;
   const session = useTravelerStore((state) => state.session);
   const profile = useTravelerStore((state) => state.profile);
@@ -98,76 +102,89 @@ export function HomeScreen() {
 
   return (
     <TravelerScaffold wide>
-      <View style={styles.header}>
-        <View style={styles.headerCopy}>
-          {!desktop ? <T weight="bold" style={styles.brand}>
-            BOOKING TRAVEL
-          </T> : null}
-          <T style={styles.greeting}>
-            {session ? `Xin chào, ${firstName}` : "Xin chào, bạn"}
-          </T>
-          <T accessibilityRole="header" localized weight="bold" style={styles.heading}>
-            Khám phá chỗ ở thật
-          </T>
-        </View>
-        {!desktop ? <>
-        <Pressable
-          accessibilityLabel="Thông báo"
-          onPress={() => go("notifications")}
-          style={styles.roundButton}
-        >
-          <FigmaIcon source={notificationIcon} />
-        </Pressable>
-        <Pressable
-          accessibilityLabel="Tài khoản"
-          onPress={() => router.push("/user/profile" as Href)}
-          style={[styles.roundButton, styles.avatar]}
-        >
-          {session && profile.avatarUrl ? (
-            <Image
-              source={{ uri: absoluteMediaUrl(profile.avatarUrl) }}
-              style={styles.avatarImage}
-            />
-          ) : (
-            <T weight="bold" style={styles.avatarText}>
-              {session ? initials(displayName) : "BT"}
-            </T>
-          )}
-        </Pressable>
-        </> : null}
-      </View>
+      <View style={[styles.hero, desktop && styles.heroWide]}>
+        <View style={styles.heroBody}>
+          <View style={styles.header}>
+            <View style={styles.headerCopy}>
+              {!desktop ? <T weight="bold" style={styles.brand}>
+                Booking Travel
+              </T> : null}
+              <T style={styles.greeting}>
+                {session ? `Xin chào, ${firstName}` : "Xin chào, bạn"}
+              </T>
+              <T accessibilityRole="header" localized weight="bold" style={[styles.heading, desktop && styles.headingWide]}>
+                Khám phá chỗ ở thật
+              </T>
+            </View>
+            {!desktop ? <>
+            <ControlPressable
+              accessibilityRole="button"
+              accessibilityLabel="Thông báo"
+              onPress={() => go("notifications")}
+              style={styles.roundButton}
+            >
+              <FigmaIcon source={notificationIcon} />
+            </ControlPressable>
+            <ControlPressable
+              accessibilityRole="button"
+              accessibilityLabel="Tài khoản"
+              onPress={() => router.push("/user/profile" as Href)}
+              style={[styles.roundButton, styles.avatar]}
+            >
+              {session && profile.avatarUrl ? (
+                <Image
+                  source={{ uri: absoluteMediaUrl(profile.avatarUrl) }}
+                  style={styles.avatarImage}
+                />
+              ) : (
+                <T weight="bold" style={styles.avatarText}>
+                  {session ? initials(displayName) : "BT"}
+                </T>
+              )}
+            </ControlPressable>
+            </> : null}
+          </View>
 
-      <View style={styles.searchBox}>
-        <FigmaIcon source={searchIcon} size={20} />
-        <TextInput
-          accessibilityLabel="Tìm khách sạn hoặc địa điểm"
-          onChangeText={setKeyword}
-          onSubmitEditing={submitSearch}
-          placeholder="Bạn muốn đi đâu?"
-          placeholderTextColor="#94A3B8"
-          returnKeyType="search"
-          style={styles.searchInput}
-          value={keyword}
-        />
-        {keyword ? (
-          <Pressable
-            accessibilityLabel="Xóa tìm kiếm"
-            onPress={() => setKeyword("")}
-          >
-            <T weight="bold" style={styles.clearSearch}>
-              ×
-            </T>
-          </Pressable>
-        ) : null}
-        <Pressable
-          accessibilityLabel="Tìm kiếm"
-          onPress={submitSearch}
-          style={styles.searchButton}
-        >
-          <T localized weight="semibold" style={styles.searchButtonText}>
-            Tìm
-          </T>
-        </Pressable>
+          <View style={styles.searchBox}>
+            <FigmaIcon source={searchIcon} size={20} />
+            <TextInput
+              accessibilityLabel="Tìm khách sạn hoặc địa điểm"
+              onChangeText={setKeyword}
+              onFocus={searchFocus.onFocus}
+              onBlur={searchFocus.onBlur}
+              onSubmitEditing={submitSearch}
+              placeholder="Bạn muốn đi đâu?"
+              placeholderTextColor={color.muted}
+              returnKeyType="search"
+              style={[styles.searchInput, searchFocus.ring]}
+              value={keyword}
+            />
+            {keyword ? (
+              <ControlPressable
+                accessibilityRole="button"
+                accessibilityLabel="Xóa tìm kiếm"
+                style={styles.clearButton}
+                onPress={() => setKeyword("")}
+              >
+                <T weight="bold" style={styles.clearSearch}>
+                  ×
+                </T>
+              </ControlPressable>
+            ) : null}
+            <ControlPressable
+              accessibilityRole="button"
+              accessibilityLabel="Tìm kiếm"
+              onPress={submitSearch}
+              style={styles.searchButton}
+            >
+              <T localized weight="semibold" style={styles.searchButtonText}>
+                Tìm
+              </T>
+            </ControlPressable>
+          </View>
+
+        </View>
+        {desktop ? <Image accessible={false} source={COASTAL_PHOTO} resizeMode="cover" style={styles.heroPhoto} /> : null}
       </View>
 
       <HotelComparisonShortcut />
@@ -175,18 +192,18 @@ export function HomeScreen() {
       <View style={styles.aiCard}>
         <T localized weight="semibold" style={styles.aiTitle}>Tìm nơi ở theo cách của bạn</T>
         <T localized style={styles.aiDetail}>Mô tả nơi bạn muốn ở, trợ lý sẽ tìm trong khách sạn đang mở bán.</T>
-        <Pressable accessibilityRole="button" onPress={() => go("ai-search", keyword.trim() ? { prompt: keyword.trim() } : undefined)} style={styles.aiButton}>
-          <T localized weight="semibold" style={styles.aiButtonText}>✦ Tìm cùng AI</T>
-        </Pressable>
+        <ControlPressable accessibilityRole="button" onPress={() => go("ai-search", keyword.trim() ? { prompt: keyword.trim() } : undefined)} style={styles.aiButton}>
+          <T localized weight="semibold" style={styles.aiButtonText}>Tìm cùng AI</T>
+        </ControlPressable>
         <View style={styles.aiPrompts}>
           {[
             "Gần biển",
             "Dưới 2 triệu/đêm",
             "Có hồ bơi",
           ].map((prompt) => (
-            <Pressable key={prompt} accessibilityRole="button" onPress={() => go("ai-search", { prompt: [keyword.trim(), prompt].filter(Boolean).join(" ") })} style={styles.aiPrompt}>
+            <ControlPressable key={prompt} accessibilityRole="button" onPress={() => go("ai-search", { prompt: [keyword.trim(), prompt].filter(Boolean).join(" ") })} style={styles.aiPrompt}>
               <T style={styles.aiPromptText}>{prompt}</T>
-            </Pressable>
+            </ControlPressable>
           ))}
         </View>
       </View>
@@ -197,13 +214,13 @@ export function HomeScreen() {
         style={styles.horizontalStrip}
         contentContainerStyle={styles.categoryList}
       >
-        <CategoryChip
+        <Chip
           label="Tất cả"
           selected={category === "ALL"}
           onPress={() => setCategory("ALL")}
         />
         {CATEGORY_ORDER.map((type) => (
-          <CategoryChip
+          <Chip
             key={type}
             label={ACCOMMODATION_TYPE_LABELS[type]}
             selected={category === type}
@@ -214,7 +231,7 @@ export function HomeScreen() {
 
       {hotelsQuery.isPending ? (
         <View style={styles.stateCard}>
-          <ActivityIndicator color="#2563EB" />
+          <ActivityIndicator color={color.primary} />
           <T localized style={styles.stateText}>Đang tải khách sạn từ cơ sở dữ liệu...</T>
         </View>
       ) : null}
@@ -244,7 +261,7 @@ export function HomeScreen() {
               contentContainerStyle={styles.destinationList}
             >
               {destinations.map((destination) => (
-                <Pressable
+                <ControlPressable
                   accessibilityRole="button"
                   key={destination.name}
                   onPress={() => {
@@ -282,10 +299,10 @@ export function HomeScreen() {
                       {destination.name}
                     </T>
                     <T style={styles.destinationCount}>
-                      {destination.count} khách sạn trong CSDL
+                      {destination.count} khách sạn
                     </T>
                   </View>
-                </Pressable>
+                </ControlPressable>
               ))}
             </ScrollView>
           ) : (
@@ -325,7 +342,7 @@ export function HomeScreen() {
             }
           />
           {recommendations.isPending ? (
-            <ActivityIndicator color="#2563EB" />
+            <ActivityIndicator color={color.primary} />
           ) : null}
           {recommendations.isError ? (
             <EmptyState
@@ -366,75 +383,56 @@ export function HomeScreen() {
   );
 }
 
-function CategoryChip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.categoryChip, selected && styles.categoryChipSelected]}
-    >
-      <T
-        weight="semibold"
-        style={[styles.categoryText, selected && styles.categoryTextSelected]}
-      >
-        {label}
-      </T>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   hotelList: { gap: space.lg },
   hotelGrid: { flexDirection: "row", flexWrap: "wrap" },
   hotelColumn: { width: "48.5%", minWidth: 0 },
   suggestedHotel: { gap: space.sm },
+  hero: { borderWidth: 1, borderColor: color.border, backgroundColor: color.surface, borderRadius: radius.overlay },
+  heroWide: { flexDirection: "row", alignItems: "center" },
+  heroBody: { flex: 1, minWidth: 0, gap: space.lg, padding: space.lg },
+  heroPhoto: { width: "44%", height: 264, margin: space.md, borderRadius: radius.xl },
+  headingWide: { ...typography.heroWide },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
   headerCopy: { flex: 1, minWidth: 0 },
   brand: { color: color.primary, fontFamily: typography.family.display, ...typography.caption },
   greeting: { color: color.muted, fontSize: 13, marginTop: 3 },
-  heading: { color: color.primary, fontFamily: typography.family.display, ...typography.editorial },
+  heading: { color: color.primary, fontFamily: typography.family.display, ...typography.editorial, borderBottomWidth: 2, borderBottomColor: color.accent, alignSelf: "flex-start", paddingBottom: space.xs },
   roundButton: {
     width: 42,
     height: 42,
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: color.surface,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: color.border,
   },
-  avatar: { overflow: "hidden", backgroundColor: "#2563EB" },
+  avatar: { overflow: "hidden", backgroundColor: color.primary },
   avatarImage: { width: 42, height: 42 },
-  avatarText: { color: "#FFFFFF", fontSize: 13 },
+  avatarText: { color: color.surface, fontSize: 13 },
   searchBox: {
     minHeight: 56,
-    paddingLeft: 14,
-    paddingRight: 6,
+    paddingLeft: space.md,
+    paddingRight: space.xs,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: color.surface,
     borderWidth: 1,
     borderColor: color.borderControl,
   },
   searchInput: {
     flex: 1,
     minWidth: 0,
-    color: "#1E293B",
-    fontSize: 15,
-    paddingVertical: 10,
+    color: color.foreground,
+    ...typography.label,
+    fontFamily: typography.family.regular,
+    paddingVertical: space.sm,
   },
-  clearSearch: { color: "#64748B", fontSize: 24, paddingHorizontal: 4 },
+  clearButton: { minWidth: touchTarget.compact, minHeight: touchTarget.standard, alignItems: "center", justifyContent: "center" },
+  clearSearch: { color: color.muted, fontSize: 24, paddingHorizontal: 4 },
   searchButton: {
     minHeight: 44,
     paddingHorizontal: 16,
@@ -443,15 +441,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: color.primary,
   },
-  searchButtonText: { color: "#FFFFFF" },
-  aiCard: { padding: 16, gap: 10, borderRadius: 16, backgroundColor: "#EDE9FE" },
-  aiTitle: { fontSize: 17, color: "#312E81" },
-  aiDetail: { color: "#4B5563", lineHeight: 20 },
-  aiButton: { minHeight: 44, borderRadius: 12, backgroundColor: "#7C3AED", alignItems: "center", justifyContent: "center" },
-  aiButtonText: { color: "#FFFFFF" },
+  searchButtonText: { color: color.surface },
+  aiCard: { padding: space.lg, gap: space.sm, borderRadius: radius.xl, borderWidth: 1, borderColor: color.border, backgroundColor: semantic.ai.surface },
+  aiTitle: { fontSize: 17, color: color.ai },
+  aiDetail: { color: color.muted, lineHeight: 20 },
+  aiButton: { minHeight: touchTarget.standard, paddingHorizontal: space.lg, borderRadius: radius.lg, backgroundColor: color.primary, alignSelf: "flex-start", justifyContent: "center" },
+  aiButtonText: { color: color.surface },
   aiPrompts: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  aiPrompt: { backgroundColor: "#FFFFFF", borderRadius: 18, paddingHorizontal: 10, paddingVertical: 7 },
-  aiPromptText: { color: "#5B21B6", fontSize: 12 },
+  aiPrompt: { backgroundColor: color.surface, borderWidth: 1, borderColor: color.borderControl, borderRadius: radius.md, paddingHorizontal: space.md, minHeight: touchTarget.compact, justifyContent: "center" },
+  aiPromptText: { color: color.ai, fontSize: 12 },
   horizontalStrip: { flexGrow: 0, flexShrink: 0 },
   categoryList: {
     minHeight: 40,
@@ -459,19 +457,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingRight: 16,
   },
-  categoryChip: {
-    minHeight: 40,
-    paddingHorizontal: 15,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-  },
-  categoryChipSelected: { backgroundColor: "#2563EB", borderColor: "#2563EB" },
-  categoryText: { color: "#475569", fontSize: 13 },
-  categoryTextSelected: { color: "#FFFFFF" },
   stateCard: {
     minHeight: 90,
     padding: 20,
@@ -479,9 +464,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: color.surface,
   },
-  stateText: { color: "#64748B", textAlign: "center", lineHeight: 20 },
+  stateText: { color: color.muted, textAlign: "center", lineHeight: 20 },
   destinationList: {
     gap: 12,
     alignItems: "flex-start",
@@ -491,18 +476,18 @@ const styles = StyleSheet.create({
     width: 180,
     borderRadius: 16,
     overflow: "hidden",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: color.surface,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: color.border,
   },
   destinationImage: { width: "100%", height: 112 },
   destinationPlaceholder: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#E8EFF8",
+    backgroundColor: color.surfaceSubtle,
   },
-  destinationPlaceholderText: { color: "#64748B", fontSize: 12 },
+  destinationPlaceholderText: { color: color.muted, fontSize: 12 },
   destinationCopy: { padding: 12, gap: 3 },
-  destinationName: { color: "#1E293B", fontSize: 16 },
-  destinationCount: { color: "#64748B", fontSize: 12 },
+  destinationName: { color: color.foreground, fontSize: 16 },
+  destinationCount: { color: color.muted, fontSize: 12 },
 });

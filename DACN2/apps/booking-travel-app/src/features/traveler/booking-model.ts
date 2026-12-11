@@ -33,6 +33,7 @@ export function toTravelerBooking(booking: ApiBooking): MockBooking {
     guestName: booking.guestName,
     room: booking.room.name,
     amount: Number(booking.totalAmount),
+    currency: booking.currency,
     status: booking.status,
     live: true,
   };

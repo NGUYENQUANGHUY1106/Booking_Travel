@@ -152,7 +152,7 @@ export function RoomWatchesScreen() {
     });
   }
 
-  return <TravelerScaffold title="Theo dõi giá và tình trạng phòng" back>
+  return <TravelerScaffold editorial title="Theo dõi giá và tình trạng phòng" back>
     {!user ? <Button label="Đăng nhập" onPress={() => router.push('/auth/login')} /> : null}
     {user && query.isPending ? <T>Đang tải lượt theo dõi…</T> : null}
     {query.isError ? <Button label="Tải lại" onPress={() => void query.refetch()} /> : null}

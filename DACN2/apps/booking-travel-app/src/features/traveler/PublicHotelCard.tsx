@@ -1,7 +1,8 @@
-import { color } from '@/theme';
+import { ControlPressable } from '@/components/control';
+import { color, interaction, radius, space, touchTarget, typography } from '@/theme';
 import { useDisplayMoney, useTravelerLanguage } from './display-preferences';
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
 import { useFavoriteHotel } from "@/features/favorites";
@@ -60,7 +61,7 @@ export function PublicHotelCard({
 
   return (
     <View style={[styles.card, compact && styles.cardCompact]}>
-      <Pressable
+      <ControlPressable
         accessibilityRole="button"
         accessibilityLabel={`Xem ${hotel.name}`}
         disabled={opening}
@@ -139,16 +140,16 @@ export function PublicHotelCard({
             <T style={styles.freeCancellation}>Hủy miễn phí</T>
           ) : null}
         </View>
-      </Pressable>
+      </ControlPressable>
       <View style={styles.compare}>
         <HotelComparisonToggle hotelId={hotel.id} />
       </View>
-      <Pressable
+      <ControlPressable
         accessibilityLabel={
           favorite.saved ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích"
         }
         accessibilityRole="button"
-        accessibilityState={{ disabled: favorite.pending || favorite.loading }}
+        accessibilityState={{ selected: favorite.saved, disabled: favorite.pending || favorite.loading }}
         disabled={favorite.pending || favorite.loading}
         onPress={() => {
           if (!favorite.authenticated) router.push("/auth/login");
@@ -162,7 +163,7 @@ export function PublicHotelCard({
         >
           {favorite.saved ? "♥" : "♡"}
         </T>
-      </Pressable>
+      </ControlPressable>
     </View>
   );
 }
@@ -170,29 +171,23 @@ export function PublicHotelCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.white,
-    borderRadius: 18,
-    overflow: "hidden",
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: color.border,
-    elevation: 2,
-    shadowColor: color.primary,
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
   },
   cardCompact: { width: 286 },
-  compare: { paddingHorizontal: 14, paddingBottom: 14 },
-  image: { width: "100%", height: 190 },
-  imageCompact: { height: 168 },
+  compare: { paddingHorizontal: space.lg, paddingBottom: space.lg },
+  image: { width: "100%", aspectRatio: 1.9, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
+  imageCompact: { height: 168, aspectRatio: undefined },
   imagePlaceholder: {
-    backgroundColor: color.primarySoft,
+    backgroundColor: color.surfaceSubtle,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
   },
   placeholderText: { color: colors.muted, textAlign: "center" },
-  content: { padding: 14, gap: 6 },
-  name: { color: color.foreground, fontSize: 18, lineHeight: 24 },
+  content: { padding: space.lg, gap: space.xs },
+  name: { color: color.foreground, ...typography.heading },
   address: { color: color.muted, fontSize: 13, lineHeight: 18 },
   distance: { color: color.info, fontSize: 13 },
   metaRow: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
@@ -200,20 +195,20 @@ const styles = StyleSheet.create({
   meta: { color: color.muted, fontSize: 13 },
   review: { color: color.muted, fontSize: 12 },
   freeCancellation: { color: color.success, fontSize: 12 },
-  price: { color: color.primary, fontSize: 17, lineHeight: 23 },
+  price: { color: color.primary, ...typography.body, fontVariant: ["tabular-nums"], marginTop: space.xs },
   amenities: { color: color.success, fontSize: 12 },
   favorite: {
     position: "absolute",
-    right: 12,
-    top: 12,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    right: space.md,
+    top: space.md,
+    width: touchTarget.standard,
+    height: touchTarget.standard,
+    borderRadius: radius.round,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: color.surface,
   },
   heart: { color: color.secondary, fontSize: 24, lineHeight: 28 },
   heartActive: { color: color.danger },
-  pressed: { opacity: 0.72 },
+  pressed: { opacity: interaction.pressedOpacity },
 });

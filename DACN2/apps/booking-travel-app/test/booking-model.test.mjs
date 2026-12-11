@@ -15,7 +15,7 @@ test('maps a database booking without inventing hotel, room or amount', () => {
     children: 1,
     roomCount: 1,
     totalAmount: '1960000',
-    currency: 'VND',
+    currency: 'USD',
     status: 'CONFIRMED',
     guestName: 'Nguyễn Văn A',
     guestEmail: 'guest@example.com',
@@ -36,6 +36,7 @@ test('maps a database booking without inventing hotel, room or amount', () => {
     guestName: 'Nguyễn Văn A',
     room: 'Deluxe',
     amount: 1960000,
+    currency: 'USD',
     status: 'CONFIRMED',
     live: true,
   });

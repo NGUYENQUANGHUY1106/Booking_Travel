@@ -7,6 +7,7 @@ import { bookingApiError } from './booking-quote-api';
 import { useTravelerStore } from './store';
 import { colors } from './theme';
 import { Button, Card, Field, T, TravelerScaffold, go } from './ui';
+import { BookingLine, BookingNotice, bookingStyles } from './booking-ui';
 
 type RefundRequest = {
   id: string;
@@ -81,17 +82,27 @@ export function LiveCancellationScreen() {
     onError: (caught) => setError(bookingApiError(caught)),
   });
   const data = preview.data;
-  return <TravelerScaffold title="Hủy đặt phòng" back footer={data?.canCancel ? <Button label={cancel.isPending ? 'Đang gửi...' : 'Xác nhận hủy đặt phòng'} disabled={cancel.isPending || reason.trim().length < 2} onPress={() => { setError(''); cancel.mutate(); }} /> : undefined}>
+  return <TravelerScaffold editorial title="Hủy đặt phòng" back footer={data?.canCancel ? <Button label={cancel.isPending ? 'Đang gửi...' : 'Xác nhận hủy đặt phòng'} disabled={cancel.isPending || reason.trim().length < 2} onPress={() => { setError(''); cancel.mutate(); }} /> : undefined}>
     {!bookingId ? <Card><T>Chưa chọn đặt phòng cần hủy.</T><Button label="Đặt phòng của tôi" onPress={() => go('my-bookings')} /></Card> : null}
-    {preview.isLoading ? <Card><T>Đang kiểm tra chính sách hủy...</T></Card> : null}
-    {preview.error ? <Card><T style={{ color: colors.error }}>{bookingApiError(preview.error)}</T><Button label="Thử lại" onPress={() => void preview.refetch()} /></Card> : null}
+    {preview.isLoading ? <BookingNotice title="Đang kiểm tra chính sách hủy" loading /> : null}
+    {preview.error ? <BookingNotice title="Chưa tải được chính sách hủy" detail={bookingApiError(preview.error)} tone="danger"><Button label="Thử lại" onPress={() => void preview.refetch()} /></BookingNotice> : null}
     {data ? <>
-      <Card><T weight="semibold">Chính sách hủy và hoàn tiền</T><T>{data.policySnapshot || 'Booking này chưa có chính sách hủy dạng văn bản.'}</T></Card>
-      <Card><T>Đã thanh toán: {amount(data.paidAmount, data.currency)}</T>
-        {data.paymentMethod === 'PAY_AT_HOTEL' || data.paidAmount === '0' ? <T>Chưa thu tiền trước; không có khoản tiền để hoàn.</T> : data.requiresManualPolicyReview ? <T>Chính sách của booking này chưa có quy tắc cấu trúc. Số tiền hoàn cần được đối soát thủ công; hệ thống chưa thực hiện hoàn tiền.</T> : <><T>Dự kiến hoàn: {amount(data.refundEstimate, data.currency)} ({data.refundPercent ?? 0}%)</T><T>Phí hủy: {amount(data.cancellationFee, data.currency)}</T></>}
+      <Card style={bookingStyles.panel}>
+        <T accessibilityRole="header" weight="semibold" style={bookingStyles.heading}>Chính sách hủy và hoàn tiền</T>
+        <T style={bookingStyles.description}>{data.policySnapshot || 'Booking này chưa có chính sách hủy dạng văn bản.'}</T>
+        <BookingLine label="Đã thanh toán" value={amount(data.paidAmount, data.currency)} />
+        {data.paymentMethod === 'PAY_AT_HOTEL' || data.paidAmount === '0' ? <T style={bookingStyles.description}>Chưa thu tiền trước nên không phát sinh hoàn tiền.</T>
+          : data.requiresManualPolicyReview ? <BookingNotice title="Cần đối soát thủ công" detail="Chính sách của đặt phòng này chưa có quy tắc cấu trúc. Hệ thống chưa thực hiện hoàn tiền." tone="warning" />
+          : <>
+            <BookingLine label="Phí hủy" value={amount(data.cancellationFee, data.currency)} />
+            <BookingLine label={`Dự kiến hoàn (${data.refundPercent ?? 0}%)`} value={amount(data.refundEstimate, data.currency)} total />
+          </>}
       </Card>
-      {data.canCancel ? <Field label="Lý do hủy đặt phòng" value={reason} onChangeText={setReason} multiline placeholder="Nhập lý do hủy" /> : <Card><T>{data.reason ?? 'Đặt phòng không còn được phép hủy.'}</T></Card>}
-      {error ? <T accessibilityRole="alert" style={{ color: colors.error }}>{error}</T> : null}
+      {data.canCancel ? <Card style={bookingStyles.panel}>
+        <Field label="Lý do hủy đặt phòng" value={reason} onChangeText={setReason} multiline placeholder="Nhập lý do hủy" />
+        <T style={bookingStyles.meta}>Nhập ít nhất 2 ký tự để xác nhận hủy.</T>
+      </Card> : <BookingNotice title="Không thể hủy đặt phòng" detail={data.reason ?? undefined} tone="warning" />}
+      {error ? <BookingNotice title="Chưa hủy được đặt phòng" detail={error} tone="danger" /> : null}
       {data.requests.length ? <Button label="Theo dõi yêu cầu hoàn tiền" secondary onPress={() => go('refund-request', { bookingId: data.bookingId })} /> : null}
     </> : null}
   </TravelerScaffold>;
@@ -110,21 +121,23 @@ export function LiveRefundRequestScreen() {
   const { refetch } = refunds;
   useEffect(() => { const listener = AppState.addEventListener('change', (state) => { if (state === 'active') void refetch(); }); return () => listener.remove(); }, [refetch]);
   const visible = params.bookingId ? refunds.data?.filter((item) => item.bookingId === params.bookingId) : refunds.data;
-  return <TravelerScaffold title="Theo dõi hoàn tiền" back>
-    <Card><T>Yêu cầu hoàn tiền được tạo khi bạn hủy booking đã thanh toán. Trạng thái hoàn tất chỉ xuất hiện sau khi cổng thanh toán xác nhận.</T></Card>
-    {refunds.isLoading ? <Card><T>Đang tải yêu cầu...</T></Card> : null}
-    {refunds.error ? <Card><T style={{ color: colors.error }}>{bookingApiError(refunds.error)}</T><Button label="Thử lại" onPress={() => void refunds.refetch()} /></Card> : null}
-    {visible?.length ? visible.map((item) => <Card key={item.id}>
-      <T weight="semibold">{STATUS[item.status]}</T>
-      <T>Mã yêu cầu: {item.id}</T>
-      <T>Phương thức: {item.provider === 'SIMULATOR' ? 'Cổng mô phỏng' : item.provider}</T>
-      <T>Số tiền hoàn: {amount(item.amount, item.currency)}</T>
-      <T>Gửi lúc: {new Date(item.createdAt).toLocaleString('vi-VN')}</T>
+  return <TravelerScaffold editorial title="Theo dõi hoàn tiền" back>
+    <T style={bookingStyles.description}>Theo dõi yêu cầu hoàn tiền sau khi hủy đặt phòng đã thanh toán. Trạng thái hoàn tất xuất hiện khi cổng thanh toán xác nhận.</T>
+    {refunds.isLoading ? <BookingNotice title="Đang tải yêu cầu hoàn tiền" loading /> : null}
+    {refunds.error ? <BookingNotice title="Chưa tải được yêu cầu hoàn tiền" detail={bookingApiError(refunds.error)} tone="danger"><Button label="Thử lại" onPress={() => void refunds.refetch()} /></BookingNotice> : null}
+    {visible?.length ? visible.map((item) => <Card key={item.id} style={bookingStyles.panel}>
+      <BookingNotice title={STATUS[item.status]} tone={item.status === 'COMPLETED' ? 'success' : item.status === 'FAILED' || item.status === 'REJECTED' ? 'danger' : 'info'} />
+      <BookingLine label="Mã yêu cầu" value={item.id} />
+      <BookingLine label="Phương thức" value={item.provider === 'SIMULATOR' ? 'Cổng mô phỏng' : item.provider} />
+      <BookingLine label="Gửi lúc" value={new Date(item.createdAt).toLocaleString('vi-VN')} />
       <T>Lý do hủy: {item.reason}</T>
       {item.reviewReason ? <T>Phản hồi quản trị: {item.reviewReason}</T> : null}
-      {item.status === 'FAILED' ? <T style={{ color: colors.error }}>Cổng hoàn tiền báo thất bại. Vui lòng liên hệ hỗ trợ để đối soát.</T> : null}
-      {item.status === 'COMPLETED' && item.completedAt ? <T>Hoàn tất: {new Date(item.completedAt).toLocaleString('vi-VN')}</T> : null}
-    </Card>) : !refunds.isLoading && !refunds.error ? <Card><T>Booking này chưa có yêu cầu hoàn tiền.</T><Button label="Xem đặt phòng" onPress={() => go('my-bookings')} /></Card> : null}
+      {item.status === 'FAILED' ? <T style={{ color: colors.error }}>Vui lòng liên hệ hỗ trợ để đối soát.</T> : null}
+      {item.status === 'COMPLETED' && item.completedAt ? <BookingLine label="Hoàn tất" value={new Date(item.completedAt).toLocaleString('vi-VN')} /> : null}
+      <BookingLine label="Số tiền hoàn" value={amount(item.amount, item.currency)} total />
+    </Card>) : !refunds.isLoading && !refunds.error ? <BookingNotice title={params.bookingId ? 'Đặt phòng này chưa có yêu cầu hoàn tiền' : 'Chưa có yêu cầu hoàn tiền'}>
+      <Button label="Xem đặt phòng" onPress={() => go('my-bookings')} />
+    </BookingNotice> : null}
     <Button label="Làm mới trạng thái" secondary onPress={() => void refunds.refetch()} />
   </TravelerScaffold>;
 }

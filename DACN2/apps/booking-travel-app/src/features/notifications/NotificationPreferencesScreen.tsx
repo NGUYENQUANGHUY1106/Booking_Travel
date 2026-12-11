@@ -50,5 +50,5 @@ export function NotificationPreferencesScreen() {
   return ownerWorkspace ? <OwnerScaffold title="Cài đặt thông báo">
     <OwnerButton secondary label="Về tài khoản đối tác" onPress={() => router.canGoBack() ? router.back() : router.replace("/hotel-owner/profile")} />
     {content}
-  </OwnerScaffold> : <TravelerScaffold title="Cài đặt thông báo" back>{content}</TravelerScaffold>;
+  </OwnerScaffold> : <TravelerScaffold editorial title="Cài đặt thông báo" back>{content}</TravelerScaffold>;
 }

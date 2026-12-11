@@ -6,26 +6,10 @@ import { getBookingConfirmation } from './booking-confirmation-api';
 import { bookingApiError } from './booking-quote-api';
 import { dateLabel } from './data';
 import { useTravelerStore } from './store';
+import { color, radius, space } from '@/theme';
 import { colors } from './theme';
+import { BookingLine, BookingNotice, bookingStyles } from './booking-ui';
 import { Button, Card, T, TravelerScaffold, go } from './ui';
-
-function DetailRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        gap: 12,
-      }}
-    >
-      <T style={{ color: colors.muted, flex: 1 }}>{label}</T>
-      <T weight="medium" style={{ flex: 1.4, textAlign: 'right' }}>
-        {value}
-      </T>
-    </View>
-  );
-}
 
 export function LiveBookingConfirmationScreen() {
   const params = useLocalSearchParams<{ bookingId?: string }>();
@@ -39,7 +23,7 @@ export function LiveBookingConfirmationScreen() {
   });
 
   return (
-    <TravelerScaffold title="Xác nhận đặt phòng" back>
+    <TravelerScaffold editorial title="Mã QR nhận phòng" back>
       {!bookingId ? (
         <Card>
           <T accessibilityRole="alert">
@@ -49,9 +33,7 @@ export function LiveBookingConfirmationScreen() {
         </Card>
       ) : null}
       {confirmation.isLoading ? (
-        <Card>
-          <T>Đang lấy xác nhận và mã QR từ máy chủ...</T>
-        </Card>
+        <BookingNotice title="Đang tải mã QR nhận phòng" loading />
       ) : null}
       {confirmation.error ? (
         <Card>
@@ -64,10 +46,10 @@ export function LiveBookingConfirmationScreen() {
           />
         </Card>
       ) : null}
-      {confirmation.data ? (
+      {confirmation.data && !confirmation.isError ? (
         <>
-          <Card style={{ alignItems: 'center', padding: 24 }}>
-            <T weight="bold" style={{ color: colors.primaryDark, fontSize: 20 }}>
+          <Card style={{ ...bookingStyles.panel, alignItems: 'center' }}>
+            <T weight="semibold" style={bookingStyles.heading}>
               Đặt phòng đã xác nhận
             </T>
             <T style={{ color: colors.muted }}>
@@ -77,10 +59,10 @@ export function LiveBookingConfirmationScreen() {
               accessible
               accessibilityLabel={`Mã QR nhận phòng ${confirmation.data.booking.code}`}
               style={{
-                backgroundColor: colors.white,
-                borderRadius: 16,
-                padding: 12,
-                marginVertical: 8,
+                backgroundColor: color.surface,
+                borderRadius: radius.xl,
+                padding: space.md,
+                marginVertical: space.sm,
               }}
             >
               <QRCode
@@ -94,8 +76,8 @@ export function LiveBookingConfirmationScreen() {
               công khai.
             </T>
           </Card>
-          <Card>
-            <T weight="semibold" style={{ fontSize: 17 }}>
+          <Card style={bookingStyles.panel}>
+            <T weight="display" style={bookingStyles.editorialTitle}>
               {confirmation.data.hotel.name}
             </T>
             {confirmation.data.hotel.address ? (
@@ -103,23 +85,23 @@ export function LiveBookingConfirmationScreen() {
                 {confirmation.data.hotel.address}
               </T>
             ) : null}
-            <DetailRow
+            <BookingLine
               label="Khách lưu trú"
               value={confirmation.data.guest.name}
             />
-            <DetailRow
+            <BookingLine
               label="Hạng phòng"
               value={`${confirmation.data.booking.roomName} · ${confirmation.data.booking.roomCount} phòng`}
             />
-            <DetailRow
+            <BookingLine
               label="Nhận phòng"
               value={`${dateLabel(confirmation.data.booking.checkIn)}${confirmation.data.hotel.checkInTime ? ` · từ ${confirmation.data.hotel.checkInTime}` : ''}`}
             />
-            <DetailRow
+            <BookingLine
               label="Trả phòng"
               value={`${dateLabel(confirmation.data.booking.checkOut)}${confirmation.data.hotel.checkOutTime ? ` · trước ${confirmation.data.hotel.checkOutTime}` : ''}`}
             />
-            <DetailRow
+            <BookingLine
               label="Trạng thái"
               value={
                 confirmation.data.booking.status === 'CHECKED_IN'

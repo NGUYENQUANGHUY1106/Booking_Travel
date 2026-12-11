@@ -1,7 +1,9 @@
+import { color, interaction, radius, semantic, space, typography } from "@/theme";
+import { ControlPressable } from "@/components/control";
 import { useDisplayMoney } from '../display-preferences';
 import { AvailabilityWatchButton, RoomWatchForm } from '../RoomWatchesScreen';
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { dateLabel, nights } from "../data";
@@ -32,7 +34,7 @@ export function RoomDetailScreen({ hotelId, roomId }: { hotelId?: string; roomId
   if (query.isPending)
     return <SafeAreaView style={styles.center}><ActivityIndicator color={colors.primary} size="large" /><T localized style={styles.muted}>Đang tải chi tiết phòng...</T></SafeAreaView>;
   if (query.isError || !query.data || query.data.hotelId !== hotelId)
-    return <SafeAreaView style={styles.center}><EmptyState title="Không tìm thấy phòng" detail="Phòng không tồn tại, không mở bán hoặc không thuộc khách sạn trong đường dẫn." action="Thử lại" onPress={() => void query.refetch()} /><Pressable onPress={goBack}><T localized style={styles.link}>Quay lại</T></Pressable></SafeAreaView>;
+    return <SafeAreaView style={styles.center}><EmptyState title="Không tìm thấy phòng" detail="Phòng không tồn tại, không mở bán hoặc không thuộc khách sạn trong đường dẫn." action="Thử lại" onPress={() => void query.refetch()} /><ControlPressable onPress={goBack}><T localized style={styles.link}>Quay lại</T></ControlPressable></SafeAreaView>;
   const room = query.data;
   const stayNights = nights(checkIn, checkOut);
   const subtotal = availability.data?.rateSummary.totalRoomAmount;
@@ -69,15 +71,15 @@ export function RoomDetailScreen({ hotelId, roomId }: { hotelId?: string; roomId
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View>
           <HotelImageGallery images={room.gallery ?? []} emptyMessage="Phòng chưa có ảnh được xác minh" />
-          <Pressable accessibilityLabel="Quay lại" onPress={goBack} style={styles.back}><T weight="bold" style={styles.backText}>‹</T></Pressable>
+          <ControlPressable accessibilityLabel="Quay lại" onPress={goBack} style={styles.back}><T weight="bold" style={styles.backText}>‹</T></ControlPressable>
         </View>
         <View style={styles.content}>
-          <View style={styles.section}><T weight="bold" style={styles.title}>{room.name}</T><T style={styles.muted}>{room.hotel.name}</T><T style={styles.muted}>{address || "Chưa cập nhật địa chỉ"}</T></View>
+          <View style={styles.section}><T weight="bold" accessibilityRole="header" style={styles.title}>{room.name}</T><T style={styles.muted}>{room.hotel.name}</T><T style={styles.muted}>{address || "Chưa cập nhật địa chỉ"}</T></View>
           <View style={styles.stayCard}>
             <T localized weight="semibold">Ngày lưu trú</T>
             <T>{validStay ? `${dateLabel(checkIn)} – ${dateLabel(checkOut)} · ${stayNights} đêm` : 'Chưa chọn ngày nhận và trả phòng'}</T>
             <T style={styles.muted}>{adults} người lớn · {children} trẻ em · {rooms} phòng</T>
-            <Pressable accessibilityRole="button" onPress={() => go('dates', { hotelId: room.hotelId, roomId: room.id })}><T weight="semibold" style={styles.link}>Chọn hoặc đổi ngày ›</T></Pressable>
+            <ControlPressable accessibilityRole="button" onPress={() => go('dates', { hotelId: room.hotelId, roomId: room.id })}><T weight="semibold" style={styles.link}>Chọn hoặc đổi ngày ›</T></ControlPressable>
           </View>
           <RoomWatchForm hotelId={hotelId} roomId={roomId} validStay={validStay} priceAvailable={availability.data?.canBook} />
           {validStay && availability.data?.capacityFits && !availability.data.canBook
@@ -89,7 +91,7 @@ export function RoomDetailScreen({ hotelId, roomId }: { hotelId?: string; roomId
             <View style={styles.fact}><T weight="bold">{room.bedInfo}</T><T style={styles.muted}>Cấu hình giường</T></View>
             {room.viewLabel ? <View style={styles.fact}><T weight="bold">{room.viewLabel}</T><T style={styles.muted}>Hướng nhìn</T></View> : null}
           </View>
-          <View style={styles.section}><SectionTitle title="Thông tin phòng" /><T numberOfLines={expanded ? undefined : 4} style={styles.body}>{room.description || "Loại phòng này chưa cập nhật mô tả chi tiết."}</T>{room.description && room.description.length > 150 ? <Pressable onPress={() => setExpanded((value) => !value)}><T localized weight="semibold" style={styles.link}>{expanded ? "Thu gọn" : "Xem thêm"}</T></Pressable> : null}<T style={styles.muted}>Mã loại phòng: {room.type}</T><T style={styles.muted}>Tối đa {room.capacityAdults} người lớn · {room.capacityChildren} trẻ em</T>{!validStay ? <Pressable onPress={() => go('dates', { hotelId: room.hotelId, roomId: room.id })}><T style={styles.link}>Chọn ngày lưu trú hợp lệ</T></Pressable> : availability.isPending ? <ActivityIndicator color={colors.primary} /> : null}{availability.data ? <T style={availability.data.canBook ? styles.muted : styles.error}>{availability.data.availableQty === 0 ? 'Hết phòng trong kỳ đã chọn.' : `Còn ${availability.data.availableQty} phòng trong cả kỳ · cần ${rooms} phòng${availability.data.capacityFits ? '' : ' · số khách vượt sức chứa'}`}</T> : null}{availability.isError ? <Pressable onPress={() => void availability.refetch()}><T style={styles.error}>Không kiểm tra được phòng trống. Bấm để thử lại.</T></Pressable> : null}</View>
+          <View style={styles.section}><SectionTitle title="Thông tin phòng" /><T numberOfLines={expanded ? undefined : 4} style={styles.body}>{room.description || "Loại phòng này chưa cập nhật mô tả chi tiết."}</T>{room.description && room.description.length > 150 ? <ControlPressable onPress={() => setExpanded((value) => !value)}><T localized weight="semibold" style={styles.link}>{expanded ? "Thu gọn" : "Xem thêm"}</T></ControlPressable> : null}<T style={styles.muted}>Mã loại phòng: {room.type}</T><T style={styles.muted}>Tối đa {room.capacityAdults} người lớn · {room.capacityChildren} trẻ em</T>{!validStay ? <ControlPressable onPress={() => go('dates', { hotelId: room.hotelId, roomId: room.id })}><T style={styles.link}>Chọn ngày lưu trú hợp lệ</T></ControlPressable> : availability.isPending ? <ActivityIndicator color={colors.primary} /> : null}{availability.data ? <T style={availability.data.canBook ? styles.muted : styles.error}>{availability.data.availableQty === 0 ? 'Hết phòng trong kỳ đã chọn.' : `Còn ${availability.data.availableQty} phòng trong cả kỳ · cần ${rooms} phòng${availability.data.capacityFits ? '' : ' · số khách vượt sức chứa'}`}</T> : null}{availability.isError ? <ControlPressable onPress={() => void availability.refetch()}><T style={styles.error}>Không kiểm tra được phòng trống. Bấm để thử lại.</T></ControlPressable> : null}</View>
           <View style={styles.section}><SectionTitle title="Cấu hình giường" />{room.bedConfigurations?.length ? room.bedConfigurations.map((bed, index) => <View key={`${bed.bedType}-${index}`} style={styles.row}><T weight="semibold">✓</T><T>{bed.quantity} × {bed.bedType}</T></View>) : <T style={styles.muted}>{room.bedInfo || "Chưa cập nhật"}</T>}</View>
           <View style={styles.section}><SectionTitle title="Tiện nghi trong phòng" action={amenityDetails.length > 6 ? allAmenities ? "Thu gọn" : "Xem tất cả" : undefined} onPress={() => setAllAmenities((value) => !value)} />{amenities.length ? <View style={styles.amenities}>{amenities.map((item) => <View key={item.id} style={styles.amenity}><T weight="bold" style={styles.check}>✓</T><T style={styles.amenityName}>{item.name}</T></View>)}</View> : <T style={styles.muted}>Phòng chưa cập nhật tiện nghi.</T>}</View>
           <View style={styles.section}><SectionTitle title="Chính sách" /><Policy label="Nhận phòng" value={room.hotel.checkInTime ? `Từ ${room.hotel.checkInTime}` : null} /><Policy label="Trả phòng" value={room.hotel.checkOutTime ? `Trước ${room.hotel.checkOutTime}` : null} /><Policy label="Hủy phòng" value={room.hotel.policy?.cancellationPolicy} /><Policy label="Quy định khác" value={room.hotel.policy?.houseRules} /></View>
@@ -97,38 +99,39 @@ export function RoomDetailScreen({ hotelId, roomId }: { hotelId?: string; roomId
           {error ? <T accessibilityRole="alert" style={styles.error}>{error}</T> : null}
         </View>
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 14) }]}><View style={styles.footerPrice}><T style={styles.muted}>{validStay ? `Tạm tính ${stayNights} đêm · ${availability.data?.availableQty ?? '…'} phòng còn` : 'Giá tham khảo / đêm'}</T><T localized weight="bold" style={styles.price}>{validStay ? subtotal ? money(Number(subtotal), room.currency) : 'Đang tải giá' : money(Number(room.basePrice), room.currency)}</T></View><Pressable accessibilityRole="button" disabled={validStay && (!availability.data?.canBook || availability.isFetching)} onPress={() => void select()} style={[styles.select, validStay && (!availability.data?.canBook || availability.isFetching) && { opacity: 0.5 }]}><T localized weight="bold" style={styles.selectText}>{validStay ? 'Chọn phòng này' : 'Chọn ngày lưu trú'}</T></Pressable></View>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 14) }]}><View style={styles.footerPrice}><T style={styles.muted}>{validStay ? `Tạm tính ${stayNights} đêm · ${availability.data?.availableQty ?? '…'} phòng còn` : 'Giá tham khảo / đêm'}</T><T localized weight="bold" style={styles.price}>{validStay ? subtotal ? money(Number(subtotal), room.currency) : 'Đang tải giá' : money(Number(room.basePrice), room.currency)}</T></View><ControlPressable accessibilityRole="button" disabled={validStay && (!availability.data?.canBook || availability.isFetching)} onPress={() => void select()} style={[styles.select, validStay && (!availability.data?.canBook || availability.isFetching) && styles.disabled]}><T localized weight="bold" style={styles.selectText}>{validStay ? 'Chọn phòng này' : 'Chọn ngày lưu trú'}</T></ControlPressable></View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.white },
+  safe: { flex: 1, backgroundColor: color.background },
   center: { flex: 1, gap: 12, padding: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.white },
-  scroll: { paddingBottom: 28 },
-  back: { position: "absolute", top: 14, left: 14, width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: "#FFFFFFF2" },
+  scroll: { width: "100%", maxWidth: 960, alignSelf: "center", paddingBottom: space.xxxl },
+  back: { position: "absolute", top: 14, left: 14, width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: color.surface },
   backText: { color: colors.navy, fontSize: 28 },
-  content: { padding: 16, gap: 22 },
+  content: { padding: space.lg, gap: space.xxl, width: "100%", maxWidth: 760, alignSelf: "center" },
   section: { gap: 9 },
-  stayCard: { padding: 14, gap: 8, borderRadius: 14, backgroundColor: '#EFF6FF' },
-  title: { color: colors.navy, fontSize: 24, lineHeight: 31 },
+  stayCard: { padding: space.lg, gap: space.sm, borderRadius: radius.lg, borderLeftWidth: 2, borderLeftColor: color.accent, backgroundColor: color.surfaceSubtle },
+  title: { color: color.primary, ...typography.hero, fontFamily: typography.family.display },
   muted: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   body: { color: colors.gray, lineHeight: 22 },
   link: { color: colors.primary },
   factGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  fact: { width: "48%", minHeight: 82, padding: 12, gap: 4, borderRadius: 14, backgroundColor: "#F8FAFC" },
+  fact: { width: "48%", minHeight: 82, padding: 12, gap: 4, borderRadius: 14, backgroundColor: color.surfaceSubtle },
   row: { flexDirection: "row", gap: 9, alignItems: "center" },
   amenities: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  amenity: { width: "48%", minHeight: 46, padding: 9, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 12, backgroundColor: "#F8FAFC" },
+  amenity: { width: "48%", minHeight: 46, padding: 9, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 12, backgroundColor: color.surfaceSubtle },
   check: { color: colors.primary },
   amenityName: { flex: 1, fontSize: 13 },
   policy: { paddingVertical: 9, gap: 3, borderBottomWidth: 1, borderBottomColor: colors.line },
   policyLabel: { fontSize: 13 },
   note: { color: colors.orange, fontSize: 12, lineHeight: 18 },
-  error: { padding: 12, color: colors.error, borderRadius: 12, backgroundColor: "#FEF2F2" },
-  footer: { padding: 14, flexDirection: "row", alignItems: "center", gap: 14, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white },
+  error: { padding: 12, color: colors.error, borderRadius: 12, backgroundColor: semantic.danger.surface },
+  footer: { width: "100%", maxWidth: 1120, alignSelf: "center", padding: space.lg, flexDirection: "row", alignItems: "center", gap: space.md, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white },
   footerPrice: { flex: 1 },
   price: { color: colors.primaryDark, fontSize: 17 },
-  select: { minWidth: 150, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: colors.primary },
-  selectText: { color: colors.white },
+  select: { flex: 1, minHeight: space.page, paddingHorizontal: space.sm, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: colors.primary },
+  selectText: { color: colors.white, textAlign: "center" },
+  disabled: { backgroundColor: interaction.disabled.foreground },
 });

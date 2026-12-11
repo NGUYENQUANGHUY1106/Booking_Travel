@@ -22,6 +22,8 @@ import { TravelPlannerCard } from './TravelPlannerCard';
 import { TripWeatherCard } from './TripWeatherCard';
 import { useStayReminders } from './booking-api';
 import { PriceInsightCard } from './PriceInsightCard';
+import { color, semantic, space } from '@/theme';
+import { BookingChoice, BookingFooter, BookingLine, BookingNotice, BookingSteps, bookingStyles } from './booking-ui';
 
 type LiveScreen = 'booking-review' | 'guest-info' | 'special-requests' | 'voucher' | 'price-breakdown' | 'payment-method' | 'payment-confirm' | 'payment-processing' | 'payment-success' | 'payment-failed' | 'booking-confirmation' | 'my-bookings' | 'booking-detail' | 'qr-ticket' | 'cancel-booking' | 'invoice';
 
@@ -32,39 +34,45 @@ function money(amount: string, currency: string) {
 }
 
 function PriceRow({ label, amount, currency, bold = false }: { label: string; amount: string; currency: string; bold?: boolean }) {
-  const t = useTravelerLanguage();
-  return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, alignItems: 'center', paddingVertical: 5 }}>
-    <T weight={bold ? 'semibold' : 'regular'} style={{ flex: 1, color: bold ? colors.ink : colors.muted }}>{t(label)}</T>
-    <T weight={bold ? 'bold' : 'medium'} style={{ color: bold ? colors.primaryDark : colors.ink, fontSize: bold ? 20 : 14 }}>{money(amount, currency)}</T>
-  </View>;
+  return <BookingLine label={label} value={money(amount, currency)} total={bold} />;
+}
+
+function CheckoutFooter({ quote, label, disabled, onPress }: { quote?: ServerBookingQuote; label: string; disabled: boolean; onPress: () => void }) {
+  return <BookingFooter>
+    {quote ? <PriceRow label="Tổng tiền" amount={quote.finalAmount} currency={quote.currency} bold /> : null}
+    <Button label={label} disabled={disabled} onPress={onPress} />
+  </BookingFooter>;
 }
 
 export function LivePriceInsightScreen() {
   const { data, valid, isFetching, error, refetch, secondsLeft } = useActiveQuote();
-  return <TravelerScaffold title="Phân tích giá" back>
+  return <TravelerScaffold editorial title="Phân tích giá" back>
     <QuoteState quote={data} valid={valid} loading={isFetching} error={error} retry={() => void refetch()} secondsLeft={secondsLeft} />
     {data && valid ? <PriceInsightCard key={data.quoteId} quote={data} /> : null}
   </TravelerScaffold>;
 }
 
 function QuotePrice({ quote, details = false }: { quote: ServerBookingQuote; details?: boolean }) {
-  return <View style={{ gap: 5 }}>
-    {details ? quote.nightlyRates.map((night) => <PriceRow key={night.date} label={`${dateLabel(night.date)} · ${night.quantity} phòng`} amount={night.amount} currency={quote.currency} />) : null}
+  return <View style={bookingStyles.group}>
+    {details ? <View><T weight="semibold" style={bookingStyles.meta}>Giá theo đêm</T>{quote.nightlyRates.map((night) => <PriceRow key={night.date} label={`${dateLabel(night.date)} · ${night.quantity} phòng`} amount={night.amount} currency={quote.currency} />)}</View> : null}
     <PriceRow label={`Giá phòng · ${quote.nights} đêm · ${quote.roomCount} phòng`} amount={quote.roomSubtotal} currency={quote.currency} />
     {quote.taxes.map((line, index) => <PriceRow key={`tax-${index}`} label={line.label} amount={line.amount} currency={quote.currency} />)}
     {quote.fees.map((line, index) => <PriceRow key={`fee-${index}`} label={line.label} amount={line.amount} currency={quote.currency} />)}
     {quote.discounts.map((line, index) => <PriceRow key={`discount-${index}`} label={line.label} amount={`-${line.amount}`} currency={quote.currency} />)}
     {quote.promotionReasonCode === 'OWNER_PROMOTION_NOT_STACKABLE_WITH_PLATFORM_VOUCHER' ? <T style={{ color: colors.muted, fontSize: 12 }}>Mã nền tảng đã thay ưu đãi khách sạn; hai ưu đãi không cộng dồn.</T> : null}
-    <View style={{ height: 1, backgroundColor: colors.line, marginVertical: 5 }} />
     <PriceRow label="Tổng tiền" amount={quote.finalAmount} currency={quote.currency} bold />
   </View>;
 }
 
 function QuoteHotel({ quote }: { quote: ServerBookingQuote }) {
-  return <Card style={{ borderWidth: 1, borderColor: colors.line }}>
-    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-      {quote.hotel.coverImageUrl ? <Image accessibilityLabel={`Ảnh ${quote.hotel.name}`} source={{ uri: publicMediaUrl(quote.hotel.coverImageUrl) }} style={{ width: 82, height: 78, borderRadius: 12 }} /> : <View style={{ width: 82, height: 78, borderRadius: 12, backgroundColor: colors.primaryLight }} />}
-      <View style={{ flex: 1, gap: 4 }}><T weight="semibold" style={{ fontSize: 16 }}>{quote.hotel.name}</T><T style={{ color: colors.muted, fontSize: 12 }}>{dateLabel(quote.checkIn)} – {dateLabel(quote.checkOut)} · {quote.nights} đêm</T><T style={{ color: colors.primaryDark, fontSize: 12 }}>{quote.room.name} · {quote.roomCount} phòng</T></View>
+  return <Card style={bookingStyles.panel}>
+    <View style={bookingStyles.hotel}>
+      {quote.hotel.coverImageUrl ? <Image accessibilityLabel={`Ảnh ${quote.hotel.name}`} source={{ uri: publicMediaUrl(quote.hotel.coverImageUrl) }} style={bookingStyles.hotelImage} /> : null}
+      <View style={bookingStyles.hotelCopy}>
+        <T accessibilityRole="header" weight="display" style={bookingStyles.editorialTitle}>{quote.hotel.name}</T>
+        <T style={bookingStyles.description}>{quote.room.name} · {quote.roomCount} phòng</T>
+        <T style={bookingStyles.meta}>{dateLabel(quote.checkIn)} – {dateLabel(quote.checkOut)} · {quote.nights} đêm</T>
+      </View>
     </View>
   </Card>;
 }
@@ -86,7 +94,7 @@ function useActiveQuote() {
 
 function PriceChangeNotice({ quote, accepted, onAccept }: { quote?: ServerBookingQuote; accepted: boolean; onAccept: () => void }) {
   if (!quote?.priceChanged || accepted) return null;
-  return <Card style={{ backgroundColor: '#FFF3CD' }}><T accessibilityRole="alert" style={{ color: colors.orange }}>Giá phòng đã thay đổi so với báo giá trước. Vui lòng xem tổng tiền mới và xác nhận.</T><Button label="Tôi đồng ý với giá mới" onPress={onAccept} /></Card>;
+  return <BookingNotice title="Báo giá đã thay đổi" detail="Xem tổng tiền mới và xác nhận để tiếp tục." tone="warning"><Button label="Tôi đồng ý với giá mới" onPress={onAccept} /></BookingNotice>;
 }
 
 function QuoteState({ quote, valid, loading, error, retry, secondsLeft }: { quote?: ServerBookingQuote; valid: boolean; loading: boolean; error: unknown; retry: () => void; secondsLeft: number }) {
@@ -97,30 +105,34 @@ function QuoteState({ quote, valid, loading, error, retry, secondsLeft }: { quot
   const checkIn = useTravelerStore((state) => state.checkIn);
   const checkOut = useTravelerStore((state) => state.checkOut);
   if (session?.mode !== 'api') return <Card><T>Đăng nhập để xem báo giá và đặt phòng.</T><Button label="Đăng nhập" onPress={() => router.push('/auth/login' as Href)} /></Card>;
-  if (loading) return <Card><T accessibilityRole="alert">Đang kiểm tra giá và phòng trống...</T></Card>;
+  if (loading) return <BookingNotice title="Đang kiểm tra giá và phòng trống" loading />;
   if (!confirmedStayForHotel(staySelection, checkIn, checkOut, selectedHotelId, selectedHotelId)) return <Card><T>Chọn ngày nhận và trả phòng trước khi lấy báo giá.</T><Button label="Chọn ngày lưu trú" onPress={() => go('dates', { hotelId: selectedHotelId, ...(selectedRoomId ? { roomId: selectedRoomId } : {}) })} /></Card>;
-  if (error) return <Card><T accessibilityRole="alert" style={{ color: colors.error }}>{bookingApiError(error)}</T><Button label="Thử lại" onPress={retry} /><Button label="Đổi ngày hoặc phòng" secondary onPress={() => go('rooms')} /></Card>;
+  if (error) return <BookingNotice title="Chưa lấy được báo giá" detail={bookingApiError(error)} tone="danger"><Button label="Thử lại" onPress={retry} /><Button label="Đổi ngày hoặc phòng" secondary onPress={() => go('rooms')} /></BookingNotice>;
   if (!quote) return <Card><T>Chọn một hạng phòng và đăng nhập để xem báo giá.</T><Button label="Chọn phòng" onPress={() => go('rooms')} /></Card>;
-  if (!valid) return <Card><T localized accessibilityRole="alert" style={{ color: colors.error }}>Báo giá đã hết hạn.</T><Button label="Lấy báo giá mới" onPress={retry} /></Card>;
+  if (!valid) return <BookingNotice title="Báo giá đã hết hạn" tone="warning"><Button label="Lấy báo giá mới" onPress={retry} /></BookingNotice>;
   return <T style={{ color: secondsLeft <= 60 ? colors.orange : colors.muted, fontSize: 12 }}>Báo giá còn hiệu lực {Math.floor(secondsLeft / 60)} phút {secondsLeft % 60} giây. Phòng chỉ được giữ khi đặt thành công.</T>;
 }
 
 function Review() {
   const { data, valid, canContinue, acceptedQuoteId, acceptPriceChange, isFetching, error, refetch, secondsLeft } = useActiveQuote();
   const specialRequest = useTravelerStore((state) => state.specialRequest);
-  return <TravelerScaffold title="Xem lại đặt phòng" back background={colors.white} footer={<Button disabled={!canContinue} label="Tiếp tục · thông tin khách" onPress={() => go('guest-info')} />}>
-    <View style={{ flexDirection: 'row', gap: 6 }}>{['1 Thông tin', '2 Thanh toán', '3 Xác nhận'].map((label, index) => <View key={label} style={{ flex: 1, padding: 9, borderRadius: 10, backgroundColor: index === 0 ? colors.primaryLight : '#F3F5F7' }}><T weight="semibold" style={{ color: index === 0 ? colors.primaryDark : colors.muted, fontSize: 11 }}>{label}</T></View>)}</View>
+  const voucher = useTravelerStore((state) => state.voucher);
+  return <TravelerScaffold editorial title="Xem lại đặt phòng" back footer={<CheckoutFooter quote={valid ? data : undefined} disabled={!canContinue} label="Tiếp tục · thông tin khách" onPress={() => go('guest-info')} />}>
+    <BookingSteps stage={1} />
     <QuoteState quote={data} valid={valid} loading={isFetching} error={error} retry={() => void refetch()} secondsLeft={secondsLeft} />
     <PriceChangeNotice quote={data} accepted={acceptedQuoteId === data?.quoteId} onAccept={acceptPriceChange} />
     {data && valid ? <><QuoteHotel quote={data} /><Button label="Sửa ngày lưu trú" secondary onPress={() => go('dates', { hotelId: data.hotel.id, roomId: data.roomId })} />
       <SectionTitle title="Thông tin lưu trú" />
-      <Card><T>Nhận phòng: {dateLabel(data.checkIn)}{data.hotel.checkInTime ? ` · từ ${data.hotel.checkInTime}` : ''}</T><T>Trả phòng: {dateLabel(data.checkOut)}{data.hotel.checkOutTime ? ` · trước ${data.hotel.checkOutTime}` : ''}</T><T>{data.adults} người lớn{data.children ? ` · ${data.children} trẻ em` : ''} · {data.roomCount} phòng</T></Card>
+      <Card style={bookingStyles.panel}>
+        <BookingLine label="Nhận phòng" value={dateLabel(data.checkIn) + (data.hotel.checkInTime ? ` · từ ${data.hotel.checkInTime}` : '')} />
+        <BookingLine label="Trả phòng" value={dateLabel(data.checkOut) + (data.hotel.checkOutTime ? ` · trước ${data.hotel.checkOutTime}` : '')} />
+        <BookingLine label="Khách lưu trú" value={`${data.adults} người lớn${data.children ? ` · ${data.children} trẻ em` : ''} · ${data.roomCount} phòng`} />
+      </Card>
       {specialRequest ? <Card><T localized weight="semibold">Yêu cầu đặc biệt</T><T>{specialRequest}</T></Card> : null}
       <SectionTitle title="Chi tiết giá" action="Xem từng đêm ›" onPress={() => go('price-breakdown')} />
-      <Button label={useTravelerStore.getState().voucher ? `Mã ưu đãi: ${useTravelerStore.getState().voucher}` : 'Nhập mã ưu đãi'} secondary onPress={() => go('voucher')} />
-      <Card><QuotePrice quote={data} /></Card>
+      <Button label={voucher ? `Mã ưu đãi: ${voucher}` : 'Nhập mã ưu đãi'} secondary onPress={() => go('voucher')} />
+      <Card style={bookingStyles.panel}><QuotePrice quote={data} /></Card>
       {data.cancellationPolicy ? <Card><T localized weight="semibold">Chính sách hủy</T><T>{data.cancellationPolicy}</T></Card> : null}
-      <T style={{ color: colors.muted, fontSize: 12 }}>Bạn sẽ chọn phương thức thanh toán ở bước tiếp theo.</T>
     </> : null}
   </TravelerScaffold>;
 }
@@ -131,17 +143,31 @@ function Guest({ special = false }: { special?: boolean }) {
   const [email, setEmail] = useState(state.guestEmail || state.profile.email || '');
   const [phone, setPhone] = useState(state.guestPhone || state.profile.phone || '');
   const [note, setNote] = useState(state.specialRequest);
-  const [error, setError] = useState('');
-  return <TravelerScaffold title={special ? 'Yêu cầu đặc biệt' : 'Thông tin khách lưu trú'} back>
-    {!special ? <><Field label="Họ tên khách" value={name} onChangeText={setName} /><Field label="Email xác nhận" value={email} keyboardType="email-address" onChangeText={setEmail} /><Field label="Số điện thoại" value={phone} keyboardType="phone-pad" onChangeText={setPhone} /></> : null}
-    <Field label="Yêu cầu đặc biệt (nếu có)" value={note} onChangeText={setNote} multiline />
-    {error ? <T accessibilityRole="alert" style={{ color: colors.error }}>{error}</T> : null}
-    <Button label="Tiếp tục" onPress={() => {
-      if (!special && (name.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) { setError('Vui lòng nhập tên và email hợp lệ.'); return; }
-      if (special) state.setBookingDraft({ specialRequest: note.trim() });
-      else state.confirmGuestDetails({ guestName: name.trim(), guestEmail: email.trim(), guestPhone: phone.trim(), specialRequest: note.trim() });
-      go(special ? 'booking-review' : 'price-breakdown');
-    }} />
+  const [submitted, setSubmitted] = useState(false);
+  const invalidName = name.trim().length < 2;
+  const invalidEmail = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+  const next = () => {
+    setSubmitted(true);
+    if (!special && (invalidName || invalidEmail)) return;
+    if (special) state.setBookingDraft({ specialRequest: note.trim() });
+    else state.confirmGuestDetails({ guestName: name.trim(), guestEmail: email.trim(), guestPhone: phone.trim(), specialRequest: note.trim() });
+    go(special ? 'booking-review' : 'price-breakdown');
+  };
+
+  return <TravelerScaffold editorial title={special ? 'Yêu cầu đặc biệt' : 'Thông tin khách lưu trú'} back
+    footer={<BookingFooter><Button label={special ? 'Tiếp tục' : 'Tiếp tục · chi phí'} onPress={next} /></BookingFooter>}>
+    {!special ? <>
+      <BookingSteps stage={2} />
+      <Card style={bookingStyles.panel}>
+        <T style={bookingStyles.description}>Dùng họ tên của khách sẽ nhận phòng và email để nhận xác nhận đặt phòng.</T>
+        <Field label="Họ tên khách" value={name} onChangeText={setName} autoComplete="name" error={submitted && invalidName ? 'Nhập họ tên có ít nhất 2 ký tự.' : undefined} />
+        <Field label="Email xác nhận" value={email} keyboardType="email-address" onChangeText={setEmail} autoComplete="email" error={submitted && invalidEmail ? 'Nhập email hợp lệ, ví dụ ten@example.com.' : undefined} />
+        <Field label="Số điện thoại" value={phone} keyboardType="phone-pad" onChangeText={setPhone} autoComplete="tel" />
+        <T style={bookingStyles.meta}>Số điện thoại là tùy chọn.</T>
+      </Card>
+    </> : null}
+    <Card style={bookingStyles.panel}><Field label="Yêu cầu đặc biệt (nếu có)" value={note} onChangeText={setNote} multiline /></Card>
   </TravelerScaffold>;
 }
 
@@ -149,10 +175,11 @@ function Breakdown() {
   const { data, valid, canContinue, acceptedQuoteId, acceptPriceChange, isFetching, error, refetch, secondsLeft } = useActiveQuote();
   const state = useTravelerStore();
   const guestReady = Boolean(state.guestConfirmedKey && state.guestConfirmedKey === guestContextKey(state.selectedRoomId, state.checkIn, state.checkOut, state.adults, state.children, state.rooms, state.staySelection));
-  return <TravelerScaffold title="Chi tiết thanh toán" back footer={<Button disabled={!canContinue} label={guestReady ? 'Tiếp tục xác nhận' : 'Tiếp tục · thông tin khách'} onPress={() => go(guestReady ? 'payment-method' : 'guest-info')} />}>
+  return <TravelerScaffold editorial title="Chi tiết thanh toán" back footer={<CheckoutFooter quote={valid ? data : undefined} disabled={!canContinue} label={guestReady ? 'Tiếp tục · thanh toán' : 'Tiếp tục · thông tin khách'} onPress={() => go(guestReady ? 'payment-method' : 'guest-info')} />}>
+    {guestReady ? <BookingSteps stage={3} /> : null}
     <QuoteState quote={data} valid={valid} loading={isFetching} error={error} retry={() => void refetch()} secondsLeft={secondsLeft} />
     <PriceChangeNotice quote={data} accepted={acceptedQuoteId === data?.quoteId} onAccept={acceptPriceChange} />
-    {data && valid ? <><QuoteHotel quote={data} /><Button label={state.voucher ? `Đổi mã ưu đãi: ${state.voucher}` : 'Nhập mã ưu đãi'} secondary onPress={() => go('voucher')} /><Card><T localized weight="semibold" style={{ fontSize: 18 }}>Chi tiết giá</T><QuotePrice quote={data} details /></Card><PriceInsightCard key={data.quoteId} quote={data} />{data.cancellationPolicy ? <Card><T localized weight="semibold">Chính sách hủy</T><T>{data.cancellationPolicy}</T></Card> : null}<Card><T localized weight="semibold">Phương thức thanh toán</T><T style={{ color: colors.muted }}>Bạn sẽ chọn thanh toán tại khách sạn hoặc cổng mô phỏng ở bước tiếp theo.</T></Card></> : null}
+    {data && valid ? <><QuoteHotel quote={data} /><Button label={state.voucher ? `Đổi mã ưu đãi: ${state.voucher}` : 'Nhập mã ưu đãi'} secondary onPress={() => go('voucher')} /><Card><T localized weight="semibold" style={{ fontSize: 18 }}>Chi tiết giá</T><QuotePrice quote={data} details /></Card><PriceInsightCard key={data.quoteId} quote={data} />{data.cancellationPolicy ? <Card><T localized weight="semibold">Chính sách hủy</T><T>{data.cancellationPolicy}</T></Card> : null}<T style={bookingStyles.meta}>Phương thức thanh toán được chọn sau khi xác nhận thông tin khách.</T></> : null}
   </TravelerScaffold>;
 }
 
@@ -162,14 +189,13 @@ function Voucher() {
   const [code, setCode] = useState(current);
   const quote = useBookingQuote();
   const applied = Boolean(current && quote.data?.discounts.some((line) => line.label.includes(current)));
-  return <TravelerScaffold title="Mã ưu đãi" back>
-    <Field label="Mã ưu đãi của khách sạn hoặc nền tảng" value={code} onChangeText={setCode} autoCapitalize="characters" />
+  return <TravelerScaffold editorial title="Mã ưu đãi" back footer={<BookingFooter><Button label="Tiếp tục" disabled={Boolean(current && !applied)} onPress={() => go('price-breakdown')} /></BookingFooter>}>
+    <Card style={bookingStyles.panel}><Field label="Mã ưu đãi của khách sạn hoặc nền tảng" value={code} onChangeText={setCode} autoCapitalize="characters" />
     <Button label="Kiểm tra và áp dụng" onPress={() => setBookingDraft({ voucher: code.trim().toUpperCase() })} />
-    {current ? <Button label="Bỏ mã ưu đãi" secondary onPress={() => { setCode(''); setBookingDraft({ voucher: '' }); }} /> : null}
-    {quote.isFetching ? <Card><T>Đang kiểm tra điều kiện trên máy chủ...</T></Card> : null}
+    {current ? <Button label="Bỏ mã ưu đãi" secondary onPress={() => { setCode(''); setBookingDraft({ voucher: '' }); }} /> : null}</Card>
+    {quote.isFetching ? <BookingNotice title="Đang kiểm tra điều kiện ưu đãi" loading /> : null}
     {quote.error ? <Card><T accessibilityRole="alert" style={{ color: colors.error }}>{bookingApiError(quote.error)}</T><Button label="Thử lại" secondary onPress={() => void quote.refetch()} /></Card> : null}
     {applied && quote.data ? <Card><T weight="semibold">Đã áp dụng {current}</T><QuotePrice quote={quote.data} /><T style={{ color: colors.muted }}>Báo giá tham khảo. Lượt và ngân sách chỉ được giữ khi tạo đặt phòng.</T></Card> : null}
-    <Button label="Tiếp tục" disabled={Boolean(current && !applied)} onPress={() => go('price-breakdown')} />
   </TravelerScaffold>;
 }
 
@@ -179,13 +205,18 @@ function PaymentMethod() {
   const guestReady = Boolean(state.guestConfirmedKey && state.guestConfirmedKey === guestContextKey(state.selectedRoomId, state.checkIn, state.checkOut, state.adults, state.children, state.rooms, state.staySelection));
   const methods = useQuery({ queryKey: ['payment-methods'], queryFn: availablePaymentMethods });
   const [choice, setChoice] = useState<'PAY_AT_HOTEL' | 'SIMULATOR'>('PAY_AT_HOTEL');
-  return <TravelerScaffold title="Phương thức thanh toán" back footer={<Button disabled={!canContinue || !guestReady} label="Tiếp tục" onPress={() => go('payment-confirm', { method: choice })} />}>
+  return <TravelerScaffold editorial title="Phương thức thanh toán" back footer={<CheckoutFooter quote={valid ? data : undefined} disabled={!canContinue || !guestReady} label="Tiếp tục · xác nhận" onPress={() => go('payment-confirm', { method: choice })} />}>
+    {guestReady ? <BookingSteps stage={4} /> : null}
     {!guestReady ? <Card><T>Vui lòng xác nhận thông tin khách trước khi chọn thanh toán.</T><Button label="Thông tin khách" onPress={() => go('guest-info')} /></Card> : null}
     <QuoteState quote={data} valid={valid} loading={isFetching} error={error} retry={() => void refetch()} secondsLeft={secondsLeft} />
     <PriceChangeNotice quote={data} accepted={acceptedQuoteId === data?.quoteId} onAccept={acceptPriceChange} />
     {data && valid ? <><QuoteHotel quote={data} />
-      <Card onPress={() => setChoice('PAY_AT_HOTEL')} style={{ borderWidth: 1, borderColor: choice === 'PAY_AT_HOTEL' ? colors.primary : colors.line }}><T weight="semibold">Thanh toán tại khách sạn {choice === 'PAY_AT_HOTEL' ? '✓' : ''}</T><T style={{ color: colors.muted, fontSize: 12 }}>Chưa thu tiền trước. Thanh toán khi nhận phòng.</T></Card>
-      {methods.data?.simulator ? <Card onPress={() => setChoice('SIMULATOR')} style={{ borderWidth: 1, borderColor: choice === 'SIMULATOR' ? colors.primary : colors.line }}><T weight="semibold">Cổng thanh toán mô phỏng {choice === 'SIMULATOR' ? '✓' : ''}</T><T style={{ color: colors.muted, fontSize: 12 }}>Dùng để thử webhook có chữ ký; không thu tiền thật.</T></Card> : null}
+      <View accessibilityRole="radiogroup" accessibilityLabel="Phương thức thanh toán" style={bookingStyles.group}>
+        <BookingChoice title="Thanh toán tại khách sạn" detail="Chưa thu tiền trước. Thanh toán khi nhận phòng." checked={choice === 'PAY_AT_HOTEL'} onPress={() => setChoice('PAY_AT_HOTEL')} />
+        {methods.data?.simulator ? <BookingChoice title="Cổng thanh toán mô phỏng" detail="Dành cho kiểm thử. Không thu tiền thật." checked={choice === 'SIMULATOR'} onPress={() => setChoice('SIMULATOR')} /> : null}
+      </View>
+      {methods.isLoading ? <BookingNotice title="Đang tải phương thức thanh toán" loading /> : null}
+      {methods.isError ? <BookingNotice title="Chưa tải được các phương thức khác" tone="warning"><Button label="Thử lại" secondary onPress={() => void methods.refetch()} /></BookingNotice> : null}
       <Card><QuotePrice quote={data} /><T style={{ color: colors.muted }}>Số tiền được xác nhận trên máy chủ trước khi thanh toán.</T></Card></> : null}
   </TravelerScaffold>;
 }
@@ -220,18 +251,35 @@ function Confirm() {
         go('payment-processing', { paymentId: payment.paymentId });
       } else {
         await initializePayAtHotel(booking.id, createIdempotencyKey());
-        go('booking-confirmation');
+        go('booking-confirmation', { bookingId: booking.id });
       }
     } catch (caught) {
       setError(bookingApiError(caught));
       if (isAxiosError(caught) && ['QUOTE_EXPIRED', 'PRICE_CHANGED', 'POLICY_CHANGED', 'ROOM_UNAVAILABLE', 'VOUCHER_CHANGED', 'VOUCHER_EXHAUSTED', 'VOUCHER_EXPIRED'].includes((caught.response?.data as { code?: string })?.code ?? '')) void refetch();
     } finally { setBusy(false); }
   };
-  return <TravelerScaffold title="Xác nhận đặt phòng" back>
+  return <TravelerScaffold editorial title="Xác nhận đặt phòng" back footer={data && valid ? <CheckoutFooter
+    quote={data} disabled={busy || !canContinue || !guestReady} label={busy ? 'Đang tạo đơn...' : 'Xác nhận đặt phòng'} onPress={() => void submit()} /> : undefined}>
+    {guestReady ? <BookingSteps stage={4} /> : null}
     {!guestReady ? <Card><T>Chưa xác nhận thông tin khách cho kỳ lưu trú này.</T><Button label="Thông tin khách" onPress={() => go('guest-info')} /></Card> : null}
     <QuoteState quote={data} valid={valid} loading={isFetching} error={quoteError} retry={() => void refetch()} secondsLeft={secondsLeft} />
     <PriceChangeNotice quote={data} accepted={acceptedQuoteId === data?.quoteId} onAccept={acceptPriceChange} />
-      {data && valid ? <><QuoteHotel quote={data} /><Card><QuotePrice quote={data} /><T>{method === 'SIMULATOR' ? 'Sau khi tạo đơn, ứng dụng chờ webhook có chữ ký từ cổng mô phỏng. Không thu tiền thật.' : 'Thanh toán khi nhận phòng. Chưa thu tiền trên ứng dụng.'}</T></Card><Button disabled={busy || !canContinue || !guestReady} label={busy ? 'Đang tạo đơn...' : 'Xác nhận đặt phòng'} onPress={() => void submit()} /></> : null}
+    {data && valid ? <>
+      <QuoteHotel quote={data} />
+      {guestReady ? <Card style={bookingStyles.panel}>
+        <T accessibilityRole="header" weight="semibold" style={bookingStyles.heading}>Khách lưu trú</T>
+        <T>{state.guestName}</T>
+        <T style={bookingStyles.description}>{state.guestEmail || state.profile.email}</T>
+        {state.guestPhone ? <T style={bookingStyles.description}>{state.guestPhone}</T> : null}
+        {state.specialRequest ? <BookingLine label="Yêu cầu đặc biệt" value={state.specialRequest} /> : null}
+        <Button label="Sửa thông tin khách" secondary onPress={() => go('guest-info')} />
+      </Card> : null}
+      <Card style={bookingStyles.panel}>
+        <T accessibilityRole="header" weight="semibold" style={bookingStyles.heading}>Chi phí và thanh toán</T>
+        <QuotePrice quote={data} />
+        <T style={bookingStyles.description}>{method === 'SIMULATOR' ? 'Cổng mô phỏng xác nhận kết quả sau khi tạo đơn. Không thu tiền thật.' : 'Thanh toán khi nhận phòng. Chưa thu tiền trên ứng dụng.'}</T>
+      </Card>
+    </> : null}
     {error ? <Card><T accessibilityRole="alert" style={{ color: colors.error }}>{error}</T><Button label="Xem lại báo giá" secondary onPress={() => go('booking-review')} /></Card> : null}
     {error && createdBookingId && method === 'SIMULATOR' ? <Button label="Thử lại khởi tạo thanh toán" disabled={busy} onPress={() => {
       setBusy(true); setError('');
@@ -241,9 +289,40 @@ function Confirm() {
 }
 
 function Success() {
-  const booking = useTravelerStore((state) => state.serverBooking);
-  return <TravelerScaffold title="Đặt phòng đã được tạo" back>
-    {booking ? <><Card><T weight="semibold" style={{ fontSize: 18 }}>{booking.hotelName}</T><T>Mã đặt phòng: {booking.code}</T><T>{dateLabel(booking.checkIn)} – {dateLabel(booking.checkOut)}</T><T>{booking.roomName}</T><T weight="bold" style={{ color: colors.primaryDark }}>{money(booking.totalAmount, booking.currency)}</T><T style={{ color: colors.muted }}>Đơn đã lưu trên máy chủ. Thanh toán thủ công tại khách sạn khi nhận phòng.</T></Card><Button label="Xem mã QR nhận phòng" onPress={() => go('qr-ticket', { bookingId: booking.id })} /><Button label="Xem đơn đặt phòng" secondary onPress={() => go('booking-detail', { bookingId: booking.id })} /></> : <Card><T>Chưa có đơn đặt phòng vừa tạo.</T></Card>}
+  const params = useLocalSearchParams<{ bookingId?: string }>();
+  const localId = useTravelerStore((state) => state.serverBooking?.id);
+  const sessionId = useTravelerStore((state) => state.session?.mode === 'api' ? state.session.userId : '');
+  const bookingId = params.bookingId ?? localId;
+  const confirmation = useQuery({
+    queryKey: ['on-site-booking-confirmation', sessionId, bookingId],
+    queryFn: () => getServerBooking(bookingId!),
+    enabled: Boolean(sessionId && bookingId),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+  const booking = confirmation.data;
+  const verified = !confirmation.isFetching && !confirmation.isError && booking?.paymentMethod === 'PAY_AT_HOTEL'
+    && ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(booking.status);
+
+  return <TravelerScaffold editorial title={verified ? 'Đặt phòng đã được xác nhận' : 'Xác nhận đặt phòng'} back>
+    {confirmation.isFetching ? <BookingNotice title="Đang kiểm tra đặt phòng" loading /> : null}
+    {confirmation.isError ? <BookingNotice title="Chưa tải được thông tin đặt phòng" detail={bookingApiError(confirmation.error)} tone="danger">
+      <Button label="Thử lại" secondary onPress={() => void confirmation.refetch()} />
+    </BookingNotice> : null}
+    {verified && booking ? <>
+      <BookingNotice title={booking.latestPayment?.status === 'PAID' ? 'Đã thanh toán tại khách sạn' : 'Thanh toán tại khách sạn'} detail={booking.latestPayment?.status === 'PAID' ? undefined : 'Khách sạn sẽ thu tiền trực tiếp khi bạn nhận phòng.'} tone="success" />
+      <Card style={bookingStyles.panel}>
+        <T accessibilityRole="header" weight="display" style={bookingStyles.editorialTitle}>{booking.hotelNameSnapshot ?? booking.hotel?.name ?? 'Khách sạn'}</T>
+        <T style={bookingStyles.description}>{booking.roomNameSnapshot}</T>
+        <BookingLine label="Mã đặt phòng" value={booking.code} />
+        <BookingLine label="Ngày lưu trú" value={`${dateLabel(booking.checkIn.slice(0, 10))} – ${dateLabel(booking.checkOut.slice(0, 10))}`} />
+        <PriceRow label="Tổng tiền" amount={booking.totalAmount} currency={booking.currency} bold />
+      </Card>
+      {booking.qrAvailable ? <Button label="Xem mã QR nhận phòng" onPress={() => go('qr-ticket', { bookingId: booking.id })} /> : null}
+      <Button label="Xem đơn đặt phòng" secondary onPress={() => go('booking-detail', { bookingId: booking.id })} />
+    </> : !confirmation.isFetching && !confirmation.isError ? <BookingNotice title={booking ? 'Kiểm tra trạng thái đặt phòng' : 'Chưa có đơn đặt phòng vừa tạo'}>
+      <Button label={booking ? 'Xem đơn đặt phòng' : 'Đặt phòng của tôi'} onPress={() => booking ? go('booking-detail', { bookingId: booking.id }) : go('my-bookings')} />
+    </BookingNotice> : null}
   </TravelerScaffold>;
 }
 
@@ -262,6 +341,16 @@ function PaymentResume({ bookingId, bookingStatus }: { bookingId: string; bookin
     {status.reconciliationRequired ? <T accessibilityRole="alert" style={{ color: colors.orange }}>Giao dịch cần đối soát. Vui lòng liên hệ hỗ trợ.</T> : null}
     {['REFUNDED', 'PARTIALLY_REFUNDED'].includes(status.paymentStatus) ? <Button label="Xem yêu cầu hoàn tiền" secondary onPress={() => go('refund-request', { bookingId })} /> : <Button label="Kiểm tra trạng thái" secondary onPress={() => go('payment-processing', { paymentId: status.id })} />}
   </Card>;
+}
+
+function BookingStatus({ status }: { status: string }) {
+  const t = useTravelerLanguage();
+  const tone = ['CONFIRMED', 'CHECKED_IN', 'COMPLETED', 'REFUNDED'].includes(status) ? semantic.success
+    : ['PENDING_PAYMENT', 'REFUND_PENDING'].includes(status) ? semantic.warning
+    : ['EXPIRED', 'CANCELLED'].includes(status) ? semantic.danger : semantic.info;
+  return <T weight="semibold" style={[bookingStyles.meta, {
+    alignSelf: 'flex-start', color: tone.text, backgroundColor: tone.surface, paddingHorizontal: space.sm, paddingVertical: space.xs,
+  }]}>{t(bookingStatusLabel(status))}</T>;
 }
 
 function LiveBookings({ detail = false }: { detail?: boolean }) {
@@ -300,17 +389,17 @@ function LiveBookings({ detail = false }: { detail?: boolean }) {
   const selected = bookingDetail.data;
   const missedCheckIn = selected?.status === 'CONFIRMED' && selected.checkIn.slice(0, 10) < todayInVietnam();
   const stayReminders = useStayReminders(detail ? selectedId : undefined);
-  if (detail) return <TravelerScaffold title="Chi tiết đặt phòng" back>
+  if (detail) return <TravelerScaffold editorial title="Chi tiết đặt phòng" back>
     {!selectedId ? <Card><T>Không tìm thấy mã booking cần xem.</T></Card> : bookingDetail.isLoading ? <T localized>Đang tải...</T> : bookingDetail.error ? <Card><T>{bookingApiError(bookingDetail.error)}</T><Button label="Thử lại" onPress={() => void bookingDetail.refetch()} /></Card> : selected ? <>
-      <Card>
-        <T weight="semibold">{selected.hotelNameSnapshot ?? selected.hotel?.name ?? local?.hotelName ?? 'Khách sạn'}</T>
-        {selected.hotelAddressSnapshot ? <T style={{ color: colors.muted }}>{selected.hotelAddressSnapshot}</T> : null}
-        <T>{t('Mã')} {selected.code}</T>
-        <T>{t('Hạng phòng')}: {selected.roomNameSnapshot} ({selected.roomTypeSnapshot})</T>
-        <T>{dateLabel(selected.checkIn.slice(0, 10))} – {dateLabel(selected.checkOut.slice(0, 10))} · {selected.nights} {t('đêm')}</T>
-        <T>{selected.roomCount} phòng · {selected.adults} người lớn · {selected.children} trẻ em</T>
-        <T weight="bold">{t('Tổng tiền')}: {money(selected.totalAmount, selected.currency)}</T>
-        <T>{t('Trạng thái')}: {t(bookingStatusLabel(selected.status))}</T>
+      <Card style={bookingStyles.panel}>
+        <BookingStatus status={selected.status} />
+        <T accessibilityRole="header" weight="display" style={bookingStyles.editorialTitle}>{selected.hotelNameSnapshot ?? selected.hotel?.name ?? local?.hotelName ?? 'Khách sạn'}</T>
+        {selected.hotelAddressSnapshot ? <T style={bookingStyles.description}>{selected.hotelAddressSnapshot}</T> : null}
+        <BookingLine label="Mã đặt phòng" value={selected.code} />
+        <BookingLine label="Hạng phòng" value={`${selected.roomNameSnapshot} (${selected.roomTypeSnapshot})`} />
+        <BookingLine label="Ngày lưu trú" value={`${dateLabel(selected.checkIn.slice(0, 10))} – ${dateLabel(selected.checkOut.slice(0, 10))} · ${selected.nights} ${t('đêm')}`} />
+        <BookingLine label="Khách lưu trú" value={`${selected.adults} người lớn · ${selected.children} trẻ em · ${selected.roomCount} phòng`} />
+        <PriceRow label="Tổng tiền" amount={selected.totalAmount} currency={selected.currency} bold />
         {selected.status === 'COMPLETED' ? (
           <Button
             label="Đánh giá khách sạn sau lưu trú"
@@ -369,19 +458,33 @@ function LiveBookings({ detail = false }: { detail?: boolean }) {
     </> : <Card><T localized>Không tìm thấy đơn đặt phòng.</T></Card>}
   </TravelerScaffold>;
   const sections = bookingHistorySections(bookings.data ?? [], filter);
-  return <TravelerScaffold title="Đặt phòng của tôi">
+  return <TravelerScaffold editorial title="Đặt phòng của tôi">
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', flexShrink: 0, gap: 8 }}>
       {BOOKING_HISTORY_FILTERS.map((item) => <Chip key={item.key} label={item.label} selected={filter === item.key} onPress={() => setFilter(item.key)} />)}
     </View>
-    {bookings.isLoading ? <T localized>Đang tải...</T> : bookings.error ? <Card><T>{bookingApiError(bookings.error)}</T><Button label="Thử lại" onPress={() => void bookings.refetch()} /></Card> : !bookings.data?.length ? <Card><T localized>Chưa có đơn đặt phòng.</T></Card> : !sections.length ? <Card><T localized>Không có booking trong nhóm này.</T></Card> : sections.map((section) => <View key={section.key} style={{ gap: 10 }}>
+    {bookings.isLoading ? <BookingNotice title="Đang tải đặt phòng" loading />
+      : bookings.error ? <BookingNotice title="Chưa tải được đặt phòng" detail={bookingApiError(bookings.error)} tone="danger">
+        <Button label="Thử lại" onPress={() => void bookings.refetch()} />
+      </BookingNotice>
+      : !bookings.data?.length ? <BookingNotice title="Chưa có đơn đặt phòng." />
+      : !sections.length ? <BookingNotice title="Không có booking trong nhóm này." />
+      : sections.map((section) => <View key={section.key} style={bookingStyles.group}>
       <SectionTitle title={section.label} action={`${section.items.length} booking`} />
-      {section.items.map((item) => <Card key={item.id} onPress={() => {
+      {section.items.map((item) => <Card style={bookingStyles.panel} key={item.id} onPress={() => {
         setServerBooking({ id: item.id, code: item.code, hotelName: item.hotelNameSnapshot ?? item.hotel?.name ?? 'Khách sạn', roomName: item.roomNameSnapshot, checkIn: item.checkIn.slice(0, 10), checkOut: item.checkOut.slice(0, 10), totalAmount: item.totalAmount, currency: item.currency, status: item.status });
         go('booking-detail', { bookingId: item.id });
       }}>
-        <T weight="semibold">{item.hotelNameSnapshot ?? item.hotel?.name ?? 'Khách sạn'} · {item.code}</T>
-        <T>{item.roomNameSnapshot} · {dateLabel(item.checkIn.slice(0, 10))} – {dateLabel(item.checkOut.slice(0, 10))}</T>
-        <T>{money(item.totalAmount, item.currency)} · {t(bookingStatusLabel(item.status))}</T>
+        <View style={bookingStyles.listHeading}>
+          <T weight="semibold" style={bookingStyles.listTitle}>{item.hotelNameSnapshot ?? item.hotel?.name ?? 'Khách sạn'}</T>
+          <BookingStatus status={item.status} />
+        </View>
+        <T style={bookingStyles.description}>{item.roomNameSnapshot}</T>
+        <T style={bookingStyles.meta}>{dateLabel(item.checkIn.slice(0, 10))} – {dateLabel(item.checkOut.slice(0, 10))}</T>
+        <View style={bookingStyles.divider} />
+        <View style={bookingStyles.listHeading}>
+          <T style={bookingStyles.meta}>{item.code}</T>
+          <T weight="semibold" style={{ color: color.primary, fontVariant: ['tabular-nums'] }}>{money(item.totalAmount, item.currency)}</T>
+        </View>
       </Card>)}
     </View>)}
   </TravelerScaffold>;

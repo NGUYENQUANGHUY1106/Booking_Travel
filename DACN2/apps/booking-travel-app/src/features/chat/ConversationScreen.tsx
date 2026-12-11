@@ -1,5 +1,6 @@
-import { color } from '@/theme';
+import { color, radius, space, typography } from '@/theme';
 import { router, usePathname } from 'expo-router';
+import { useControlFocus } from '@/theme/control-focus';
 import { useCallback, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/services/api-client';
@@ -65,8 +66,10 @@ export function ConversationScreen({
   const queryClient = useQueryClient();
   const isOwner = session?.mode === 'api' && session.role === 'HOTEL_OWNER';
   const pathname = usePathname();
+  const customer = pathname.startsWith('/user');
   const partner = pathname.startsWith('/hotel-owner');
   const Frame = partner ? OwnerConversationFrame : TravelerScaffold;
+  const composerFocus = useControlFocus();
   const drafts = useQuery({
     queryKey: ['owner-ai-drafts', conversationId],
     queryFn: async () => (await apiClient.get<AiDraft[]>(`/owner/conversations/${conversationId}/ai-drafts`)).data,
@@ -99,7 +102,7 @@ export function ConversationScreen({
 
   if (!conversationId) {
     return (
-      <Frame title="Cuộc trò chuyện" back>
+      <Frame editorial title="Cuộc trò chuyện" back>
         <EmptyState
           detail="Hãy mở hội thoại từ danh sách tin nhắn."
           title="Chưa chọn cuộc trò chuyện"
@@ -109,14 +112,14 @@ export function ConversationScreen({
   }
   if (conversation.isPending) {
     return (
-      <Frame title="Cuộc trò chuyện" back>
+      <Frame editorial title="Cuộc trò chuyện" back>
         <ActivityIndicator color={colors.primary} />
       </Frame>
     );
   }
   if (conversation.isError || !conversation.data) {
     return (
-      <Frame title="Cuộc trò chuyện" back>
+      <Frame editorial title="Cuộc trò chuyện" back>
         <EmptyState
           action="Thử lại"
           detail={conversationError(
@@ -190,9 +193,9 @@ export function ConversationScreen({
   };
 
   return (
-    <Frame title={`Trò chuyện với ${counterpart}`} back>
-      <Card style={partner ? styles.conversationHeader : undefined}>
-        <T weight="semibold" >{data.hotel.name}</T>
+    <Frame editorial title={`Trò chuyện với ${counterpart}`} back>
+      <Card style={customer || partner ? styles.conversationHeader : undefined}>
+        <T weight="semibold" style={customer && typography.body}>{data.hotel.name}</T>
         <T style={{ color: colors.muted }}>
           {realtime.connected
             ? "● Đang kết nối realtime"
@@ -241,6 +244,7 @@ export function ConversationScreen({
                   style={[
                     styles.bubble,
                     mine ? styles.bubbleMine : styles.bubbleOther,
+                    customer && (mine ? styles.customerMine : styles.customerOther),
                   ]}
                 >
                   {message.isAiGenerated ? (
@@ -283,7 +287,9 @@ export function ConversationScreen({
           onChangeText={setDraft}
           placeholder="Nhập tin nhắn..."
           placeholderTextColor={colors.muted}
-          style={styles.input}
+          onFocus={composerFocus.onFocus}
+          onBlur={composerFocus.onBlur}
+          style={[styles.input, customer && styles.customerInput, customer && composerFocus.ring]}
           value={draft}
         />
         <Pressable
@@ -321,6 +327,9 @@ export function ConversationScreen({
 const styles = StyleSheet.create({
   ownerContent: { maxWidth: 800, alignSelf: "center" },
   conversationHeader: { borderWidth: 1, borderColor: color.border, backgroundColor: color.surfaceSubtle },
+  customerMine: { borderBottomRightRadius: radius.sm },
+  customerOther: { borderWidth: 1, borderColor: color.border, borderBottomLeftRadius: radius.sm },
+  customerInput: { borderColor: color.borderControl, fontFamily: typography.family.regular, paddingHorizontal: space.md },
   messages: { gap: 10 },
   messageRow: { width: "100%", flexDirection: "row" },
   messageRowMine: { justifyContent: "flex-end" },

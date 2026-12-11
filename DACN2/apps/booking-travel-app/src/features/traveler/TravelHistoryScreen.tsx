@@ -1,3 +1,4 @@
+import { color, space, typography } from "@/theme";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useState } from "react";
@@ -61,7 +62,7 @@ export function TravelHistoryScreen() {
   );
 
   return (
-    <TravelerScaffold title="Lịch sử hoạt động" back>
+    <TravelerScaffold editorial title="Lịch sử hoạt động" back>
       {ready ? (
         <TravelHistoryContent
           key={accountId ?? "device"}
@@ -167,8 +168,8 @@ function TravelHistoryContent({ accountId }: { accountId?: string }) {
 
   return (
     <>
-      <Card>
-        <T weight="semibold">
+      <Card style={{ borderWidth: 1, borderColor: color.border }}>
+        <T weight="semibold" style={typography.body}>
           {accountId ? "Lưu vào tài khoản" : "Lưu trên thiết bị này"}
         </T>
         <T style={{ color: colors.muted }}>
@@ -200,7 +201,7 @@ function TravelHistoryContent({ accountId }: { accountId?: string }) {
               ? "Tắt lưu và xóa toàn bộ lịch sử?"
               : "Xóa toàn bộ lịch sử?"}
           </T>
-          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+          <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
             <Button
               compact
               secondary
@@ -225,7 +226,7 @@ function TravelHistoryContent({ accountId }: { accountId?: string }) {
       <SectionTitle title="Tìm kiếm gần đây" />
       {history.searches.length ? (
         history.searches.map((entry) => (
-          <Card key={entry.id}>
+          <Card key={entry.id} style={{ borderWidth: 1, borderColor: color.border }}>
             <T weight="semibold">{entry.criteria.destination}</T>
             <T>
               {dateLabel(entry.criteria.checkIn)} –{" "}
@@ -236,7 +237,7 @@ function TravelHistoryContent({ accountId }: { accountId?: string }) {
             <T style={{ color: colors.muted }}>
               {new Date(entry.searchedAt).toLocaleString("vi-VN")}
             </T>
-            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+            <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
               <Button
                 compact
                 label="Tìm lại"
@@ -262,12 +263,12 @@ function TravelHistoryContent({ accountId }: { accountId?: string }) {
       <SectionTitle title="Khách sạn đã xem" />
       {history.hotels.length ? (
         history.hotels.map((entry) => (
-          <Card key={entry.hotelId}>
+          <Card key={entry.hotelId} style={{ borderWidth: 1, borderColor: color.border }}>
             <T weight="semibold">{entry.hotelName}</T>
             <T style={{ color: colors.muted }}>
               {new Date(entry.viewedAt).toLocaleString("vi-VN")}
             </T>
-            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+            <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
               <Button
                 compact
                 label={openingHotel === entry.hotelId ? "Đang tải…" : "Xem lại"}

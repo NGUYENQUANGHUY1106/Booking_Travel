@@ -26,6 +26,7 @@ function listTime(value: string) {
 
 export function ConversationListScreen() {
   const pathname = usePathname();
+  const customer = pathname.startsWith("/user");
   const ownerWorkspace = pathname.startsWith("/hotel-owner");
   const Frame = ownerWorkspace ? OwnerScaffold : TravelerScaffold;
   const session = useTravelerStore((state) => state.session);
@@ -42,7 +43,7 @@ export function ConversationListScreen() {
 
   if (!authenticated) {
     return (
-      <Frame title="Tin nhắn">
+      <Frame editorial title="Tin nhắn">
         <EmptyState
           action="Đăng nhập"
           detail="Bạn cần đăng nhập bằng tài khoản thật để xem hội thoại."
@@ -54,14 +55,14 @@ export function ConversationListScreen() {
   }
   if (conversations.isPending) {
     return (
-      <Frame title="Tin nhắn">
+      <Frame editorial title="Tin nhắn">
         <ActivityIndicator color={colors.primary} />
       </Frame>
     );
   }
   if (conversations.isError) {
     return (
-      <Frame title="Tin nhắn">
+      <Frame editorial title="Tin nhắn">
         <EmptyState
           action="Thử lại"
           detail={conversationError(
@@ -76,7 +77,7 @@ export function ConversationListScreen() {
   }
   if (!items.length) {
     return (
-      <Frame title="Tin nhắn">
+      <Frame editorial title="Tin nhắn">
         <EmptyState
           action={session.role === "USER" ? "Khám phá khách sạn" : undefined}
           detail="Các cuộc trò chuyện của bạn sẽ xuất hiện tại đây."
@@ -99,7 +100,7 @@ export function ConversationListScreen() {
   };
 
   return (
-    <Frame title="Tin nhắn">
+    <Frame editorial title="Tin nhắn">
       {items.map((conversation) => {
         const counterpart =
           session.userId === conversation.ownerId
@@ -108,7 +109,7 @@ export function ConversationListScreen() {
         return (
           <Card
             key={conversation.id}
-            style={ownerWorkspace ? { borderWidth: 1, borderColor: color.border, padding: space.lg, ...(conversation.unreadCount ? { borderLeftWidth: 2, borderLeftColor: color.accent } : {}) } : undefined}
+            style={customer || ownerWorkspace ? { borderWidth: 1, borderColor: color.border, padding: space.lg, ...(conversation.unreadCount ? { borderLeftWidth: 2, borderLeftColor: color.accent } : {}) } : undefined}
             onPress={() => openConversation(conversation.id)}
           >
             <View style={styles.heading}>

@@ -1,3 +1,5 @@
+import { color, radius, space, typography } from "@/theme";
+import { ValidationMessage } from "@/components/control";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
@@ -5,7 +7,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/services/api-client";
 import { ActivityIndicator, Image, Pressable, View } from "react-native";
 
-import { color, radius, space } from "@/theme";
 import { OwnerButton, OwnerScaffold, SectionTitle as OwnerSectionTitle } from "@/features/hotel-owner/components";
 import { useOwnerNotifications } from "@/features/owner-application/api";
 import { ConversationListScreen, ConversationScreen } from "@/features/chat";
@@ -64,7 +65,7 @@ export function NotificationScreen({
         ) : null}
         {notifications.isError ? (
           <Card>
-            <T>Không thể tải thông báo.</T>
+            <ValidationMessage>Không thể tải thông báo.</ValidationMessage>
             <Button
               label="Thử lại"
               secondary
@@ -79,7 +80,7 @@ export function NotificationScreen({
         ) : null}
         {ownerNotifications.isError ? (
           <Card>
-            <T>Không thể tải thông báo xác minh.</T>
+            <ValidationMessage>Không thể tải thông báo xác minh.</ValidationMessage>
             <Button
               label="Thử lại"
               secondary
@@ -91,7 +92,7 @@ export function NotificationScreen({
         {notifications.data?.map((item) => (
           <Card
             key={item.id}
-            style={ownerWorkspace ? { ...notificationStyle, ...(!item.readAt ? { borderLeftColor: color.accent, borderLeftWidth: 2 } : {}) } : undefined}
+            style={{ ...notificationStyle, ...(!item.readAt ? { borderLeftColor: color.accent, borderLeftWidth: 2 } : {}) }}
             onPress={() => {
               if (!item.readAt) readNotification.mutate(item.id);
               const route =
@@ -102,7 +103,7 @@ export function NotificationScreen({
             <T weight="semibold">{item.title}</T>
             <T style={{ color: colors.muted }}>{item.body}</T>
             {!item.readAt ? (
-              <T style={{ color: ownerWorkspace ? color.accentText : colors.primary }}>Chưa đọc</T>
+              <T weight="semibold" style={{ color: color.accentText, ...typography.caption }}>Chưa đọc</T>
             ) : null}
           </Card>
         ))}
@@ -110,7 +111,7 @@ export function NotificationScreen({
         {ownerNotifications.data?.map((item) => (
           <Card
             key={item.id}
-            style={ownerWorkspace ? notificationStyle : undefined}
+            style={notificationStyle}
             onPress={() => router.push("/owner-application/status" as Href)}
           >
             <T weight="semibold">{item.title}</T>
@@ -123,18 +124,19 @@ export function NotificationScreen({
         !notifications.data.length &&
         !ownerNotifications.data.length ? (
           <EmptyState
-            title={ownerWorkspace ? "Chưa có thông báo" : "Chưa có thông báo xác minh"}
-            detail={ownerWorkspace ? "Cập nhật về đặt phòng, tin nhắn và hồ sơ sẽ xuất hiện tại đây." : "Kết quả xét duyệt hồ sơ sẽ xuất hiện tại đây."}
+            title="Chưa có thông báo"
+            detail="Cập nhật về đặt phòng, tin nhắn và hồ sơ sẽ xuất hiện tại đây."
           />
         ) : null}
     </>;
     return ownerWorkspace ? <OwnerScaffold title="Thông báo">
       <OwnerButton secondary label="Cài đặt thông báo" onPress={() => router.push("/hotel-owner/notification-preferences")} />
       {content}
-    </OwnerScaffold> : <TravelerScaffold title="Thông báo" back>{content}</TravelerScaffold>;
+    </OwnerScaffold> : <TravelerScaffold editorial title="Thông báo" back>{content}</TravelerScaffold>;
   }
   return (
-    <TravelerScaffold title="Thông báo" back>
+    <TravelerScaffold editorial title="Thông báo" back>
+      <T style={{ ...typography.label, color: color.muted }}>Thông báo minh họa</T>
       <Card onPress={() => go("my-bookings")}>
         <T weight="semibold">Đặt phòng đã xác nhận</T>
         <T style={{ color: colors.muted }}>BT-DEMO-001 · 12–15/09/2026</T>
@@ -194,7 +196,7 @@ function ReviewScreen({ edit = false }: { edit?: boolean }) {
     }
   };
   return (
-    <TravelerScaffold
+    <TravelerScaffold editorial
       title={edit ? "Chỉnh sửa đánh giá" : "Viết đánh giá"}
       back
     >
@@ -316,7 +318,7 @@ function MyReviewsScreen() {
   });
   const reviews = reviewQuery.data ?? [];
   return (
-    <TravelerScaffold title="Đánh giá của tôi" back>
+    <TravelerScaffold editorial title="Đánh giá của tôi" back>
       {reviewQuery.isPending ? (
         <ActivityIndicator color={colors.primary} />
       ) : null}
@@ -387,7 +389,7 @@ function ReportReviewScreen() {
     }
   };
   return (
-    <TravelerScaffold title="Báo cáo đánh giá" back>
+    <TravelerScaffold editorial title="Báo cáo đánh giá" back>
       <Card>
         <T weight="semibold">Nội dung không phù hợp</T>
         <T style={{ color: colors.muted }}>Vui lòng mô tả lý do báo cáo.</T>
@@ -412,7 +414,7 @@ function ReportReviewScreen() {
 
 function ReviewSubmittedScreen() {
   return (
-    <TravelerScaffold title="Đã gửi đánh giá" back>
+    <TravelerScaffold editorial title="Đã gửi đánh giá" back>
       <Card>
         <T weight="semibold">Cảm ơn bạn đã chia sẻ!</T>
         <T style={{ color: colors.muted }}>
@@ -437,7 +439,7 @@ export function SocialScreen({
   if ((live || bookingId) && id === "write-review") return <LiveWriteReview key={bookingId} bookingId={bookingId} />;
   if (live && id === "my-reviews") return <LiveMyReviews />;
   if ((live || bookingId) && id === "edit-review") return <LiveWriteReview key={bookingId} bookingId={bookingId} edit />;
-  if (live && id === "report-review") return <TravelerScaffold title="Báo cáo đánh giá" back>
+  if (live && id === "report-review") return <TravelerScaffold editorial title="Báo cáo đánh giá" back>
     <T>Hãy mở trang khách sạn và chọn Báo cáo đánh giá ngay dưới đánh giá cần gửi.</T>
   </TravelerScaffold>;
   if (id === "favorites") return <FavoritesScreen />;
@@ -448,7 +450,7 @@ export function SocialScreen({
     return <ConversationScreen conversationId={conversationId} />;
   if (id === "chat-attachments")
     return (
-      <TravelerScaffold title="Đính kèm" back>
+      <TravelerScaffold editorial title="Đính kèm" back>
         <Card>
           <T weight="semibold">Đính kèm trong bản demo</T>
           <T style={{ color: colors.muted }}>

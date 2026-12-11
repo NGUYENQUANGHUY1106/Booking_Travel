@@ -1,3 +1,5 @@
+import { ControlPressable } from "@/components/control";
+import { breakpoint, color, radius, semantic, space, touchTarget, typography } from "@/theme";
 import { useTrackTravelHistory } from './travel-history';
 import { useRef, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
@@ -5,8 +7,9 @@ import * as Location from "expo-location";
 import {
   ActivityIndicator,
   Image,
-  Pressable,
+  Platform,
   ScrollView,
+  useWindowDimensions,
   View,
   type GestureResponderEvent,
 } from "react-native";
@@ -52,6 +55,7 @@ import {
   TravelerScaffold,
   go,
 } from "./ui";
+import { BookingLine } from "./booking-ui";
 
 export type SearchScreenId =
   | "search-entry"
@@ -196,7 +200,7 @@ function StaySummary({ onPress }: { onPress?: () => void }) {
   return (
     <Card
       onPress={onPress}
-      style={{ backgroundColor: colors.primaryLight, padding: 14, gap: 3 }}
+      style={{ backgroundColor: colors.primaryLight, padding: space.lg, gap: space.xs, borderLeftWidth: 2, borderLeftColor: color.accent }}
     >
       <View
         style={{
@@ -232,23 +236,24 @@ function TypeGrid({
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
       {TYPES.slice(0, preview ? 2 : 6).map((type) => (
-        <Pressable
+        <ControlPressable
           accessibilityRole="button"
           accessibilityState={{ selected: selected.includes(type) }}
           key={type}
           onPress={() => toggle(type)}
           style={{
             width: "48%",
-            height: 86,
+            minHeight: 80,
+            padding: space.sm,
             backgroundColor: selected.includes(type)
               ? colors.primaryLight
               : colors.white,
             borderWidth: 1,
             borderColor: selected.includes(type) ? colors.primary : colors.line,
-            borderRadius: 14,
+            borderRadius: radius.lg,
             alignItems: "center",
             justifyContent: "center",
-            gap: 5,
+            gap: space.xs,
           }}
         >
           <FigmaIcon source={TYPE_ICONS[type]} size={28} />
@@ -261,7 +266,7 @@ function TypeGrid({
           >
             {ACCOMMODATION_LABELS[type]}
           </T>
-        </Pressable>
+        </ControlPressable>
       ))}
     </View>
   );
@@ -332,7 +337,7 @@ function SearchEntryScreen() {
   const suggestions = hasStay ? hotelsQuery.data?.items ?? [] : discovery.data ?? [];
   const count = hasStay ? hotelsQuery.data?.pagination.total ?? 0 : discovery.data?.length ?? 0;
   return (
-    <TravelerScaffold
+    <TravelerScaffold editorial
       title="Tìm khách sạn"
       footer={
         <Button label={hasStay ? `Tìm ${count} chỗ nghỉ` : 'Chọn ngày để tìm phòng'} onPress={() => go(hasStay ? "results" : "dates")} />
@@ -344,16 +349,16 @@ function SearchEntryScreen() {
         onPress={() => go("ai-search")}
         style={{ backgroundColor: colors.violetLight }}
       >
-        <T style={{ fontSize: 14 }}>✦ Để AI gợi ý nơi ở hợp với bạn</T>
+        <T style={{ fontSize: 14 }}>Để AI gợi ý nơi ở hợp với bạn</T>
       </Card>
       <Card
         onPress={() => go("nearby")}
-        style={{ backgroundColor: "#E0F2FE", borderColor: "#7DD3FC", borderWidth: 1 }}
+        style={{ backgroundColor: semantic.info.surface, borderColor: color.border, borderWidth: 1 }}
       >
-        <T weight="semibold" style={{ color: "#075985" }}>
+        <T weight="semibold" style={{ color: color.info }}>
           Tìm khách sạn gần tôi / gần điểm mốc
         </T>
-        <T style={{ color: "#0C4A6E", fontSize: 12 }}>
+        <T style={{ color: color.muted, fontSize: 12 }}>
           Tìm theo khoảng cách thực tế từ vị trí hoặc địa danh bạn chọn.
         </T>
       </Card>
@@ -386,7 +391,7 @@ function SearchEntryScreen() {
           {filters.amenities.join(" · ") || "Chọn bộ lọc phù hợp"}
         </T>
       </Card>
-      <SectionTitle title="Gợi ý từ cơ sở dữ liệu" />
+      <SectionTitle title="Gợi ý chỗ nghỉ" />
       {hotelsQuery.isFetching ? (
         <ActivityIndicator color={colors.primary} />
       ) : null}
@@ -407,6 +412,7 @@ function DestinationScreen() {
   const destination = useTravelerStore((state) => state.destination);
   const setSearch = useTravelerStore((state) => state.setSearch);
   const [query, setQuery] = useState(destination);
+  const filters = useTravelerStore((state) => state.filters);
   const hotelsQuery = usePublicHotelDiscovery();
   const suggestions = groupHotelDestinations(hotelsQuery.data ?? [])
     .map((item) => item.name)
@@ -416,7 +422,7 @@ function DestinationScreen() {
         .includes(query.toLocaleLowerCase("vi-VN")),
     );
   return (
-    <TravelerScaffold
+    <TravelerScaffold editorial
       title="Chọn điểm đến"
       back
       footer={
@@ -430,15 +436,16 @@ function DestinationScreen() {
       }
     >
       <Field
-        label="Điểm đến, ngày và khách"
+        label="Điểm đến"
         onChangeText={setQuery}
         placeholder="Bạn muốn đi đâu?"
         value={query}
       />
-      <Card>
-        <T weight="semibold">Bộ lọc đang áp dụng</T>
-        <T style={{ color: colors.muted }}>Gần biển · Hồ bơi · Hủy miễn phí</T>
-      </Card>
+      {activeFilterCount(filters) ? (
+        <Card style={{ borderWidth: 1, borderColor: color.border }}>
+          <T weight="semibold">Bộ lọc đang áp dụng · {activeFilterCount(filters)}</T>
+        </Card>
+      ) : null}
       <SectionTitle title="Điểm đến gợi ý" />
       {hotelsQuery.isPending ? (
         <ActivityIndicator color={colors.primary} />
@@ -510,7 +517,7 @@ function DatesScreen({ hotelId, roomId }: { hotelId?: string; roomId?: string })
     }
   };
   return (
-    <TravelerScaffold
+    <TravelerScaffold editorial
       title="Chọn ngày lưu trú"
       back
       footer={
@@ -534,17 +541,17 @@ function DatesScreen({ hotelId, roomId }: { hotelId?: string; roomId?: string })
             justifyContent: "space-between",
           }}
         >
-          <Pressable
+          <ControlPressable accessibilityRole="button"
             accessibilityLabel="Tháng trước"
             onPress={() => moveMonth(-1)}
             style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}
           >
             <T style={{ fontSize: 22 }}>‹</T>
-          </Pressable>
+          </ControlPressable>
           <T weight="semibold" style={{ fontSize: 16 }}>
             Tháng {monthNumber} / {year}
           </T>
-          <Pressable
+          <ControlPressable accessibilityRole="button"
             accessibilityLabel="Tháng sau"
             onPress={() => moveMonth(1)}
             style={{
@@ -555,7 +562,7 @@ function DatesScreen({ hotelId, roomId }: { hotelId?: string; roomId?: string })
             }}
           >
             <T style={{ fontSize: 22 }}>›</T>
-          </Pressable>
+          </ControlPressable>
         </View>
         <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
           {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((day) => (
@@ -573,7 +580,7 @@ function DatesScreen({ hotelId, roomId }: { hotelId?: string; roomId?: string })
               style={{ width: "14.28%", height: 46 }}
             />
           ) : (
-            <Pressable
+            <ControlPressable accessibilityRole="button"
               accessibilityLabel={`Ngày ${index - leading + 1}`}
               key={index}
               onPress={() => selectDay(index - leading + 1)}
@@ -594,7 +601,7 @@ function DatesScreen({ hotelId, roomId }: { hotelId?: string; roomId?: string })
               <T weight="semibold" style={{ color: colors.ink }}>
                 {index - leading + 1}
               </T>
-            </Pressable>
+            </ControlPressable>
           ),
         )}
       </View>
@@ -604,10 +611,14 @@ function DatesScreen({ hotelId, roomId }: { hotelId?: string; roomId?: string })
         </T>
       ) : null}
       <Card>
-        <T localized weight="semibold">Ngày lưu trú</T>
-        <T style={{ color: colors.muted }}>
+        <T accessibilityRole="header" localized weight="semibold">Ngày lưu trú</T>
+        {hotelId && selectionMade && end > start ? <>
+          <BookingLine label="Nhận phòng" value={dateLabel(start)} />
+          <BookingLine label="Trả phòng" value={dateLabel(end)} />
+          <BookingLine label="Số đêm" value={String(nights(start, end))} />
+        </> : <T style={{ color: colors.muted }}>
           {selectionMade && end > start ? `Nhận phòng ${dateLabel(start)} · Trả phòng ${dateLabel(end)} · ${nights(start, end)} đêm` : 'Chạm vào ngày nhận phòng rồi chọn ngày trả phòng.'}
-        </T>
+        </T>}
         <T style={{ color: colors.muted }}>{adults} người lớn · {children} trẻ em · {rooms} phòng</T>
       </Card>
     </TravelerScaffold>
@@ -632,29 +643,29 @@ function GuestsScreen({ hotelId }: { hotelId?: string }) {
       >
         <T style={{ color: colors.gray }}>{label}</T>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-          <Pressable
+          <ControlPressable accessibilityRole="button"
             accessibilityLabel={`Giảm ${label}`}
             onPress={() => setSearch({ [key]: Math.max(min, value - 1) })}
           >
             <T weight="bold" style={{ fontSize: 20 }}>
               −
             </T>
-          </Pressable>
+          </ControlPressable>
           <T weight="semibold">{value}</T>
-          <Pressable
+          <ControlPressable accessibilityRole="button"
             accessibilityLabel={`Tăng ${label}`}
             onPress={() => setSearch({ [key]: Math.min(10, value + 1) })}
           >
             <T weight="bold" style={{ fontSize: 20 }}>
               +
             </T>
-          </Pressable>
+          </ControlPressable>
         </View>
       </View>
     </Card>
   );
   return (
-    <TravelerScaffold title="Số khách và phòng" back>
+    <TravelerScaffold editorial title="Số khách và phòng" back>
       {counter("Người lớn", adults, 1, "adults")}
       {counter("Trẻ em", children, 0, "children")}
       {counter("Số phòng", rooms, 1, "rooms")}
@@ -664,6 +675,8 @@ function GuestsScreen({ hotelId }: { hotelId?: string }) {
 }
 
 function ResultsScreen() {
+  const { width } = useWindowDimensions();
+  const grid = Platform.OS === "web" && width >= breakpoint.desktop;
   const {
     destination,
     checkIn,
@@ -706,7 +719,7 @@ function ResultsScreen() {
   };
   if (!valid) {
     return (
-      <TravelerScaffold title="Kết quả tìm kiếm" back>
+      <TravelerScaffold editorial title="Kết quả tìm kiếm" back>
         <EmptyState
           action="Chỉnh điều kiện tìm kiếm"
           detail="Hãy chọn điểm đến, ngày trả phòng sau ngày nhận phòng, ít nhất một người lớn và một phòng."
@@ -767,12 +780,12 @@ function ResultsScreen() {
   ];
   const today = todayInVietnam();
   if (checkIn < today || checkOut <= checkIn) return (
-    <TravelerScaffold title="Kết quả tìm kiếm" back background={colors.white}>
+    <TravelerScaffold editorial title="Kết quả tìm kiếm" back wide>
       <EmptyState title="Chọn lại ngày lưu trú" detail="Ngày lưu trú đã qua hoặc chưa hợp lệ." action="Chọn ngày" onPress={() => go("dates")} />
     </TravelerScaffold>
   );
   return (
-    <TravelerScaffold title="Kết quả tìm kiếm" back background={colors.white}>
+    <TravelerScaffold editorial title="Kết quả tìm kiếm" back wide>
       <StaySummary onPress={() => go("destination")} />
       <ScrollView
         horizontal
@@ -813,11 +826,13 @@ function ResultsScreen() {
         </ScrollView>
       ) : null}
       <HotelComparisonShortcut />
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <T weight="semibold" style={{ fontSize: 14 }}>
+      <View style={searchStyles.resultSummary}>
+        <T accessibilityLiveRegion="polite" weight="semibold" style={typography.label}>
           {hotelsQuery.data?.pagination.total ?? 0} chỗ nghỉ phù hợp
         </T>
-        <Pressable
+        <ControlPressable
+          accessibilityRole="button"
+          style={searchStyles.toolbarAction}
           onPress={() => {
             setPage(1);
             resetFilters();
@@ -829,7 +844,7 @@ function ResultsScreen() {
           >
             Xóa tất cả
           </T>
-        </Pressable>
+        </ControlPressable>
       </View>
       {hotelsQuery.isPending ? (
         <ActivityIndicator color={colors.primary} />
@@ -843,9 +858,13 @@ function ResultsScreen() {
         />
       ) : null}
       {!hotelsQuery.isPending && !hotelsQuery.isError && results.length
-        ? results.map((hotel) => (
-            <PublicHotelCard hotel={hotel} key={hotel.id} fromSearch />
-          ))
+        ? <View style={[searchStyles.results, grid && searchStyles.resultsGrid]}>
+            {results.map((hotel) => (
+              <View key={hotel.id} style={grid && searchStyles.resultColumn}>
+                <PublicHotelCard hotel={hotel} fromSearch />
+              </View>
+            ))}
+          </View>
         : null}
       {!hotelsQuery.isPending &&
       !hotelsQuery.isError &&
@@ -857,18 +876,22 @@ function ResultsScreen() {
             alignItems: "center",
           }}
         >
-          <Pressable
+          <ControlPressable
+            accessibilityRole="button"
+            style={searchStyles.toolbarAction}
             disabled={page <= 1 || hotelsQuery.isFetching}
             onPress={() => setPage((value) => Math.max(1, value - 1))}
           >
             <T style={{ color: page <= 1 ? colors.muted : colors.primary }}>
               ‹ Trang trước
             </T>
-          </Pressable>
+          </ControlPressable>
           <T style={{ color: colors.muted }}>
             Trang {page}/{hotelsQuery.data?.pagination.totalPages}
           </T>
-          <Pressable
+          <ControlPressable
+            accessibilityRole="button"
+            style={searchStyles.toolbarAction}
             disabled={
               page >= (hotelsQuery.data?.pagination.totalPages ?? 1) ||
               hotelsQuery.isFetching
@@ -885,7 +908,7 @@ function ResultsScreen() {
             >
               Trang sau ›
             </T>
-          </Pressable>
+          </ControlPressable>
         </View>
       ) : null}
       {!hotelsQuery.isPending && !hotelsQuery.isError && !results.length ? (
@@ -901,6 +924,11 @@ function ResultsScreen() {
 }
 
 const searchStyles = {
+  results: { gap: space.lg },
+  resultsGrid: { flexDirection: "row" as const, flexWrap: "wrap" as const },
+  resultColumn: { width: "48.5%" as const, minWidth: 0 },
+  resultSummary: { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, flexWrap: "wrap" as const, columnGap: space.md },
+  toolbarAction: { minHeight: touchTarget.standard, justifyContent: "center" as const, paddingHorizontal: space.xs },
   horizontalStrip: {
     flexGrow: 0,
     flexShrink: 0,
@@ -987,15 +1015,15 @@ function FilterScreen() {
     setError("");
   };
   return (
-    <TravelerScaffold
+    <TravelerScaffold editorial
       title="Bộ lọc"
       back
       headerRight={
-        <Pressable onPress={reset}>
+        <ControlPressable onPress={reset}>
           <T localized weight="semibold" style={{ color: colors.primary }}>
             Đặt lại
           </T>
-        </Pressable>
+        </ControlPressable>
       }
       footer={
         <View style={{ flexDirection: "row", gap: 12 }}>
@@ -1142,7 +1170,7 @@ function SortScreen() {
       : "recommended",
   );
   return (
-    <TravelerScaffold
+    <TravelerScaffold editorial
       title="Sắp xếp theo"
       back
       footer={
@@ -1159,7 +1187,9 @@ function SortScreen() {
         Chọn một cách sắp xếp kết quả
       </T>
       {SORT_OPTIONS.map((option) => (
-        <Pressable
+        <ControlPressable
+          accessibilityRole="radio"
+          accessibilityState={{ checked: selected === option.value }}
           key={option.value}
           onPress={() => setSelected(option.value)}
           style={{
@@ -1192,13 +1222,13 @@ function SortScreen() {
           </View>
           <T
             style={{
-              color: selected === option.value ? colors.primary : "#9CA3AF",
+              color: selected === option.value ? colors.primary : color.muted,
               fontSize: 24,
             }}
           >
             {selected === option.value ? "●" : "○"}
           </T>
-        </Pressable>
+        </ControlPressable>
       ))}
     </TravelerScaffold>
   );
@@ -1236,18 +1266,18 @@ function AccommodationScreen() {
         : [...filters.types, type],
     });
   return (
-    <TravelerScaffold
+    <TravelerScaffold editorial
       title="Loại chỗ ở"
       back
       footer={
         <Button label={`Xem ${count} chỗ nghỉ`} onPress={() => go("results")} />
       }
       headerRight={
-        <Pressable onPress={() => go("search-entry")}>
+        <ControlPressable onPress={() => go("search-entry")}>
           <T localized weight="semibold" style={{ color: colors.primary }}>
             Đóng
           </T>
-        </Pressable>
+        </ControlPressable>
       }
     >
       <Card style={{ backgroundColor: colors.primaryLight }}>
@@ -1304,18 +1334,18 @@ function AmenitiesScreen() {
         : [...filters.amenities, amenity],
     });
   return (
-    <TravelerScaffold
+    <TravelerScaffold editorial
       title="Tiện ích"
       back
       footer={
         <Button label={`Xem ${count} chỗ nghỉ`} onPress={() => go("results")} />
       }
       headerRight={
-        <Pressable onPress={() => go("search-entry")}>
+        <ControlPressable onPress={() => go("search-entry")}>
           <T localized weight="semibold" style={{ color: colors.primary }}>
             Đóng
           </T>
-        </Pressable>
+        </ControlPressable>
       }
     >
       <Card style={{ backgroundColor: colors.primaryLight }}>
@@ -1333,11 +1363,11 @@ function AmenitiesScreen() {
         toggle={toggle}
         limit={expanded ? 12 : 8}
       />
-      <Pressable onPress={() => setExpanded(!expanded)}>
+      <ControlPressable onPress={() => setExpanded(!expanded)}>
         <T weight="semibold" style={{ color: colors.primary }}>
           {expanded ? "Thu gọn" : "Xem tất cả 12 tiện nghi ↓"}
         </T>
-      </Pressable>
+      </ControlPressable>
       <SectionTitle title="Tiện nghi phòng" />
       <T style={{ color: colors.gray, fontSize: 12 }}>
         Những chi tiết nhỏ cho kỳ nghỉ thoải mái
@@ -1392,7 +1422,7 @@ function MapScreen() {
   const hotelQuery = usePublicHotel(resolvedSelectedId ?? "");
   const hotel = hotelQuery.data;
   return (
-    <TravelerScaffold
+    <TravelerScaffold editorial
       title="Tìm trên bản đồ"
       back
       scroll={false}
@@ -1402,7 +1432,7 @@ function MapScreen() {
         style={{
           flex: 1,
           margin: -16,
-          backgroundColor: "#EAF1EC",
+          backgroundColor: semantic.success.surface,
           overflow: "hidden",
         }}
       >
@@ -1463,7 +1493,7 @@ function MapScreen() {
               gap: 12,
             }}
           >
-            <Pressable
+            <ControlPressable
               onPress={() => {
                 useTravelerStore.getState().selectHotel(hotel.id, true);
                 go("hotel-detail", { hotelId: hotel.id });
@@ -1494,7 +1524,7 @@ function MapScreen() {
                   Xem chi tiết chỗ ở
                 </T>
               </View>
-            </Pressable>
+            </ControlPressable>
           </View>
         ) : null}
       </View>
@@ -1579,10 +1609,10 @@ function NearbyScreen() {
   };
 
   return (
-    <TravelerScaffold title="Khách sạn gần bạn" back>
+    <TravelerScaffold editorial title="Khách sạn gần bạn" back>
       <StaySummary onPress={() => go("dates")} />
       {!hasStay ? (
-        <Card style={{ borderColor: "#F59E0B", borderWidth: 1 }}>
+        <Card style={{ borderColor: color.warning, borderWidth: 1 }}>
           <T weight="semibold">Chọn ngày lưu trú trước khi tìm</T>
           <T style={{ color: colors.muted, fontSize: 12 }}>
             Kết quả chỉ hiển thị khách sạn thực sự còn phòng theo ngày và số khách.
@@ -1727,7 +1757,7 @@ export function SearchScreen({ id, hotelId, roomId }: { id: SearchScreenId; hote
   if (id === "map" || id === "map-preview") return <MapScreen />;
   if (id === "nearby") return <NearbyScreen />;
   return (
-    <TravelerScaffold title="Không có kết quả" back>
+    <TravelerScaffold editorial title="Không có kết quả" back>
       <EmptyState
         action="Điều chỉnh bộ lọc"
         detail="Thử nới khoảng giá hoặc chọn khu vực khác."

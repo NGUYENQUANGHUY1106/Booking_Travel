@@ -1,8 +1,10 @@
+import { ControlPressable, ValidationMessage } from "@/components/control";
+import { color, radius, space, typography } from "@/theme";
 import { DisplayPreferencesScreen } from './DisplayPreferencesScreen';
 import { router, type Href } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Modal, Pressable, View } from 'react-native';
+import { Image, Modal, StyleSheet, View } from 'react-native';
 import { absoluteMediaUrl } from '@/services/media-url';
 
 import {
@@ -91,7 +93,7 @@ function ProfileAvatar({
       style={{
         width: 64,
         height: 64,
-        backgroundColor: "#DCEAFF",
+        backgroundColor: color.primarySoft,
         borderRadius: 32,
         alignItems: "center",
         justifyContent: "center",
@@ -122,18 +124,13 @@ function ProfileScreen() {
     router.replace("/auth/login" as Href);
   };
   return (
-    <TravelerScaffold title="Tài khoản">
+    <TravelerScaffold editorial title="Tài khoản">
       <Card
-        style={{
-          minHeight: 132,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 16,
-        }}
+        style={accountStyles.identity}
       >
         <ProfileAvatar avatarUrl={profile.avatarUrl} name={profile.name} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <T weight="semibold" style={{ fontSize: 16 }}>
+        <View style={accountStyles.identityCopy}>
+          <T accessibilityRole="header" style={accountStyles.name}>
             {profile.name}
           </T>
           <T style={{ color: colors.muted, fontSize: 12 }}>{profile.email}</T>
@@ -160,10 +157,11 @@ function ProfileScreen() {
           />
         </Card>
       ) : null}
-      <Card style={{ padding: 0 }}>
+      <Card style={accountStyles.menu}>
         <T localized
           weight="semibold"
-          style={{ color: colors.gray, margin: 14, marginBottom: 0 }}
+          accessibilityRole="header"
+          style={accountStyles.menuHeading}
         >
           Tài khoản
         </T>
@@ -180,10 +178,11 @@ function ProfileScreen() {
         <Row label="Lịch sử hoạt động" onPress={() => go("travel-history")} />
         <Row label="Bảo mật" onPress={() => go("settings")} />
       </Card>
-      <Card style={{ padding: 0 }}>
+      <Card style={accountStyles.menu}>
         <T localized
           weight="semibold"
-          style={{ color: colors.gray, margin: 14, marginBottom: 0 }}
+          accessibilityRole="header"
+          style={accountStyles.menuHeading}
         >
           Hoạt động
         </T>
@@ -193,10 +192,11 @@ function ProfileScreen() {
         <Row label="Đánh giá của tôi" onPress={() => go("my-reviews")} />
         <Row label="Lịch sử tìm kiếm" onPress={() => go("results")} />
       </Card>
-      <Card style={{ padding: 0 }}>
+      <Card style={accountStyles.menu}>
         <T localized
           weight="semibold"
-          style={{ color: colors.gray, margin: 14, marginBottom: 0 }}
+          accessibilityRole="header"
+          style={accountStyles.menuHeading}
         >
           Cài đặt
         </T>
@@ -239,31 +239,33 @@ function ProfileScreen() {
         <View
           style={{
             flex: 1,
-            backgroundColor: "#11182780",
+            backgroundColor: color.scrim,
             justifyContent: "flex-end",
           }}
         >
-          <Pressable onPress={() => setShowLogout(false)} style={{ flex: 1 }} />
+          <ControlPressable accessible={false} tabIndex={-1} onPress={() => setShowLogout(false)} style={{ flex: 1 }} />
           <View
             style={{
               backgroundColor: colors.white,
-              borderTopLeftRadius: 24,
-              borderTopRightRadius: 24,
+              borderTopLeftRadius: radius.overlay,
+              borderTopRightRadius: radius.overlay,
               padding: 16,
-              paddingBottom: 32,
-              gap: 14,
+              paddingBottom: space.xxxl,
+              gap: space.md,
+              width: "100%",
+              maxWidth: 520,
+              alignSelf: "center",
             }}
           >
             <View
               style={{
                 width: 34,
                 height: 4,
-                backgroundColor: "#D1D5DB",
+                backgroundColor: color.borderControl,
                 borderRadius: 4,
                 alignSelf: "center",
               }}
             />
-            <T style={{ color: colors.error, fontSize: 26 }}>↪</T>
             <T localized weight="semibold" style={{ fontSize: 20 }}>
               Đăng xuất khỏi Booking Travel?
             </T>
@@ -271,11 +273,12 @@ function ProfileScreen() {
               Bạn sẽ cần đăng nhập lại để quản lý đặt phòng và sử dụng các tính
               năng cá nhân.
             </T>
-            <Pressable
+            <ControlPressable
+              accessibilityRole="button"
               onPress={confirmLogout}
               style={{
                 minHeight: 50,
-                backgroundColor: "#B91C1C",
+                backgroundColor: color.danger,
                 borderRadius: 12,
                 alignItems: "center",
                 justifyContent: "center",
@@ -284,7 +287,7 @@ function ProfileScreen() {
               <T localized weight="semibold" style={{ color: colors.white }}>
                 Đăng xuất
               </T>
-            </Pressable>
+            </ControlPressable>
             <Button
               label="Hủy"
               secondary
@@ -414,13 +417,13 @@ function EditProfileScreen() {
     }
   };
 
-  if (apiSession && !profileQuery.data) return <TravelerScaffold title="Chỉnh sửa hồ sơ" back>
+  if (apiSession && !profileQuery.data) return <TravelerScaffold editorial title="Chỉnh sửa hồ sơ" back>
     <Card><T>{profileQuery.isError ? getProfileErrorMessage(profileQuery.error, 'Không tải được hồ sơ.') : 'Đang tải hồ sơ từ máy chủ...'}</T></Card>
     {profileQuery.isError ? <Button label="Thử lại" onPress={() => void profileQuery.refetch()} /> : null}
   </TravelerScaffold>;
 
   return (
-    <TravelerScaffold title="Chỉnh sửa hồ sơ" back>
+    <TravelerScaffold editorial title="Chỉnh sửa hồ sơ" back>
       <Card style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
         <ProfileAvatar {...preview} />
         <View style={{ flex: 1 }}>
@@ -434,7 +437,7 @@ function EditProfileScreen() {
         keyboardType="email-address"
         label="Email đã xác minh"
         value={profile.email}
-        style={{ backgroundColor: "#F3F4F6", color: colors.muted }}
+        style={{ backgroundColor: color.surfaceSubtle, color: colors.muted }}
       />
       <T style={{ color: colors.muted, fontSize: 12 }}>
         Email không đổi tại đây vì cần xác minh OTP riêng.
@@ -489,9 +492,7 @@ function EditProfileScreen() {
         </T>
       ) : null}
       {error ? (
-        <T accessibilityRole="alert" style={{ color: colors.error }}>
-          {error}
-        </T>
+        <ValidationMessage accessibilityRole="alert">{error}</ValidationMessage>
       ) : null}
       <Button
         disabled={mutation.isPending || avatarBusy}
@@ -612,7 +613,7 @@ function TravelPreferencesEditor({ apiSession, initialPreferences }: { apiSessio
   };
 
   const chips = <T style={{ color: colors.muted, fontSize: 12 }}>Các lựa chọn chỉ dùng để cải thiện gợi ý, không phải bộ lọc bắt buộc.</T>;
-  return <TravelerScaffold title="Sở thích du lịch" back>
+  return <TravelerScaffold editorial title="Sở thích du lịch" back>
     <Card><T weight="semibold">{profile.name}</T><T style={{ color: colors.muted }}>{profile.email}</T></Card>
     <T weight="semibold">Khoảng ngân sách mỗi đêm</T>
     <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Field keyboardType="number-pad" label="Từ (VND)" onChangeText={setBudgetMin} placeholder="500000" value={budgetMin} /></View><View style={{ flex: 1 }}><Field keyboardType="number-pad" label="Đến (VND)" onChangeText={setBudgetMax} placeholder="3000000" value={budgetMax} /></View></View>
@@ -632,10 +633,10 @@ function TravelPreferencesScreen() {
   const query = useTravelPreferences(apiSession);
 
   if (apiSession && query.isPending) {
-    return <TravelerScaffold title="Sở thích du lịch" back><Card><T style={{ color: colors.muted }}>Đang tải sở thích...</T></Card></TravelerScaffold>;
+    return <TravelerScaffold editorial title="Sở thích du lịch" back><Card><T style={{ color: colors.muted }}>Đang tải sở thích...</T></Card></TravelerScaffold>;
   }
   if (apiSession && query.isError) {
-    return <TravelerScaffold title="Sở thích du lịch" back><Card><T style={{ color: colors.error }}>{getProfileErrorMessage(query.error, 'Không thể tải sở thích.')}</T><Button compact label="Thử lại" secondary onPress={() => void query.refetch()} /></Card></TravelerScaffold>;
+    return <TravelerScaffold editorial title="Sở thích du lịch" back><Card><T style={{ color: colors.error }}>{getProfileErrorMessage(query.error, 'Không thể tải sở thích.')}</T><Button compact label="Thử lại" secondary onPress={() => void query.refetch()} /></Card></TravelerScaffold>;
   }
 
   const initialPreferences = query.data ?? EMPTY_TRAVEL_PREFERENCES;
@@ -645,7 +646,7 @@ function TravelPreferencesScreen() {
 function SettingsScreen({ loyalty = false }: { loyalty?: boolean }) {
   const profile = useTravelerStore((state) => state.profile);
   const session = useTravelerStore((state) => state.session);
-  return <TravelerScaffold title={loyalty ? 'Ưu đãi thành viên' : 'Cài đặt và phiên đăng nhập'} back><Card><T weight="semibold">{profile.name}</T><T style={{ color: colors.muted }}>{profile.email} · Thành viên từ 2026</T></Card>{loyalty ? <Card><T weight="semibold">Thành viên Booking Travel</T><T style={{ color: colors.muted }}>Ưu đãi demo sẽ hiển thị khi áp dụng mã tại bước đặt phòng.</T></Card> : <><Row label="Thông tin cá nhân" onPress={() => go('edit-profile')} /><Row label="Sở thích du lịch" onPress={() => go('travel-preferences')} /><Row label="Ngôn ngữ & tiền tệ" onPress={() => go('language-currency')} /><Card><T weight="semibold">Phiên đăng nhập hiện tại</T><T style={{ color: colors.muted }}>{session?.mode === 'api' ? `API thật · Vai trò ${session.role}` : 'Chế độ mock · Lưu trên thiết bị'}</T></Card></>}<Button label="Lưu thay đổi" onPress={() => go('profile')} /></TravelerScaffold>;
+  return <TravelerScaffold editorial title={loyalty ? 'Ưu đãi thành viên' : 'Cài đặt và phiên đăng nhập'} back><Card><T weight="semibold">{profile.name}</T><T style={{ color: colors.muted }}>{profile.email} · Thành viên từ 2026</T></Card>{loyalty ? <Card><T weight="semibold">Thành viên Booking Travel</T><T style={{ color: colors.muted }}>Ưu đãi demo sẽ hiển thị khi áp dụng mã tại bước đặt phòng.</T></Card> : <><Row label="Thông tin cá nhân" onPress={() => go('edit-profile')} /><Row label="Sở thích du lịch" onPress={() => go('travel-preferences')} /><Row label="Ngôn ngữ & tiền tệ" onPress={() => go('language-currency')} /><Card><T weight="semibold">Phiên đăng nhập hiện tại</T><T style={{ color: colors.muted }}>{session?.mode === 'api' ? `API thật · Vai trò ${session.role}` : 'Chế độ mock · Lưu trên thiết bị'}</T></Card></>}<Button label="Lưu thay đổi" onPress={() => go('profile')} /></TravelerScaffold>;
 }
 
 export function AccountScreen({ id }: { id: AccountScreenId }) {
@@ -657,3 +658,11 @@ export function AccountScreen({ id }: { id: AccountScreenId }) {
 }
 
 export { ProfileScreen };
+
+const accountStyles = StyleSheet.create({
+  identity: { minHeight: 120, flexDirection: "row", alignItems: "center", gap: space.lg, borderWidth: 1, borderColor: color.border, borderLeftWidth: 2, borderLeftColor: color.accent },
+  identityCopy: { flex: 1, minWidth: 0, gap: space.xs },
+  name: { ...typography.heading, fontFamily: typography.family.display, color: color.primary },
+  menu: { padding: 0, gap: 0, borderWidth: 1, borderColor: color.border },
+  menuHeading: { ...typography.body, color: color.primary, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm, borderBottomWidth: 1, borderBottomColor: color.border },
+});

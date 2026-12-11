@@ -1,3 +1,4 @@
+import { color, radius, space } from "@/theme";
 import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useShallow } from 'zustand/react/shallow';
@@ -58,7 +59,7 @@ export function HotelComparisonScreen() {
   ];
 
   return (
-    <TravelerScaffold title="So sánh khách sạn" back>
+    <TravelerScaffold editorial wide title="So sánh khách sạn" back>
       <Card>
         <T weight="semibold">Đã chọn {ids.length}/4 khách sạn</T>
         <T style={styles.muted}>
@@ -126,10 +127,10 @@ export function HotelComparisonScreen() {
 
 const styles = StyleSheet.create({
   muted: { color: colors.muted },
-  table: { flexGrow: 0, borderRadius: 14, borderWidth: 1, borderColor: '#DCE6F4', backgroundColor: colors.white },
-  row: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#DCE6F4' },
-  criterion: { width: 110, padding: 12, backgroundColor: '#EFF6FF' },
-  cell: { width: 174, padding: 12, borderLeftWidth: StyleSheet.hairlineWidth, borderColor: '#DCE6F4' },
+  table: { flexGrow: 0, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, backgroundColor: colors.white },
+  row: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderColor: color.border },
+  criterion: { width: 110, padding: space.md, backgroundColor: color.surfaceSubtle },
+  cell: { width: 174, padding: space.md, borderLeftWidth: StyleSheet.hairlineWidth, borderColor: color.border },
   hotel: { gap: 8 },
-  image: { width: '100%', height: 80, borderRadius: 8, backgroundColor: '#EFF6FF' },
+  image: { width: '100%', height: 80, borderRadius: 8, backgroundColor: color.surfaceSubtle },
 });

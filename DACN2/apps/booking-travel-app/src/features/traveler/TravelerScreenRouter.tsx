@@ -1,6 +1,7 @@
 import { RoomWatchesScreen } from './RoomWatchesScreen';
 import { TravelHistoryScreen } from './TravelHistoryScreen';
-import { Image } from 'react-native';
+import { color, radius, space, typography } from '@/theme';
+import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 
 import { AccountScreen, type AccountScreenId } from './AccountScreens';
 import { AiScreen, type AiScreenId } from './AiScreens';
@@ -12,7 +13,6 @@ import { usePublicHotelDiscovery } from './public-hotels';
 import { SearchScreen, type SearchScreenId } from './SearchScreens';
 import { SocialScreen, type SocialScreenId } from './SocialScreens';
 import { useTravelerStore } from './store';
-import { colors } from './theme';
 import { Card, EmptyState, T, TravelerScaffold, go } from './ui';
 
 const SEARCH: SearchScreenId[] = ['search-entry', 'destination', 'dates', 'guests', 'results', 'filters', 'sort', 'map', 'map-preview', 'accommodation', 'amenities', 'no-results', 'nearby'];
@@ -23,11 +23,26 @@ const AI: AiScreenId[] = ['ai-home', 'ai-search', 'ai-compare', 'ai-review-summa
 const ACCOUNT: AccountScreenId[] = ['profile', 'edit-profile', 'travel-preferences', 'language-currency', 'loyalty', 'settings', 'logout-confirm'];
 
 function DiscoveryScreen({ id }: { id: string }) {
-  if (id === 'home-loading' || id === 'global-loading') return <TravelerScaffold title="Đang tải"><Card><T weight="semibold">Đang chuẩn bị chuyến đi cho bạn</T></Card></TravelerScaffold>;
-  if (id === 'home-offline' || id === 'network-offline') return <TravelerScaffold title="Ngoại tuyến"><EmptyState action="Thử lại" detail="Kiểm tra kết nối rồi thử lại." onPress={() => go('results')} title="Không có kết nối mạng" /></TravelerScaffold>;
-  if (id === 'home-no-location') return <TravelerScaffold title="Khách sạn gần bạn"><EmptyState action="Chọn điểm đến" detail="Bạn vẫn có thể tìm chỗ nghỉ bằng cách nhập địa điểm." onPress={() => go('destination')} title="Chưa có quyền vị trí" /></TravelerScaffold>;
+  if (id === 'home-loading' || id === 'global-loading') return <TravelerScaffold editorial title="Đang tải"><Card><ActivityIndicator color={color.primary} /><T accessibilityLiveRegion="polite">Đang chuẩn bị chuyến đi cho bạn</T></Card></TravelerScaffold>;
+  if (id === 'home-offline' || id === 'network-offline') return <TravelerScaffold editorial title="Ngoại tuyến"><EmptyState action="Thử lại" detail="Kiểm tra kết nối rồi thử lại." onPress={() => go('results')} title="Không có kết nối mạng" /></TravelerScaffold>;
+  if (id === 'home-no-location') return <TravelerScaffold editorial title="Khách sạn gần bạn"><EmptyState action="Chọn điểm đến" detail="Bạn vẫn có thể tìm chỗ nghỉ bằng cách nhập địa điểm." onPress={() => go('destination')} title="Chưa có quyền vị trí" /></TravelerScaffold>;
   if (id === 'price-alerts') return <RoomWatchesScreen />;
-  if (id === 'popular-destinations') return <TravelerScaffold title="Điểm đến nổi bật" back>{DESTINATIONS.map((destination) => <Card key={destination.name} onPress={() => { useTravelerStore.getState().setSearch({ destination: destination.name }); go('results'); }}><Image source={destination.image} style={{ height: 180, width: '100%', borderRadius: 12 }} /><T weight="semibold">{destination.name}</T><T style={{ color: colors.muted }}>{destination.detail}</T></Card>)}</TravelerScaffold>;
+  if (id === 'popular-destinations') return (
+    <TravelerScaffold editorial title="Điểm đến nổi bật" back>
+      {DESTINATIONS.map((destination) => (
+        <Card key={destination.name} style={styles.destination} onPress={() => {
+          useTravelerStore.getState().setSearch({ destination: destination.name });
+          go('results');
+        }}>
+          <Image source={destination.image} resizeMode="cover" style={styles.photo} />
+          <View style={styles.destinationCopy}>
+            <T style={styles.destinationName}>{destination.name}</T>
+            <T style={styles.destinationDetail}>{destination.detail}</T>
+          </View>
+        </Card>
+      ))}
+    </TravelerScaffold>
+  );
   return <LiveHotelDiscovery />;
 }
 
@@ -52,3 +67,11 @@ export function TravelerScreenRouter({ id, hotelId, roomId, conversationId, book
   if (['popular-destinations', 'price-alerts', 'home-loading', 'home-offline', 'home-no-location', 'global-loading', 'network-offline'].includes(id)) return <DiscoveryScreen id={id} />;
   return <TravelerScaffold title="Không tìm thấy màn hình" back><EmptyState action="Về trang chủ" detail="Màn hình này không thuộc bản demo hiện tại." onPress={() => go('search-entry')} title="Đường dẫn không hợp lệ" /></TravelerScaffold>;
 }
+
+const styles = StyleSheet.create({
+  destination: { padding: space.sm, gap: 0, borderWidth: 1, borderColor: color.border },
+  photo: { width: '100%', aspectRatio: 2.4, maxHeight: 240, borderRadius: radius.md },
+  destinationCopy: { padding: space.sm, gap: space.xs },
+  destinationName: { ...typography.heading, fontFamily: typography.family.display },
+  destinationDetail: { ...typography.label, color: color.muted },
+});

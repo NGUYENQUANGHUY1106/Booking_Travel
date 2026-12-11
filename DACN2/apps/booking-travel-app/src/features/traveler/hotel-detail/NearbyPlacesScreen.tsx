@@ -26,7 +26,7 @@ export function NearbyPlacesScreen({ hotelId }: { hotelId: string }) {
   )?.label;
 
   return (
-    <TravelerScaffold back title="Địa điểm lân cận">
+    <TravelerScaffold editorial back title="Địa điểm lân cận">
       <ScrollView
         horizontal
         contentContainerStyle={styles.filters}

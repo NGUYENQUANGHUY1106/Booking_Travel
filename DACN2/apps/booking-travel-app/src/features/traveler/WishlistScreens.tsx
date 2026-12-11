@@ -1,3 +1,5 @@
+import { ValidationMessage } from "@/components/control";
+import { color, space, typography } from "@/theme";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
@@ -26,7 +28,7 @@ import {
 
 function LoginRequired({ title }: { title: string }) {
   return (
-    <TravelerScaffold title={title} back>
+    <TravelerScaffold editorial title={title} back>
       <EmptyState
         action="Đăng nhập"
         detail="Wishlist được lưu riêng theo tài khoản của bạn."
@@ -50,11 +52,11 @@ export function FavoritesScreen() {
   const failed = lists.isError || hotelsQuery.isError;
 
   return (
-    <TravelerScaffold title="Khách sạn yêu thích">
+    <TravelerScaffold editorial title="Khách sạn yêu thích">
       <Card>
         <T weight="semibold">Danh sách đã lưu</T>
         <T style={{ color: colors.muted }}>
-          Dữ liệu được đồng bộ với tài khoản và lưu trong database.
+          Xem lại các khách sạn bạn đã lưu vào tài khoản.
         </T>
       </Card>
       {pending ? <ActivityIndicator color={colors.primary} /> : null}
@@ -123,9 +125,9 @@ export function WishlistScreen() {
     actions.unsave.isError;
 
   return (
-    <TravelerScaffold title="Wishlist" back>
-      <Card>
-        <T weight="semibold">Tạo danh sách mới</T>
+    <TravelerScaffold editorial title="Wishlist" back>
+      <Card style={{ borderWidth: 1, borderColor: color.border }}>
+        <T accessibilityRole="header" weight="semibold" style={typography.body}>Tạo danh sách mới</T>
         <Field
           label="Tên wishlist"
           maxLength={80}
@@ -158,7 +160,7 @@ export function WishlistScreen() {
         />
       ) : null}
       {lists.data?.length ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {lists.data.map((wishlist) => (
             <Chip
               key={wishlist.id}
@@ -208,16 +210,16 @@ export function WishlistScreen() {
       ) : null}
 
       {mutationError ? (
-        <T style={{ color: colors.error }}>
-          Không thể cập nhật wishlist. Hãy kiểm tra tên, quyền truy cập và thử
-          lại.
-        </T>
+        <ValidationMessage accessibilityRole="alert">Không thể cập nhật wishlist. Hãy kiểm tra tên, quyền truy cập và thử lại.</ValidationMessage>
       ) : null}
       {hotelsQuery.isPending ? (
         <ActivityIndicator color={colors.primary} />
       ) : null}
-      {hotels.map((hotel) => (
-        <View key={hotel.id} style={{ gap: 8 }}>
+      {hotelsQuery.isError ? (
+        <EmptyState title="Không tải được khách sạn" detail="Kiểm tra kết nối rồi thử lại." action="Thử lại" onPress={() => void hotelsQuery.refetch()} />
+      ) : null}
+      {!hotelsQuery.isError && hotels.map((hotel) => (
+        <View key={hotel.id} style={{ gap: space.sm }}>
           <PublicHotelCard hotel={hotel} />
           {selected && !selected.isDefault ? (
             <Button
@@ -236,6 +238,8 @@ export function WishlistScreen() {
       ))}
       {!lists.isPending &&
       !hotelsQuery.isPending &&
+      !hotelsQuery.isError &&
+      !lists.isError &&
       selected &&
       !hotels.length ? (
         <EmptyState

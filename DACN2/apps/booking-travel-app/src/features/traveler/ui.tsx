@@ -47,26 +47,27 @@ export function goBack() {
   else router.replace('/user' as Href);
 }
 
-export function TravelerScaffold({ title, children, footer, back = false, scroll = true, background = colors.background, headerRight, wide = false }: PropsWithChildren<{ title?: string; footer?: ReactNode; back?: boolean; scroll?: boolean; background?: string; headerRight?: ReactNode; wide?: boolean }>) {
+export function TravelerScaffold({ title, children, footer, back = false, scroll = true, background = colors.background, headerRight, wide = false, editorial = false }: PropsWithChildren<{ title?: string; footer?: ReactNode; back?: boolean; scroll?: boolean; background?: string; headerRight?: ReactNode; wide?: boolean; editorial?: boolean }>) {
   const t = useTravelerLanguage();
   const { width } = useWindowDimensions();
   const pathname = usePathname();
   const desktop = Platform.OS === 'web' && width >= breakpoint.desktop && pathname.startsWith('/user');
+  const editorialPage = editorial && pathname.startsWith('/user');
   const pageWidth = desktop && (wide ? styles.discoveryWidth : styles.readingWidth);
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, { backgroundColor: background }]}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         {title ? <View style={styles.headerSurface}>
-          <View style={[styles.header, pageWidth]}>
+          <View style={[styles.header, pageWidth, editorialPage && styles.editorialHeader]}>
           {back ? <ControlPressable accessibilityRole="button" accessibilityLabel={t("Quay lại")} onPress={goBack} style={styles.back}><T style={styles.backText}>‹</T></ControlPressable> : null}
           <View style={styles.headerCopy}>
             {desktop && back ? <Breadcrumb label={t("Trang chủ")} href="/user" /> : null}
-            <T accessibilityRole="header" weight="semibold" style={styles.headerTitle}>{t(title)}</T>
+            <T accessibilityRole="header" weight="semibold" style={[styles.headerTitle, editorialPage && styles.editorialTitle]}>{t(title)}</T>
           </View>
           {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
           </View>
         </View> : null}
-        {scroll ? <ScrollView contentContainerStyle={[styles.content, pageWidth]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView> : <View style={[styles.content, styles.flex, pageWidth]}>{children}</View>}
+        {scroll ? <ScrollView contentContainerStyle={[styles.content, pageWidth, editorialPage && styles.editorialContent]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView> : <View style={[styles.content, styles.flex, pageWidth, editorialPage && styles.editorialContent]}>{children}</View>}
         {footer ? <View style={styles.footerSurface}><View style={[styles.footer, pageWidth]}>{footer}</View></View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -151,6 +152,9 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1, minWidth: 0 },
   header: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', minHeight: 60, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white },
   headerTitle: typography.heading,
+  editorialHeader: { paddingVertical: space.md },
+  editorialTitle: { ...typography.title, fontFamily: typography.family.display, color: color.primary },
+  editorialContent: { paddingTop: space.xl, gap: space.lg },
   back: { width: touchTarget.standard, minHeight: touchTarget.standard, justifyContent: 'center', marginRight: space.xs }, backText: { fontSize: 32, lineHeight: 34 }, headerRight: { marginLeft: 8 },
   content: { flexGrow: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', padding: 16, paddingBottom: 28, gap: 16 },
   footer: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', backgroundColor: colors.white, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 },

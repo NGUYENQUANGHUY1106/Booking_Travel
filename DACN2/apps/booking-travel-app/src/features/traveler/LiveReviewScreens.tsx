@@ -1,3 +1,5 @@
+import { ControlPressable } from "@/components/control";
+import { color, radius, space, touchTarget } from "@/theme";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { File } from "expo-file-system";
@@ -9,7 +11,6 @@ import {
   Image,
   Modal,
   Platform,
-  Pressable,
   StyleSheet,
   View,
 } from "react-native";
@@ -173,7 +174,7 @@ export function LiveWriteReview({
     retry: false,
   });
   return (
-    <TravelerScaffold title={edit ? "Sửa đánh giá" : "Viết đánh giá"} back>
+    <TravelerScaffold editorial title={edit ? "Sửa đánh giá" : "Viết đánh giá"} back>
       {!bookingId ? (
         <T>Hãy chọn một đặt phòng đã hoàn tất.</T>
       ) : !userId || (isAxiosError(status.error) && status.error.response?.status === 401) ? (
@@ -327,7 +328,7 @@ function ReviewForm({
         ) : null}
         <View style={reviewStyles.starRow}>
           {STARS.map((star) => (
-            <Pressable
+            <ControlPressable
               key={star}
               accessibilityRole="button"
               accessibilityLabel={`${star} sao`}
@@ -349,7 +350,7 @@ function ReviewForm({
               >
                 {(scores.rating ?? 0) >= star * 2 ? "★" : "☆"}
               </T>
-            </Pressable>
+            </ControlPressable>
           ))}
         </View>
       </Card>
@@ -478,7 +479,7 @@ export function LiveMyReviews() {
     },
   });
   return (
-    <TravelerScaffold title="Đánh giá của tôi" back>
+    <TravelerScaffold editorial title="Đánh giá của tôi" back>
       {items.isPending ? (
         <T>Đang tải đánh giá…</T>
       ) : items.isError ? (
@@ -793,21 +794,21 @@ function ReportReviewDialog({
 const reviewStyles = StyleSheet.create({
   starRow: { flexDirection: "row", flexWrap: "wrap" },
   starButton: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: touchTarget.standard,
+    minHeight: touchTarget.standard,
     alignItems: "center",
     justifyContent: "center",
   },
   star: { fontSize: 30, lineHeight: 36, color: colors.muted },
-  starSelected: { color: colors.orange },
+  starSelected: { color: color.accentText },
   criteria: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  criterion: { flexBasis: "45%", flexGrow: 1, gap: 6 },
+  criterion: { flexBasis: "45%", flexGrow: 1, gap: space.sm },
   backdrop: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 16,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    padding: space.lg,
+    backgroundColor: color.scrim,
   },
-  picker: { width: "100%", maxWidth: 420, gap: 14 },
+  picker: { width: "100%", maxWidth: 420, gap: space.md, borderRadius: radius.overlay },
 });

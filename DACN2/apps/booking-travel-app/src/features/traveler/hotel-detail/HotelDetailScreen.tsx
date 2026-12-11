@@ -1,9 +1,10 @@
+import { color, radius, semantic, space, touchTarget, typography } from "@/theme";
+import { ControlPressable } from "@/components/control";
 import { RoomWatchForm } from '../RoomWatchesScreen';
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
-  ScrollView,
+    ScrollView,
   Share,
   StyleSheet,
   View,
@@ -164,11 +165,11 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
           onPress={() => void query.refetch()}
           title="Không tải được khách sạn"
         />
-        <Pressable onPress={goBack}>
+        <ControlPressable accessibilityRole="button" onPress={goBack}>
           <T localized weight="semibold" style={styles.link}>
             Quay lại
           </T>
-        </Pressable>
+        </ControlPressable>
       </SafeAreaView>
     );
   }
@@ -196,7 +197,7 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
         <View>
           <HotelImageGallery images={gallery} />
           <View style={styles.header}>
-            <Pressable
+            <ControlPressable accessibilityRole="button"
               accessibilityLabel="Quay lại"
               onPress={goBack}
               style={styles.circle}
@@ -204,9 +205,9 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
               <T weight="bold" style={styles.circleText}>
                 ‹
               </T>
-            </Pressable>
+            </ControlPressable>
             <View style={styles.headerActions}>
-              <Pressable
+              <ControlPressable accessibilityRole="button"
                 accessibilityLabel="Chia sẻ khách sạn"
                 onPress={() =>
                   void Share.share({
@@ -216,8 +217,8 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
                 style={styles.circle}
               >
                 <T style={styles.circleText}>↗</T>
-              </Pressable>
-              <Pressable
+              </ControlPressable>
+              <ControlPressable accessibilityRole="button"
                 accessibilityLabel={
                   favorite.saved ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích"
                 }
@@ -231,18 +232,18 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
                 <T style={[styles.heart, favorite.saved && styles.heartActive]}>
                   {favorite.saved ? "♥" : "♡"}
                 </T>
-              </Pressable>
+              </ControlPressable>
             </View>
           </View>
         </View>
 
         <View style={styles.content}>
           <View style={styles.section}>
-            <T weight="bold" style={styles.title}>
+            <T weight="bold" accessibilityRole="header" style={styles.title}>
               {hotel.name}
             </T>
             <T style={styles.muted}>{address || "Chưa cập nhật địa chỉ"}</T>
-            <Pressable
+            <ControlPressable
               accessibilityRole="button"
               onPress={() => go("dates", { hotelId })}
               style={styles.staySummary}
@@ -257,7 +258,7 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
                   ? "Sửa ngày nhận và trả phòng ›"
                   : "Chọn ngày để xem giá và phòng trống ›"}
               </T>
-            </Pressable>
+            </ControlPressable>
             <View style={styles.inline}>
               <T weight="semibold" style={styles.star}>
                 {hotel.starRating > 0
@@ -278,13 +279,13 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
                 "Khách sạn chưa cập nhật nội dung giới thiệu."}
             </T>
             {hotel.description && hotel.description.length > 180 ? (
-              <Pressable
+              <ControlPressable accessibilityRole="button"
                 onPress={() => setDescriptionExpanded((value) => !value)}
               >
                 <T localized weight="semibold" style={styles.link}>
                   {descriptionExpanded ? "Thu gọn" : "Xem thêm"}
                 </T>
-              </Pressable>
+              </ControlPressable>
             ) : null}
           </View>
 
@@ -332,20 +333,20 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
                 {adults} người lớn · {children} trẻ em · {rooms} phòng
               </T>
               <View style={styles.stayActions}>
-                <Pressable
+                <ControlPressable
                   accessibilityRole="button"
                   onPress={() => go("dates", { hotelId })}
                 >
                   <T localized style={styles.link}>
                     {validStay ? "Sửa ngày" : "Chọn ngày"}
                   </T>
-                </Pressable>
-                <Pressable
+                </ControlPressable>
+                <ControlPressable
                   accessibilityRole="button"
                   onPress={() => go("guests", { hotelId })}
                 >
                   <T style={styles.link}>Sửa khách và phòng</T>
-                </Pressable>
+                </ControlPressable>
               </View>
             </View>
             <SectionTitle
@@ -360,9 +361,9 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
                 <T>
                   Không còn hạng phòng phù hợp cho ngày và số khách đã chọn.
                 </T>
-                <Pressable onPress={() => go("dates", { hotelId })}>
+                <ControlPressable accessibilityRole="button" onPress={() => go("dates", { hotelId })}>
                   <T localized style={styles.link}>Đổi ngày lưu trú</T>
-                </Pressable>
+                </ControlPressable>
               </View>
             ) : null}
             {roomsQuery.isPending ? (
@@ -466,7 +467,7 @@ function PolicyRow({ label, value }: { label: string; value: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.white },
+  safe: { flex: 1, backgroundColor: color.background },
   center: {
     flex: 1,
     gap: 16,
@@ -475,7 +476,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.white,
   },
-  scroll: { paddingBottom: 28 },
+  scroll: { width: "100%", maxWidth: 960, alignSelf: "center", paddingBottom: space.xxxl },
   header: {
     position: "absolute",
     left: 14,
@@ -487,45 +488,47 @@ const styles = StyleSheet.create({
   },
   headerActions: { flexDirection: "row", gap: 10 },
   circle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: touchTarget.standard,
+    height: touchTarget.standard,
+    borderRadius: radius.round,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.95)",
+    backgroundColor: color.surface,
   },
-  circleText: { color: "#0F172A", fontSize: 24 },
-  heart: { color: "#334155", fontSize: 26 },
-  heartActive: { color: "#EF4444" },
-  content: { padding: 16, gap: 22 },
-  section: { gap: 10 },
+  circleText: { color: color.primary, fontSize: 24 },
+  heart: { color: color.secondary, fontSize: 26 },
+  heartActive: { color: color.danger },
+  content: { padding: space.lg, gap: space.xxl, width: "100%", maxWidth: 760, alignSelf: "center" },
+  section: { gap: space.md },
   staySummary: {
     padding: 12,
-    gap: 5,
-    borderRadius: 12,
-    backgroundColor: "#EFF6FF",
+    gap: space.xs,
+    borderRadius: radius.lg,
+    borderLeftWidth: 2,
+    borderLeftColor: color.accent,
+    backgroundColor: color.surfaceSubtle,
   },
   stayActions: { flexDirection: "row", gap: 20, marginTop: 4 },
   soldOutNotice: {
     padding: 12,
     gap: 6,
     borderRadius: 12,
-    backgroundColor: "#FEF2F2",
+    backgroundColor: semantic.danger.surface,
   },
-  title: { color: colors.navy, fontSize: 24, lineHeight: 31 },
+  title: { color: color.primary, ...typography.hero, fontFamily: typography.family.display },
   muted: { color: colors.muted, lineHeight: 20 },
-  body: { color: colors.gray, lineHeight: 22 },
+  body: { color: color.foreground, ...typography.body },
   inline: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
     gap: 5,
   },
-  star: { color: "#B45309" },
+  star: { color: color.accentText },
   link: { color: colors.primary },
   availabilityError: {
     color: colors.error,
-    backgroundColor: "#FEF2F2",
+    backgroundColor: semantic.danger.surface,
     padding: 12,
     borderRadius: 10,
   },
@@ -538,7 +541,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderRadius: 12,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: color.surfaceSubtle,
   },
   amenityIcon: {
     width: 28,
@@ -546,11 +549,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#DBEAFE",
+    backgroundColor: color.primarySoft,
   },
   amenityIconText: { color: colors.primary },
   amenityText: { flex: 1, fontSize: 13 },
-  notice: { padding: 16, gap: 5, borderRadius: 14, backgroundColor: "#F8FAFC" },
+  notice: { padding: 16, gap: 5, borderRadius: 14, backgroundColor: color.surfaceSubtle },
   policyRow: {
     paddingVertical: 10,
     gap: 4,
@@ -558,5 +561,5 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   policyLabel: { fontSize: 13 },
-  policyValue: { color: colors.muted, lineHeight: 19 },
+  policyValue: { color: color.muted, ...typography.label },
 });

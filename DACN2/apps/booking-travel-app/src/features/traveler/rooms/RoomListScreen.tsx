@@ -1,5 +1,7 @@
+import { ControlPressable } from "@/components/control";
+import { color, interaction, radius, semantic, space, touchTarget, typography } from "@/theme";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { dateLabel, nights } from "../data";
@@ -74,9 +76,9 @@ export function RoomListScreen({ hotelId }: { hotelId?: string }) {
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.safe}>
       <View style={styles.header}>
-        <Pressable accessibilityLabel="Quay lại" onPress={goBack} style={styles.back}><T weight="bold" style={styles.backText}>‹</T></Pressable>
-        <View style={styles.headerTitle}><T weight="bold" numberOfLines={1}>Chọn phòng</T><T numberOfLines={1} style={styles.headerHotel}>{hotel.data.name}</T></View>
-        <Pressable onPress={() => setFilterVisible(true)} style={styles.filterButton}><T weight="semibold" style={styles.filterText}>Lọc{activeFilters ? ` (${activeFilters})` : ""}</T></Pressable>
+        <ControlPressable accessibilityLabel="Quay lại" onPress={goBack} style={styles.back}><T weight="bold" style={styles.backText}>‹</T></ControlPressable>
+        <View style={styles.headerTitle}><T accessibilityRole="header" style={styles.title} numberOfLines={1}>Chọn phòng</T><T numberOfLines={1} style={styles.headerHotel}>{hotel.data.name}</T></View>
+        <ControlPressable onPress={() => setFilterVisible(true)} style={styles.filterButton}><T weight="semibold" style={styles.filterText}>Lọc{activeFilters ? ` (${activeFilters})` : ""}</T></ControlPressable>
       </View>
       <FlatList
         contentContainerStyle={styles.list}
@@ -87,46 +89,47 @@ export function RoomListScreen({ hotelId }: { hotelId?: string }) {
             {cover ? <Image source={{ uri: publicMediaUrl(cover) }} style={styles.hotelImage} /> : <View style={[styles.hotelImage, styles.imageEmpty]} />}
             <View style={styles.summaryText}><T weight="bold" numberOfLines={2}>{hotel.data.name}</T><T numberOfLines={2} style={styles.muted}>{address || "Chưa cập nhật địa chỉ"}</T>{hotel.data.starRating ? <T style={styles.rating}>★ {hotel.data.starRating} sao</T> : null}</View>
           </View>
-          <View style={styles.trip}><T weight="semibold">{validStay ? `${dateLabel(checkIn)} – ${dateLabel(checkOut)} · ${nights(checkIn, checkOut)} đêm` : 'Chọn ngày để xem giá và phòng trống'}</T><T style={styles.muted}>{adults} người lớn · {children} trẻ em · {rooms} phòng</T><Pressable accessibilityRole="button" onPress={() => go('dates', { hotelId })}><T style={styles.filterText}>{validStay ? 'Sửa ngày lưu trú' : 'Chọn ngày lưu trú'}</T></Pressable><Pressable accessibilityRole="button" onPress={() => go('guests', { hotelId })}><T style={styles.filterText}>Sửa số khách và phòng</T></Pressable></View>
-          {validStay && roomsQuery.data?.length && !roomsQuery.data.some((room) => room.availability?.canBook) ? <View style={styles.soldOutNotice}><T>Không có phòng phù hợp cho kỳ này.</T><Pressable onPress={() => go('dates', { hotelId })}><T style={styles.filterText}>Đổi ngày lưu trú</T></Pressable></View> : null}
+          <View style={styles.trip}><T weight="semibold">{validStay ? `${dateLabel(checkIn)} – ${dateLabel(checkOut)} · ${nights(checkIn, checkOut)} đêm` : 'Chọn ngày để xem giá và phòng trống'}</T><T style={styles.muted}>{adults} người lớn · {children} trẻ em · {rooms} phòng</T><ControlPressable accessibilityRole="button" onPress={() => go('dates', { hotelId })}><T style={styles.filterText}>{validStay ? 'Sửa ngày lưu trú' : 'Chọn ngày lưu trú'}</T></ControlPressable><ControlPressable accessibilityRole="button" onPress={() => go('guests', { hotelId })}><T style={styles.filterText}>Sửa số khách và phòng</T></ControlPressable></View>
+          {validStay && roomsQuery.data?.length && !roomsQuery.data.some((room) => room.availability?.canBook) ? <View style={styles.soldOutNotice}><T>Không có phòng phù hợp cho kỳ này.</T><ControlPressable onPress={() => go('dates', { hotelId })}><T style={styles.filterText}>Đổi ngày lưu trú</T></ControlPressable></View> : null}
           {error ? <T accessibilityRole="alert" style={styles.error}>{error}</T> : null}
-          <View style={styles.resultRow}><T weight="semibold">Chọn phòng phù hợp · {filtered.length} hạng phòng</T>{activeFilters ? <Pressable onPress={() => setFilters(EMPTY_ROOM_FILTERS)}><T style={styles.filterText}>Xóa lọc</T></Pressable> : null}</View>
+          <View style={styles.resultRow}><T weight="semibold">Chọn phòng phù hợp · {filtered.length} hạng phòng</T>{activeFilters ? <ControlPressable onPress={() => setFilters(EMPTY_ROOM_FILTERS)}><T style={styles.filterText}>Xóa lọc</T></ControlPressable> : null}</View>
         </>}
         ListEmptyComponent={<EmptyState title="Không có phòng phù hợp" detail={roomsQuery.data?.length ? "Hãy xóa bớt bộ lọc để xem các loại phòng khác." : "Khách sạn chưa có loại phòng đang mở bán."} action={roomsQuery.data?.length ? "Xóa bộ lọc" : "Quay lại"} onPress={() => roomsQuery.data?.length ? setFilters(EMPTY_ROOM_FILTERS) : goBack()} />}
         renderItem={({ item }) => <RoomCard room={item} hasStay={validStay} selected={selectedRoomId === item.id && item.availability?.canBook === true} onDetail={() => go("room-detail", { hotelId, roomId: item.id })} onSelect={() => select(item)} onDates={() => go("dates", { hotelId, roomId: item.id })} />}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         showsVerticalScrollIndicator={false}
       />
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}><Pressable accessibilityRole="button" disabled={validStay && (!chosen?.availability?.canBook || roomsQuery.isFetching)} onPress={() => void continueBooking()} style={[styles.continueButton, validStay && (!chosen?.availability?.canBook || roomsQuery.isFetching) && styles.disabled]}><T weight="semibold" style={styles.continueText}>{!validStay ? 'Chọn ngày lưu trú' : roomsQuery.isFetching ? 'Đang kiểm tra lại...' : 'Tiếp tục đặt phòng'}</T></Pressable></View>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}><ControlPressable accessibilityRole="button" disabled={validStay && (!chosen?.availability?.canBook || roomsQuery.isFetching)} onPress={() => void continueBooking()} style={[styles.continueButton, validStay && (!chosen?.availability?.canBook || roomsQuery.isFetching) && styles.disabled]}><T weight="semibold" style={styles.continueText}>{!validStay ? 'Chọn ngày lưu trú' : roomsQuery.isFetching ? 'Đang kiểm tra lại...' : 'Tiếp tục đặt phòng'}</T></ControlPressable></View>
       <RoomFilter filters={filters} onChange={setFilters} onClose={() => setFilterVisible(false)} rooms={roomsQuery.data ?? []} visible={filterVisible} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F8FAFC" },
+  safe: { flex: 1, backgroundColor: color.background },
   center: { flex: 1, gap: 12, padding: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.white },
-  header: { minHeight: 62, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 10, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.white },
-  back: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 21, backgroundColor: "#F1F5F9" },
+  header: { width: "100%", maxWidth: 760, alignSelf: "center", minHeight: 64, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 10, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.white },
+  back: { width: touchTarget.standard, height: touchTarget.standard, alignItems: "center", justifyContent: "center", borderRadius: radius.round, backgroundColor: color.surfaceSubtle },
   backText: { color: colors.navy, fontSize: 28 },
   headerTitle: { flex: 1 },
+  title: { ...typography.title, fontFamily: typography.family.display, color: color.primary },
   headerHotel: { color: colors.muted, fontSize: 11 },
   filterButton: { minHeight: 40, justifyContent: "center", paddingHorizontal: 10 },
   filterText: { color: colors.primary, fontSize: 13 },
-  list: { padding: 14, paddingBottom: 32 },
+  list: { width: "100%", maxWidth: 760, alignSelf: "center", padding: space.lg, paddingBottom: space.xxxl },
   summary: { padding: 12, flexDirection: "row", gap: 12, borderRadius: 16, backgroundColor: colors.white },
   hotelImage: { width: 92, height: 78, borderRadius: 12 },
-  imageEmpty: { backgroundColor: "#E8EFF8" },
+  imageEmpty: { backgroundColor: color.surfaceSubtle },
   summaryText: { flex: 1, gap: 4 },
   muted: { color: colors.muted, fontSize: 12, lineHeight: 18 },
-  rating: { color: "#B45309", fontSize: 12 },
-  trip: { marginTop: 10, padding: 13, gap: 4, borderRadius: 14, backgroundColor: "#EFF6FF" },
-  error: { marginTop: 10, padding: 12, color: colors.error, borderRadius: 12, backgroundColor: "#FEF2F2" },
-  soldOutNotice: { marginTop: 10, padding: 12, gap: 6, borderRadius: 12, backgroundColor: '#FEF2F2' },
+  rating: { color: color.accentText, fontSize: 12 },
+  trip: { marginTop: space.md, padding: space.lg, gap: space.xs, borderRadius: radius.lg, borderLeftWidth: 2, borderLeftColor: color.accent, backgroundColor: color.surfaceSubtle },
+  error: { marginTop: 10, padding: 12, color: colors.error, borderRadius: 12, backgroundColor: semantic.danger.surface },
+  soldOutNotice: { marginTop: 10, padding: 12, gap: 6, borderRadius: 12, backgroundColor: semantic.danger.surface },
   resultRow: { paddingVertical: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  separator: { height: 14 },
-  footer: { paddingHorizontal: 16, paddingTop: 10, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.line },
+  separator: { height: space.lg },
+  footer: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: space.lg, paddingTop: 10, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.line },
   continueButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.primary },
   continueText: { color: colors.white },
-  disabled: { opacity: 0.5 },
+  disabled: { backgroundColor: interaction.disabled.foreground },
 });
