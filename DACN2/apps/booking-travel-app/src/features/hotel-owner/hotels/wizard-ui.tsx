@@ -1,5 +1,5 @@
 import { ControlPressable, ValidationMessage, controlStyles } from '@/components/control';
-import { radius, space, touchTarget, typography } from '@/theme';
+import { color, radius, space, touchTarget, typography } from '@/theme';
 import { useControlFocus } from '@/theme/control-focus';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -11,7 +11,7 @@ import { ownerColors } from '../styles/tokens';
 export function WizardStep({ title, number, subtitle, onBack, onExit, nextLabel = 'Lưu & tiếp tục', onNext, disabled, busy, children, testID }: { title: string; number: number; subtitle: string; onBack: () => void; onExit?: () => void; nextLabel?: string; onNext: () => void; disabled?: boolean; busy?: boolean; children: ReactNode; testID: string }) {
   return <OwnerScaffold title={title} testID={testID} footer={<OwnerButton label={busy ? 'Đang lưu...' : nextLabel} disabled={disabled || busy} onPress={onNext} />}>
     <View style={styles.navigation}><ControlPressable accessibilityRole="button" onPress={onBack} style={styles.navButton}><Text style={styles.navText}>‹ Quay lại</Text></ControlPressable>{onExit ? <ControlPressable accessibilityRole="button" onPress={onExit} style={styles.navButton}><Text style={styles.navText}>Lưu nháp & thoát</Text></ControlPressable> : null}</View>
-    <InfoCard style={styles.stepCard}><Text style={styles.stepTitle}>Bước {number} / 5</Text><Text style={styles.muted}>{subtitle}</Text></InfoCard>
+    <InfoCard style={styles.stepCard}><Text style={styles.stepTitle}>Bước {number} / 5</Text><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.track}>{[1, 2, 3, 4, 5].map((step) => <View key={step} style={[styles.segment, step === number && styles.current]} />)}</View><Text style={styles.muted}>{subtitle}</Text></InfoCard>
     {children}
   </OwnerScaffold>;
 }
@@ -35,7 +35,10 @@ const styles = StyleSheet.create({
   navigation: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   navButton: { minHeight: touchTarget.standard, justifyContent: 'center' },
   navText: { color: ownerColors.primaryDark, fontSize: 14, fontFamily: typography.family.semibold },
-  stepCard: { paddingVertical: space.md, gap: space.xs },
+  stepCard: { paddingVertical: space.md, gap: space.sm },
+  track: { flexDirection: 'row', gap: space.xs },
+  segment: { flex: 1, height: 4, borderRadius: radius.sm, backgroundColor: color.border },
+  current: { backgroundColor: color.accent },
   stepTitle: { color: ownerColors.text, fontSize: 16, fontWeight: '600', lineHeight: 24 },
   muted: { color: ownerColors.muted, fontSize: 14, lineHeight: 20 },
   group: { gap: 8 },

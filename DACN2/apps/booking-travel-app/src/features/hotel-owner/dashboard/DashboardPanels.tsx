@@ -1,5 +1,7 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { OwnerButton } from '../components';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { ControlPressable } from '@/components/control';
+import { InfoCard, OwnerButton } from '../components';
+import { useOwnerDesktop } from '../navigation/OwnerWorkspace';
 import { ownerColors } from '../styles/tokens';
 import { formatDashboardDate, type OwnerDashboard } from './model';
 import { dashboardStyles as s } from './styles';
@@ -17,19 +19,17 @@ function Kpi({
   note: string;
   onPress?: () => void;
 }) {
-  return (
-    <Pressable
-      style={s.kpi}
-      onPress={onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
-      accessible
-      accessibilityLabel={`${label}: ${value === '—' ? 'Chưa khả dụng' : value}. ${note}`}
-    >
-      <Text style={s.kpiLabel}>{label}</Text>
-      <Text style={s.kpiValue}>{value}</Text>
-      <Text style={s.kpiNote}>{note}</Text>
-    </Pressable>
-  );
+  const content = <>
+    <Text style={s.kpiLabel}>{label}</Text>
+    <Text style={s.kpiValue}>{value}</Text>
+    <Text style={s.kpiNote}>{note}</Text>
+  </>;
+  const style = [s.kpi, onPress && s.featuredMetric];
+  return onPress ? <ControlPressable
+    accessibilityRole="button" accessibilityLabel={`${label}. ${value === '—' ? 'Chưa khả dụng' : value}. ${note}. Xem doanh thu.`}
+    style={style} onPress={onPress}>
+    {content}
+  </ControlPressable> : <View style={style}>{content}</View>;
 }
 
 export function DashboardMetrics({ data, onRevenue }: { data: OwnerDashboard; onRevenue: () => void }) {
@@ -52,16 +52,35 @@ export function DashboardMetrics({ data, onRevenue }: { data: OwnerDashboard; on
         value={number.format(data.bookings.count)}
         note={`${diff > 0 ? '+' : ''}${number.format(diff)} so với ${today ? 'hôm qua' : 'kỳ trước'} · tạo mới`}
       />
-      <Kpi label="Lấp đầy" value={analytics.data ? percent(analytics.data.summary.occupancyPercent) : '—'} note="Đêm đã bán / đêm có thể bán" />
+      <Kpi label="Lấp đầy" value={analytics.data ? percent(analytics.data.summary.occupancyPercent) : '—'} note={`Đêm đã bán / đêm có thể bán · ${today ? 'tháng này' : 'kỳ đã chọn'}`} />
       <Kpi
         label={today ? 'Đã thu tháng này' : 'Đã thu trong kỳ'}
         value={analytics.data ? money(analytics.data.summary.collected) : '—'}
         note="Tổng tiền booking đã thu, gồm tại quầy và online"
         onPress={onRevenue}
       />
-      <Kpi label="Đánh giá" value="—" note="Chưa có dữ liệu đánh giá" />
+
     </View>
   );
+}
+
+export function CashFlowRows({ points, emptyLabel, daily = false }: {
+  points: { label: string; netCollected: number }[];
+  emptyLabel: string;
+  daily?: boolean;
+}) {
+  const maximum = Math.max(1, ...points.map(({ netCollected }) => Math.abs(netCollected)));
+  return <View>
+    {points.map(({ label, netCollected }) => <View key={label} style={s.chartRow}
+      accessible accessibilityLabel={`${label}. ${money(netCollected)}`}>
+      <Text style={s.chartDate}>{daily ? formatDashboardDate(label).slice(0, 5) : label}</Text>
+      <View style={s.chartTrack} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={[s.chartBar, netCollected < 0 && s.chartNegative, { width: `${Math.abs(netCollected) / maximum * 100}%` }]} />
+      </View>
+      <Text style={s.chartValue}>{money(netCollected)}</Text>
+    </View>)}
+    {points.every((point) => point.netCollected === 0) ? <Text style={s.caption}>{emptyLabel}</Text> : null}
+  </View>;
 }
 
 export function DashboardSections({
@@ -82,6 +101,7 @@ export function DashboardSections({
   addRoomHelp: string;
 }) {
   const session = useTravelerStore((state) => state.session);
+  const desktop = useOwnerDesktop();
   const end = new Date(`${data.scope.today}T00:00:00Z`);
   const start = new Date(end.getTime() - 6 * 86_400_000).toISOString().slice(0, 10);
   const series = useOwnerAnalytics(
@@ -90,89 +110,47 @@ export function DashboardSections({
     { hotelId: data.scope.hotel?.id, dateFrom: start, dateTo: data.scope.today, granularity: 'DAY', timeZone: 'Asia/Ho_Chi_Minh' },
     session?.mode === 'api' && session.role === 'HOTEL_OWNER',
   );
-  return (
-    <>
-      <View style={s.section}>
+  return <>
+    <View style={desktop ? s.columns : s.section}>
+      <InfoCard style={[s.summaryPanel, s.daily]}>
+        <Text accessibilityRole="header" style={s.heading}>Cần xử lý hôm nay</Text>
+        <Text style={s.caption}>{formatDashboardDate(data.actions.date)} · Giờ Việt Nam</Text>
+        <View style={[s.row, s.ruledRow]}><Text style={s.rowLabel}>Nhận phòng</Text><Text style={s.rowValue}>{data.actions.arrivals.toLocaleString('vi-VN')} đặt phòng</Text></View>
+        <View style={[s.row, s.ruledRow]}><Text style={s.rowLabel}>Trả phòng</Text><Text style={s.rowValue}>{data.actions.departures.toLocaleString('vi-VN')} đặt phòng</Text></View>
+        <View style={[s.row, s.ruledRow]}><Text style={s.rowLabel}>Yêu cầu hỗ trợ</Text><Text style={s.rowValue}>Chưa có số liệu</Text></View>
+      </InfoCard>
+      <InfoCard style={s.chartPanel}>
         <View style={s.row}>
-          <Text style={s.heading}>Dòng tiền ròng 7 ngày</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onRevenue}
-            style={s.linkTouch}
-          >
-            <Text style={s.link}>Xem chi tiết</Text>
-          </Pressable>
+          <Text accessibilityRole="header" style={s.heading}>Dòng tiền ròng 7 ngày</Text>
+          <ControlPressable accessibilityRole="button" onPress={onRevenue} style={s.linkTouch}><Text style={s.link}>Xem chi tiết</Text></ControlPressable>
         </View>
-        {series.data ? <View style={[s.chartUnavailable, { alignItems: 'stretch' }]}>
-          {series.data.points.map((point) => <View key={point.label} style={s.row} accessible accessibilityLabel={`${point.label}: ${money(point.netCollected)}`}>
-            <Text style={s.rowLabel}>{point.label.slice(5)}</Text><Text style={s.rowValue}>{money(point.netCollected)}</Text>
-          </View>)}
-          {series.data.points.every((point) => point.netCollected === 0) ? <Text style={s.caption}>Chưa có giao dịch đã thu hoặc hoàn trong 7 ngày.</Text> : null}
-        </View> : <View style={s.chartUnavailable}><Text style={s.body}>{series.isError ? 'Không thể tải doanh thu.' : 'Đang tải doanh thu…'}</Text></View>}
+        <Text style={s.caption}>Khoản thu trừ khoản hoàn · VND</Text>
+        {series.isError ? <>
+          <Text accessibilityRole="alert" style={s.error}>Không thể tải doanh thu.</Text>
+          <OwnerButton secondary label="Thử lại doanh thu" onPress={() => void series.refetch()} />
+        </> : series.data ? <CashFlowRows points={series.data.points} daily emptyLabel="Chưa có giao dịch đã thu hoặc hoàn trong 7 ngày." />
+          : <View style={s.chartUnavailable}><ActivityIndicator color={ownerColors.primary} accessibilityLabel="Đang tải doanh thu" /></View>}
+      </InfoCard>
+    </View>
+    <InfoCard>
+      <Text accessibilityRole="header" style={s.heading}>Quản lý chỗ ở</Text>
+      <View style={s.shortcuts}>
+        <View style={s.shortcut}><OwnerButton label="Quản lý chỗ ở" secondary onPress={onManageHotels} /></View>
+        <View style={s.shortcut}><OwnerButton label="Thêm phòng" secondary disabled={Boolean(addRoomDisabledReason)} onPress={onAddRoom} /></View>
+        <View style={s.shortcut}><OwnerButton label="Cập nhật giá" secondary onPress={onPricing} /></View>
       </View>
-      <View style={s.section}>
-        <Text style={s.heading}>Cần xử lý hôm nay</Text>
-        <Text style={s.caption}>
-          {formatDashboardDate(data.actions.date)} · Giờ Việt Nam
-        </Text>
-        <View style={s.row}>
-          <Text style={s.rowLabel}>Khách nhận phòng</Text>
-          <Text style={s.rowValue}>
-            {data.actions.arrivals.toLocaleString('vi-VN')} đặt phòng
-          </Text>
-        </View>
-        <View style={s.row}>
-          <Text style={s.rowLabel}>Khách trả phòng</Text>
-          <Text style={s.rowValue}>
-            {data.actions.departures.toLocaleString('vi-VN')} đặt phòng
-          </Text>
-        </View>
-        <View style={s.row}>
-          <Text style={s.rowLabel}>Yêu cầu hỗ trợ</Text>
-          <Text style={s.rowValue}>Chưa khả dụng</Text>
-        </View>
-        <Text style={s.caption}>
-          Chi tiết nhận/trả phòng và hộp thư chưa khả dụng.
-        </Text>
-      </View>
-      <View style={s.section}>
-        <Text style={s.heading}>Thao tác nhanh</Text>
-        <OwnerButton label="Quản lý chỗ ở" secondary onPress={onManageHotels} />
-        <View style={s.actions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: Boolean(addRoomDisabledReason) }}
-            accessibilityLabel={`Thêm phòng. ${addRoomDisabledReason ?? addRoomHelp}`}
-            disabled={Boolean(addRoomDisabledReason)}
-            onPress={onAddRoom}
-            style={[s.action, addRoomDisabledReason && s.disabled]}
-          >
-            <Text style={[s.link, s.centered]}>Thêm phòng</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={onPricing} style={s.action}>
-            <Text style={[s.link, s.centered]}>Cập nhật giá</Text>
-          </Pressable>
-        </View>
-        <Text style={s.caption}>{addRoomDisabledReason ?? addRoomHelp}</Text>
-        <Text style={s.caption}>Chọn hạng phòng và ngày trên lịch giá để thay đổi giá bán.</Text>
-      </View>
-      <View testID="owner-dashboard-ai" style={s.ai}>
-        <Text style={s.aiTitle}>Gợi ý AI</Text>
-        <Text style={s.body}>Chưa có gợi ý cho khách sạn của bạn.</Text>
-      </View>
-      <Text style={s.caption}>
-        {data.summary.hotelCount} khách sạn · {data.summary.roomCount} phòng ·{' '}
-        {data.summary.upcomingBookings} đặt phòng sắp đến ·{' '}
-        {data.summary.currentGuests} khách đang lưu trú
-      </Text>
-      <Text style={s.caption}>
-        Cập nhật:{' '}
-        {new Date(data.updatedAt).toLocaleString('vi-VN', {
-          timeZone: data.scope.timeZone,
-        })}
-      </Text>
-    </>
-  );
+      <Text style={s.caption}>{addRoomDisabledReason ?? addRoomHelp}</Text>
+    </InfoCard>
+    <View testID="owner-dashboard-ai" style={s.ai}>
+      <Text style={s.aiTitle}>Gợi ý AI</Text>
+      <Text style={s.body}>Chưa có gợi ý cho khách sạn của bạn.</Text>
+    </View>
+    <View style={s.section}>
+      <Text style={s.caption}>{data.summary.hotelCount} khách sạn · {data.summary.roomCount} phòng · {data.summary.upcomingBookings} đặt phòng sắp đến · {data.summary.currentGuests} khách đang lưu trú</Text>
+      <Text style={s.caption}>Điểm đánh giá tổng hợp chưa có dữ liệu.</Text>
+      <Text style={s.caption}>Cập nhật {new Date(data.updatedAt).toLocaleString('vi-VN', { timeZone: data.scope.timeZone })}</Text>
+    </View>
+  </>;
 }
 
 export function DashboardSkeleton() {
@@ -197,9 +175,6 @@ export function DashboardSkeleton() {
 export function DashboardNoHotel({ onCreateHotel }: { onCreateHotel: () => void }) {
   return (
     <View testID="owner-dashboard-empty" style={s.empty}>
-      <View style={s.emptyIcon}>
-        <Text style={s.emptySymbol}>⌕</Text>
-      </View>
       <View style={s.emptyContent}>
         <Text style={s.emptyTitle}>Bạn chưa có khách sạn nào</Text>
         <Text style={s.body}>

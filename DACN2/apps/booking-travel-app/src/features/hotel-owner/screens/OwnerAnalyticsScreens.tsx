@@ -1,8 +1,12 @@
 import { Redirect, router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ControlPressable } from '@/components/control';
+import { color, radius, semantic, space, touchTarget, typography } from '@/theme';
 import { useTravelerStore } from '@/features/traveler/store';
 import { DashboardSheet, HotelPicker } from '../dashboard/DashboardFilters';
+import { CashFlowRows } from '../dashboard/DashboardPanels';
+import { WizardField } from '../hotels/wizard-ui';
 import { calendarDate, validDateRange } from '../dashboard/model';
 import { responseStatus, useDashboardHotels } from '../dashboard/queries';
 import { analyticsPeriod, money, percent, useOwnerAnalytics, type AnalyticsFilter, type AnalyticsGranularity, type OwnerAnalytics } from '../dashboard/analytics';
@@ -22,26 +26,27 @@ function Metric({ label, value, note }: { label: string; value: string; note?: s
 }
 
 function Series({ data }: { data: OwnerAnalytics }) {
-  const max = Math.max(1, ...data.points.map((point) => Math.abs(point.netCollected)));
-  return <InfoCard><SectionTitle>Dòng tiền ròng theo kỳ</SectionTitle>
-    <Text style={styles.note}>Tiền vào trừ tiền hoàn theo ngày giao dịch · VND</Text>
-    {data.points.map((point) => <View key={point.label} style={styles.seriesRow} accessible accessibilityLabel={`${point.label}: ${money(point.netCollected)}`}>
-      <Text style={styles.seriesDate}>{point.label}</Text>
-      <View style={styles.track}><View style={[styles.bar, point.netCollected < 0 && styles.negative, { width: `${Math.max(2, Math.abs(point.netCollected) / max * 100)}%` }]} /></View>
-      <Text style={styles.seriesValue}>{money(point.netCollected)}</Text>
-    </View>)}
-    {data.points.every((point) => point.netCollected === 0) ? <Text style={styles.note}>Chưa có giao dịch đã thu hoặc hoàn trong kỳ.</Text> : null}
+  return <InfoCard>
+    <SectionTitle>Dòng tiền ròng theo kỳ</SectionTitle>
+    <Text style={styles.note}>Khoản thu trừ khoản hoàn theo ngày giao dịch · VND</Text>
+    <CashFlowRows points={data.points} emptyLabel="Chưa có giao dịch đã thu hoặc hoàn trong kỳ." />
   </InfoCard>;
 }
 
 function RevenueContent({ data }: { data: OwnerAnalytics }) {
   return <>
-    <InfoCard style={styles.feature}><SectionTitle>Tổng tiền booking đã thu</SectionTitle><Text style={styles.heroValue}>{money(data.summary.collected)}</Text><Text style={styles.note}>Thu tại khách sạn và online · Đã hoàn {money(data.summary.refunded)} · Dòng tiền ròng {money(data.summary.netCollected)}</Text></InfoCard>
+    <InfoCard style={styles.feature}>
+      <SectionTitle>Dòng tiền đặt phòng</SectionTitle>
+      <View style={styles.grid}>
+        <Metric label="Đã thu" value={money(data.summary.collected)} note="Tại khách sạn và online" />
+        <Metric label="Đã hoàn" value={money(data.summary.refunded)} />
+        <Metric label="Dòng tiền ròng" value={money(data.summary.netCollected)} note="Khoản thu trừ khoản hoàn" />
+      </View>
+    </InfoCard>
     <View style={styles.grid}>
       <Metric label="Giá trị đặt phòng" value={money(data.summary.bookedValue)} note="Không phải tiền đã thu" />
       <Metric label="Công suất phòng" value={percent(data.summary.occupancyPercent)} note="Đêm đã bán / đêm có thể bán" />
       <Metric label="Giá phòng bình quân" value={money(data.summary.adr)} note="Giá trị đặt / đêm phòng đã bán" />
-      <Metric label="Đánh giá" value="Chưa có dữ liệu" note="Chưa có hệ thống đánh giá" />
     </View>
     <Series data={data} />
     <OwnerButton secondary label="Xem phân tích khách sạn" onPress={() => router.push({ pathname: '/hotel-owner/screen/[id]', params: { id: 'analytics', ...(data.scope.hotelId ? { hotelId: data.scope.hotelId } : {}), ...(data.scope.roomId ? { roomId: data.scope.roomId } : {}), dateFrom: data.scope.dateFrom, dateTo: data.scope.dateTo, granularity: data.scope.granularity } })} />
@@ -55,7 +60,6 @@ function AnalyticsContent({ data }: { data: OwnerAnalytics }) {
       <Metric label="Công suất phòng" value={percent(data.summary.occupancyPercent)} note={`${data.summary.soldRoomNights} / ${data.summary.sellableRoomNights} đêm phòng`} />
       <Metric label="Giá phòng bình quân/đêm" value={money(data.summary.adr)} />
       <Metric label="Tỷ lệ hủy" value={percent(data.summary.cancellationPercent)} note={`${data.summary.cancelledCount} / ${data.summary.bookingCount} lượt đặt`} />
-      <Metric label="Điểm đánh giá" value="Chưa có dữ liệu" />
     </View>
     <Series data={data} />
     <InfoCard><SectionTitle>Hiệu quả theo hạng phòng</SectionTitle>
@@ -65,6 +69,7 @@ function AnalyticsContent({ data }: { data: OwnerAnalytics }) {
         <Text style={styles.muted}>Công suất: {percent(room.occupancyPercent)} · Giá bình quân: {money(room.adr)}</Text>
       </View>) : <Text style={styles.muted}>Khách sạn chưa có hạng phòng.</Text>}
     </InfoCard>
+    <Text style={styles.note}>Điểm đánh giá tổng hợp chưa có dữ liệu.</Text>
     <Text style={styles.note}>Công suất của các kỳ cũ dựa trên tồn phòng hiện tại. Giá phòng bình quân dùng giá trị booking đã chốt khi chưa có phần tách tiền phòng.</Text>
   </>;
 }
@@ -100,10 +105,10 @@ export function OwnerAnalyticsScreen({ mode, initialHotelId, initialRoomId, init
   if (!enabled) return <OwnerScaffold title="Phân tích khách sạn"><Text style={styles.muted}>Đăng nhập bằng tài khoản Chủ khách sạn để xem dữ liệu.</Text><OwnerButton label="Đăng nhập" onPress={() => router.replace('/auth/login')} /></OwnerScaffold>;
   return <OwnerScaffold title={mode === 'revenue' ? 'Doanh thu' : 'Phân tích khách sạn'} onRefresh={() => void refresh()} refreshing={query.isFetching && Boolean(query.data)}>
     <OwnerButton secondary label="‹ Quay lại" onPress={() => router.back()} />
-    <Pressable accessibilityRole="button" onPress={() => setSheet('hotels')} style={styles.filter}><Text style={styles.value}>{hotelName ?? (filter.hotelId ? 'Khách sạn đã chọn' : 'Tất cả khách sạn')} ⌄</Text></Pressable>
-    {query.data?.roomOptions.length ? <Pressable accessibilityRole="button" onPress={() => setSheet('rooms')} style={styles.filter}><Text style={styles.value}>{filter.roomId ? query.data.roomOptions.find((room) => room.id === filter.roomId)?.name ?? 'Hạng phòng đã chọn' : 'Tất cả hạng phòng'} ⌄</Text></Pressable> : null}
-    <InfoCard><SectionTitle>Kỳ thống kê</SectionTitle><View style={styles.periods}>{PERIODS.map((period) => <Pressable key={period.value} accessibilityRole="button" accessibilityState={{ selected: filter.granularity === period.value }} onPress={() => setFilter((old) => ({ ...analyticsPeriod(period.value), hotelId: old.hotelId, roomId: old.roomId }))} style={[styles.period, filter.granularity === period.value && styles.periodActive]}><Text style={[styles.periodText, filter.granularity === period.value && styles.periodTextActive]}>{period.label}</Text></Pressable>)}</View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Chọn khoảng ngày" onPress={() => { setFrom(filter.dateFrom); setTo(filter.dateTo); setSheet('dates'); }}><Text style={styles.link}>{filter.dateFrom} – {filter.dateTo} · Chọn ngày</Text></Pressable>
+    <View style={styles.grid}><ControlPressable accessibilityRole="button" onPress={() => setSheet('hotels')} style={styles.filter}><Text style={styles.value}>{hotelName ?? (filter.hotelId ? 'Khách sạn đã chọn' : 'Tất cả khách sạn')} ⌄</Text></ControlPressable>
+    {query.data?.roomOptions.length ? <ControlPressable accessibilityRole="button" onPress={() => setSheet('rooms')} style={styles.filter}><Text style={styles.value}>{filter.roomId ? query.data.roomOptions.find((room) => room.id === filter.roomId)?.name ?? 'Hạng phòng đã chọn' : 'Tất cả hạng phòng'} ⌄</Text></ControlPressable> : null}</View>
+    <InfoCard><SectionTitle>Kỳ thống kê</SectionTitle><View style={styles.periods}>{PERIODS.map((period) => <ControlPressable key={period.value} accessibilityRole="button" accessibilityState={{ selected: filter.granularity === period.value }} aria-pressed={filter.granularity === period.value} onPress={() => setFilter((old) => ({ ...analyticsPeriod(period.value), hotelId: old.hotelId, roomId: old.roomId }))} style={[styles.period, filter.granularity === period.value && styles.periodActive]}><Text style={[styles.periodText, filter.granularity === period.value && styles.periodTextActive]}>{period.label}</Text></ControlPressable>)}</View>
+      <ControlPressable accessibilityRole="button" accessibilityLabel="Chọn khoảng ngày" onPress={() => { setFrom(filter.dateFrom); setTo(filter.dateTo); setSheet('dates'); }}><Text style={styles.link}>{filter.dateFrom} – {filter.dateTo} · Chọn ngày</Text></ControlPressable>
     </InfoCard>
     {query.isPending ? <ActivityIndicator accessibilityLabel="Đang tải thống kê" size="large" color={ownerColors.primary} /> : null}
     {query.isError ? <InfoCard><Text accessibilityRole="alert" style={styles.error}>{responseStatus(query.error) === 400 ? 'Khoảng ngày hoặc tiền tệ không được hỗ trợ. Báo cáo hiện chỉ hỗ trợ VND.' : responseStatus(query.error) === 404 ? 'Khách sạn hoặc phòng không còn thuộc tài khoản này.' : 'Không thể tải thống kê. Kiểm tra kết nối và thử lại.'}</Text><OwnerButton label="Thử lại" onPress={() => void refresh()} /></InfoCard> : null}
@@ -114,32 +119,24 @@ export function OwnerAnalyticsScreen({ mode, initialHotelId, initialRoomId, init
     </> : null}
     {sheet === 'hotels' ? <HotelPicker items={hotels.data?.pages.flatMap((page) => page.items) ?? []} selected={filter.hotelId} loading={hotels.isFetching} error={hotels.isError} more={Boolean(hotels.hasNextPage)} choose={(hotelId) => { setFilter((old) => ({ ...old, hotelId, roomId: undefined })); setSheet(null); }} retry={() => void hotels.refetch()} loadMore={() => void hotels.fetchNextPage()} close={() => setSheet(null)} /> : null}
     {sheet === 'rooms' ? <DashboardSheet title="Chọn hạng phòng" close={() => setSheet(null)}><OwnerButton secondary label="Tất cả hạng phòng" onPress={() => { setFilter((old) => ({ ...old, roomId: undefined })); setSheet(null); }} />{query.data?.roomOptions.map((room) => <OwnerButton key={room.id} secondary label={room.name} onPress={() => { setFilter((old) => ({ ...old, roomId: room.id })); setSheet(null); }} />)}</DashboardSheet> : null}
-    {sheet === 'dates' ? <DashboardSheet title="Chọn khoảng ngày" close={() => setSheet(null)}><Text style={styles.muted}>Giờ Việt Nam · YYYY-MM-DD</Text><TextInput accessibilityLabel="Từ ngày" value={from} onChangeText={setFrom} style={styles.input} /><TextInput accessibilityLabel="Đến ngày" value={to} onChangeText={setTo} style={styles.input} />{dateError ? <Text accessibilityRole="alert" style={styles.error}>{dateError}</Text> : null}<OwnerButton label="Áp dụng" onPress={applyDates} /><OwnerButton secondary label="Hôm nay" onPress={() => { const today = calendarDate(new Date()); setFilter((old) => ({ ...old, dateFrom: today, dateTo: today })); setSheet(null); }} /></DashboardSheet> : null}
+    {sheet === 'dates' ? <DashboardSheet title="Chọn khoảng ngày" close={() => setSheet(null)}><Text style={styles.muted}>Giờ Việt Nam · YYYY-MM-DD</Text><WizardField label="Từ ngày" value={from} onChange={setFrom} placeholder="YYYY-MM-DD" /><WizardField label="Đến ngày" value={to} onChange={setTo} placeholder="YYYY-MM-DD" />{dateError ? <Text accessibilityRole="alert" style={styles.error}>{dateError}</Text> : null}<OwnerButton label="Áp dụng" onPress={applyDates} /><OwnerButton secondary label="Hôm nay" onPress={() => { const today = calendarDate(new Date()); setFilter((old) => ({ ...old, dateFrom: today, dateTo: today })); setSheet(null); }} /></DashboardSheet> : null}
   </OwnerScaffold>;
 }
 
 const styles = StyleSheet.create({
-  muted: { color: ownerColors.muted, fontSize: 14, lineHeight: 20 },
-  note: { color: ownerColors.muted, fontSize: 12, lineHeight: 18 },
-  value: { color: ownerColors.text, fontSize: 16, fontWeight: '700' },
-  heroValue: { color: ownerColors.primary, fontSize: 26, fontWeight: '800', marginTop: 8 },
-  filter: { backgroundColor: ownerColors.surface, borderRadius: 12, padding: 14, minHeight: 48 },
-  feature: { borderColor: ownerColors.border, borderWidth: 1 },
-  grid: { gap: 10 },
-  metric: { backgroundColor: ownerColors.surface, borderRadius: 12, padding: 14, gap: 4 },
-  periods: { flexDirection: 'row', gap: 6, marginVertical: 12 },
-  period: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: 8, backgroundColor: ownerColors.primarySoft },
-  periodActive: { backgroundColor: ownerColors.primary },
-  periodText: { color: ownerColors.primary, fontWeight: '700' },
-  periodTextActive: { color: 'white' },
-  link: { color: ownerColors.primary, paddingVertical: 8, fontSize: 14, fontWeight: '600' },
-  seriesRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
-  seriesDate: { color: ownerColors.muted, fontSize: 11, width: 73 },
-  track: { flex: 1, height: 8, backgroundColor: ownerColors.primarySoft, borderRadius: 4 },
-  bar: { height: 8, backgroundColor: ownerColors.primary, borderRadius: 4 },
-  negative: { backgroundColor: ownerColors.danger },
-  seriesValue: { color: ownerColors.text, fontSize: 11, width: 92, textAlign: 'right' },
-  roomRow: { paddingVertical: 10, borderBottomColor: ownerColors.border, borderBottomWidth: 1, gap: 3 },
-  error: { color: ownerColors.danger, marginBottom: 10 },
-  input: { backgroundColor: ownerColors.surface, borderColor: ownerColors.border, borderWidth: 1, borderRadius: 8, padding: 12, minHeight: 48, marginVertical: 6 },
+  filter: { flexGrow: 1, flexBasis: 180, minHeight: touchTarget.standard, justifyContent: 'center', backgroundColor: color.surface, padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.borderControl },
+  muted: { ...typography.label, color: color.muted, fontFamily: typography.family.regular },
+  note: { ...typography.caption, color: color.muted, fontFamily: typography.family.regular },
+  value: { ...typography.body, color: color.primary, fontFamily: typography.family.semibold, fontVariant: ['tabular-nums'] },
+  feature: { borderLeftColor: color.accent, borderLeftWidth: 3 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  metric: { flexGrow: 1, flexBasis: 164, minWidth: 0, backgroundColor: color.surface, borderRadius: radius.md, borderColor: color.border, borderWidth: 1, padding: space.md, gap: space.xs },
+  periods: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginVertical: space.sm },
+  period: { flex: 1, flexBasis: 55, alignItems: 'center', justifyContent: 'center', minHeight: touchTarget.standard, borderRadius: radius.md, backgroundColor: color.surfaceSubtle },
+  periodActive: { backgroundColor: color.primary },
+  periodText: { color: color.primary, fontFamily: typography.family.semibold },
+  periodTextActive: { color: color.primaryForeground },
+  link: { ...typography.label, color: color.primary, paddingVertical: space.sm, fontFamily: typography.family.semibold },
+  roomRow: { paddingVertical: space.md, borderTopColor: color.border, borderTopWidth: 1, gap: space.xs },
+  error: { ...typography.label, color: semantic.danger.text },
 });

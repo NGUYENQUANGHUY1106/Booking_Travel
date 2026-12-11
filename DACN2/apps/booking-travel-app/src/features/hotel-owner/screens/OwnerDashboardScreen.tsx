@@ -3,17 +3,17 @@ import { Redirect, router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
-  Pressable,
   RefreshControl,
   ScrollView,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ControlPressable } from '@/components/control';
 import { useOwnerCurrent } from '@/features/owner-application/api';
 import { useNotifications, useReadNotification } from '@/features/notifications/api';
 import { useTravelerStore } from '@/features/traveler/store';
-import { OwnerButton } from '../components';
+import { InfoCard, OwnerButton } from '../components';
 import { useOwnerDesktop } from '../navigation/OwnerWorkspace';
 import { ownerRoomHref, ownerScreenHref } from '../navigation/routes';
 import { ownerHotelListKey } from '../hotels/api';
@@ -206,38 +206,20 @@ function DashboardContent({
         ) : null}
         {data?.scope.hotelCount !== 0 ? (
           <View style={s.hero}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Chọn khách sạn. ${hotelName}`}
-              onPress={() => setSheet('hotels')}
-              style={s.selector}
-            >
-              <Text numberOfLines={2} style={s.eyebrow}>
-                {hotelName.toLocaleUpperCase('vi-VN')} ⌄
-              </Text>
-            </Pressable>
-            <Text accessibilityRole="header" style={s.title}>
-              Hôm nay cần làm gì?
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Chọn khoảng ngày thống kê"
-              onPress={() => setSheet('dates')}
-              style={s.dateTrigger}
-            >
-              <Text style={s.body}>
-                {formatDashboardDate(filter.dateFrom)}
-                {filter.dateFrom !== filter.dateTo
-                  ? ` – ${formatDashboardDate(filter.dateTo)}`
-                  : ''}{' '}
-                · Giờ Việt Nam ⌄
-              </Text>
-              {data?.scope.hotel ? (
-                <Text style={s.caption}>
-                  {HOTEL_STATUS_LABEL[data.scope.hotel.status]}
-                </Text>
-              ) : null}
-            </Pressable>
+            <Text accessibilityRole="header" style={s.title}>Tổng quan vận hành</Text>
+            <View style={s.scope}>
+              <ControlPressable accessibilityRole="button" accessibilityLabel={`Chọn khách sạn. ${hotelName}`}
+                onPress={() => setSheet('hotels')} style={s.selector}>
+                <Text style={s.caption}>Phạm vi</Text>
+                <Text style={s.eyebrow}>{hotelName} ⌄</Text>
+                {data?.scope.hotel ? <Text style={s.caption}>{HOTEL_STATUS_LABEL[data.scope.hotel.status]}</Text> : null}
+              </ControlPressable>
+              <ControlPressable accessibilityRole="button" accessibilityLabel="Chọn khoảng ngày thống kê"
+                onPress={() => setSheet('dates')} style={s.dateTrigger}>
+                <Text style={s.caption}>Kỳ thống kê · giờ Việt Nam</Text>
+                <Text style={s.eyebrow}>{formatDashboardDate(filter.dateFrom)}{filter.dateFrom !== filter.dateTo ? ` – ${formatDashboardDate(filter.dateTo)}` : ''} ⌄</Text>
+              </ControlPressable>
+            </View>
           </View>
         ) : null}
         {!data && !unavailable ? <DashboardSkeleton /> : null}
@@ -246,13 +228,6 @@ function DashboardContent({
         ) : data ? (
           <>
             <DashboardMetrics data={data} onRevenue={openRevenue} />
-            <OwnerButton secondary label="Dự báo công suất và doanh thu" onPress={() => router.push(ownerScreenHref('forecast', data.scope.hotel?.id))} />
-            <OwnerButton secondary label="Cài đặt thông báo" onPress={() => router.push('/hotel-owner/notification-preferences' as Href)} />
-            <OwnerButton secondary label="Thiết lập hỗ trợ AI cho khách sạn" onPress={() => router.push(ownerScreenHref('ai-support', data.scope.hotel?.id))} />
-            <OwnerButton secondary label="Khách lưu trú" onPress={() => router.push(ownerScreenHref('guests', data.scope.hotel?.id))} />
-            <OwnerButton secondary label="Đánh giá và phản hồi" onPress={() => router.push(ownerScreenHref('reviews', data.scope.hotel?.id))} />
-            <OwnerButton secondary label="Quản lý booking" onPress={() => router.push({ pathname: '/hotel-owner/bookings', params: data.scope.hotel?.id ? { hotelId: data.scope.hotel.id } : {} } as never)} />
-            <OwnerButton secondary label="Quản lý ưu đãi" onPress={() => router.push(ownerScreenHref('promotions', data.scope.hotel?.id))} />
             <Text style={s.caption}>
               So sánh: {formatDashboardDate(data.scope.previousFrom)} –{' '}
               {formatDashboardDate(data.scope.previousTo)}. Bộ lọc đếm đặt phòng
@@ -267,6 +242,20 @@ function DashboardContent({
               addRoomDisabledReason={roomAction.target === 'blocked' ? roomAction.reason : undefined}
               addRoomHelp={roomAction.target === 'blocked' ? roomAction.reason : roomAction.help}
             />
+            <InfoCard>
+              <Text accessibilityRole="header" style={s.heading}>Vận hành và cài đặt</Text>
+              <View style={s.shortcuts}>
+                {[
+                  { label: 'Quản lý booking', open: () => router.push({ pathname: '/hotel-owner/bookings', params: data.scope.hotel?.id ? { hotelId: data.scope.hotel.id } : {} } as never) },
+                  { label: 'Khách lưu trú', open: () => router.push(ownerScreenHref('guests', data.scope.hotel?.id)) },
+                  { label: 'Dự báo công suất và doanh thu', open: () => router.push(ownerScreenHref('forecast', data.scope.hotel?.id)) },
+                  { label: 'Quản lý ưu đãi', open: () => router.push(ownerScreenHref('promotions', data.scope.hotel?.id)) },
+                  { label: 'Đánh giá và phản hồi', open: () => router.push(ownerScreenHref('reviews', data.scope.hotel?.id)) },
+                  { label: 'Thiết lập hỗ trợ AI cho khách sạn', open: () => router.push(ownerScreenHref('ai-support', data.scope.hotel?.id)) },
+                  { label: 'Cài đặt thông báo', open: () => router.push('/hotel-owner/notification-preferences' as Href) },
+                ].map(({ label, open }) => <View key={label} style={s.shortcut}><OwnerButton secondary label={label} onPress={open} /></View>)}
+              </View>
+            </InfoCard>
           </>
         ) : null}
         {data ? (

@@ -1,8 +1,10 @@
+import { color, radius, space, typography } from '@/theme';
+import { useOwnerDesktop } from '../navigation/OwnerWorkspace';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 
-import { InfoCard, OwnerButton, OwnerScaffold } from '../components/owner-ui';
+import { InfoCard, OwnerButton, OwnerDataRow, OwnerScaffold } from '../components/owner-ui';
 import { ownerRoomHref, ownerScreenHref } from '../navigation/routes';
 import { ownerColors } from '../styles/tokens';
 import { useTravelerStore } from '@/features/traveler/store';
@@ -17,16 +19,16 @@ function currency(value: string, unit: string) {
   return `${Number(value).toLocaleString('vi-VN')} ${unit === 'VND' ? '₫' : unit}`;
 }
 
-function RoomCard({ room, hotelId, userId, editable, busyId, changeStatus }: {
-  room: OwnerRoom; hotelId: string; userId: string; editable: boolean; busyId: string | null; changeStatus: (room: OwnerRoom) => void;
+function RoomCard({ room, hotelId, userId, editable, busyId, desktop, changeStatus }: {
+  room: OwnerRoom; hotelId: string; userId: string; editable: boolean; busyId: string | null; desktop: boolean; changeStatus: (room: OwnerRoom) => void;
 }) {
   const images = useOwnerRoomMedia(userId, hotelId, room.id);
-  return <InfoCard style={styles.roomCard}>
+  return <InfoCard style={[styles.roomCard, desktop && styles.roomGridItem]}>
     {images.data?.[0] ? <Image source={{ uri: absoluteMediaUrl((images.data.find((item) => item.isCover) ?? images.data[0]).url) }} style={styles.roomImage} resizeMode="cover" onError={() => void images.refetch()} /> : null}
     <Text style={styles.roomName}>{room.name}</Text>
     <Text style={styles.muted}>{[room.areaM2 ? `${room.areaM2} m²` : null, room.bedInfo, `${room.capacityAdults} người lớn`, room.capacityChildren ? `${room.capacityChildren} trẻ em` : null].filter(Boolean).join(' · ')}</Text>
     <Text style={styles.muted}>Mã {room.type} · {room.quantity} phòng · {room.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm ngừng'}</Text>
-    <Text style={styles.price}>{currency(room.basePrice, room.currency)} / đêm</Text>
+    <OwnerDataRow label="Giá chuẩn / đêm" value={currency(room.basePrice, room.currency)} />
     {editable ? <View style={styles.actions}>
       <View style={styles.action}><OwnerButton label="Sửa" secondary onPress={() => router.push(ownerRoomHref(hotelId, room.id))} /></View>
       <View style={styles.action}><OwnerButton label={busyId === room.id ? 'Đang lưu...' : room.status === 'ACTIVE' ? 'Tạm ngừng' : 'Mở lại'} secondary disabled={Boolean(busyId)} onPress={() => changeStatus(room)} /></View>
@@ -37,6 +39,7 @@ function RoomCard({ room, hotelId, userId, editable, busyId, changeStatus }: {
 }
 
 export function OwnerHotelRoomsScreen({ hotelId, returnTo }: { hotelId?: string; returnTo?: 'hotel-review' }) {
+  const desktop = useOwnerDesktop();
   const session = useTravelerStore((state) => state.session);
   const userId = session?.mode === 'api' && session.role === 'HOTEL_OWNER' ? session.userId : undefined;
   const hotel = useOwnerHotel(userId, hotelId);
@@ -70,7 +73,7 @@ export function OwnerHotelRoomsScreen({ hotelId, returnTo }: { hotelId?: string;
     {rooms.isPending ? <ActivityIndicator color={ownerColors.primary} /> : null}
     {rooms.isError || hotel.isError ? <WizardNotice title="Không tải được hạng phòng" body="Kiểm tra mạng hoặc quyền truy cập rồi thử lại." error actionLabel="Thử lại" onAction={() => { void rooms.refetch(); void hotel.refetch(); }} /> : null}
     {rooms.data?.length === 0 ? <WizardNotice title="Chưa có hạng phòng" body="Thêm hạng phòng để hoàn thiện điều kiện gửi duyệt." /> : null}
-    {rooms.data?.map((room) => <RoomCard key={room.id} room={room} hotelId={hotelId} userId={userId} editable={Boolean(editable)} busyId={busyId} changeStatus={(item) => void changeStatus(item)} />)}
+    <View style={desktop ? styles.roomGrid : styles.roomList}>{rooms.data?.map((room) => <RoomCard key={room.id} room={room} hotelId={hotelId} userId={userId} editable={Boolean(editable)} desktop={desktop} busyId={busyId} changeStatus={(item) => void changeStatus(item)} />)}</View>
     {error ? <Text style={styles.error}>{error}</Text> : null}
     {editable ? <OwnerButton label="Thêm hạng phòng" onPress={() => router.push(ownerRoomHref(hotelId))} /> : null}
   </OwnerScaffold>;
@@ -79,10 +82,12 @@ export function OwnerHotelRoomsScreen({ hotelId, returnTo }: { hotelId?: string;
 const styles = StyleSheet.create({
   title: { color: ownerColors.text, fontSize: 16, fontWeight: '700' },
   muted: { color: ownerColors.muted, fontSize: 14, lineHeight: 20 },
-  roomCard: { gap: 10, borderWidth: 1, borderColor: ownerColors.border },
-  roomImage: { width: '100%', height: 150, borderRadius: 12, backgroundColor: ownerColors.primarySoft },
-  roomName: { color: ownerColors.text, fontSize: 18, fontWeight: '700' },
-  price: { color: ownerColors.primaryDark, fontSize: 18, fontWeight: '700' },
+  roomCard: { gap: space.md },
+  roomGridItem: { flexGrow: 1, flexBasis: 300, minWidth: 0 },
+  roomGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
+  roomList: { gap: space.md },
+  roomImage: { width: '100%', height: 144, borderRadius: radius.md, backgroundColor: color.surfaceSubtle },
+  roomName: { color: color.primary, ...typography.heading, fontFamily: typography.family.semibold },
   actions: { flexDirection: 'row', gap: 10 },
   action: { flex: 1, minWidth: 0 },
   error: { color: ownerColors.danger, fontSize: 13 },

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -10,6 +9,8 @@ import {
 import { router, useFocusEffect } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
+import { ControlPressable, controlStyles } from "@/components/control";
+import { color, radius, space, touchTarget, typography } from "@/theme";
 import { apiClient } from "@/services/api-client";
 import { useTravelerStore } from "@/features/traveler/store";
 import {
@@ -185,9 +186,12 @@ export function GuestsScreen({ initialHotelId }: { initialHotelId?: string }) {
           </Text>
         </InfoCard>
       ) : null}
+      <InfoCard>
+      <SectionTitle>Tìm và lọc khách</SectionTitle>
       {hotels.data && hotels.data.length > 1 ? (
         <View style={styles.filters}>
-          <Pressable
+          <ControlPressable
+            accessibilityRole="button" aria-pressed={!hotelId}
             onPress={() => {
               setHotelId("");
               setPage(1);
@@ -195,10 +199,11 @@ export function GuestsScreen({ initialHotelId }: { initialHotelId?: string }) {
             style={[styles.chip, !hotelId && styles.selected]}
           >
             <Text style={styles.chipText}>Tất cả khách sạn</Text>
-          </Pressable>
+          </ControlPressable>
           {hotels.data.map((hotel) => (
-            <Pressable
+            <ControlPressable
               key={hotel.id}
+              accessibilityRole="button" aria-pressed={hotelId === hotel.id}
               onPress={() => {
                 setHotelId(hotel.id);
                 setPage(1);
@@ -206,7 +211,7 @@ export function GuestsScreen({ initialHotelId }: { initialHotelId?: string }) {
               style={[styles.chip, hotelId === hotel.id && styles.selected]}
             >
               <Text style={styles.chipText}>{hotel.name}</Text>
-            </Pressable>
+            </ControlPressable>
           ))}
         </View>
       ) : null}
@@ -217,6 +222,7 @@ export function GuestsScreen({ initialHotelId }: { initialHotelId?: string }) {
         onChangeText={setSearch}
         style={styles.input}
       />
+      </InfoCard>
       {guests.isPending && ownerId ? (
         <ActivityIndicator color={ownerColors.primary} />
       ) : null}
@@ -244,8 +250,7 @@ export function GuestsScreen({ initialHotelId }: { initialHotelId?: string }) {
       ) : null}
       {rows.map((guest) => (
         <InfoCard key={`${guest.hotelId}:${guest.userId}`} style={styles.card}>
-          <SectionTitle>{guest.userName}</SectionTitle>
-          <Text style={styles.muted}>{guest.hotelName}</Text>
+          <View style={styles.rowHeading}><SectionTitle>{guest.userName}</SectionTitle><Text style={styles.muted}>{guest.hotelName}</Text></View>
           {guest.relation === "CHAT_ONLY" ? (
             <Text style={styles.muted}>
               Chỉ có hội thoại · Chưa có booking tại khách sạn này
@@ -275,6 +280,7 @@ export function GuestsScreen({ initialHotelId }: { initialHotelId?: string }) {
               ) : null}
             </>
           )}
+          <View style={styles.actions}>
           <OwnerButton
             label="Xem chi tiết"
             onPress={() => router.push(detailHref(guest.hotelId, guest.userId))}
@@ -284,6 +290,7 @@ export function GuestsScreen({ initialHotelId }: { initialHotelId?: string }) {
             userId={guest.userId}
             conversationId={guest.conversationId}
           />
+          </View>
         </InfoCard>
       ))}
       {guests.data && page > 1 ? (
@@ -450,23 +457,11 @@ const styles = StyleSheet.create({
   title: { fontSize: 16, fontWeight: "700", color: ownerColors.text },
   muted: { color: ownerColors.muted, fontSize: 14, lineHeight: 21 },
   error: { color: ownerColors.danger, fontSize: 14 },
-  input: {
-    borderWidth: 1,
-    borderColor: ownerColors.border,
-    borderRadius: 12,
-    backgroundColor: ownerColors.surface,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: ownerColors.text,
-  },
+  input: controlStyles.input,
+  actions: { gap: space.sm },
+  rowHeading: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: space.sm },
   filters: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    borderWidth: 1,
-    borderColor: ownerColors.border,
-    backgroundColor: ownerColors.surface,
-    borderRadius: 12,
-    padding: 10,
-  },
-  selected: { borderColor: ownerColors.primary, backgroundColor: "#DBEAFE" },
-  chipText: { color: ownerColors.text, fontSize: 13 },
+  chip: { borderWidth: 1, borderColor: color.borderControl, backgroundColor: color.surface, borderRadius: radius.md, padding: space.sm, minHeight: touchTarget.standard, justifyContent: 'center' },
+  selected: { borderColor: color.primary, backgroundColor: color.primarySoft },
+  chipText: { color: color.primary, ...typography.label, fontFamily: typography.family.medium },
 });

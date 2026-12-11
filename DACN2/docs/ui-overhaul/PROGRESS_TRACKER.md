@@ -9,6 +9,7 @@
 | Phase 03 · Shared Component Redesign | Đã triển khai | Component inventory và kiểm tra tương tác Chrome |
 | Phase 04 · Global Layout & Navigation | Đã triển khai | Shell và điều hướng ba vai trò |
 | B1–B12 | Chưa triển khai | Các batch được lập trong kế hoạch và gắn với Screen ID |
+| Batch 10A–10E · Partner | Đã triển khai 10A, 10C–10E · 10B đã audit | Kiểm thử Partner sandbox, 53 đích Partner và onboarding |
 | Redesign các màn hình | Chờ giao từng batch | Phase 02 tập trung vào nền tảng và các component dùng chung |
 
 ## Build và test baseline
@@ -115,3 +116,16 @@ Ngày 10/12/2026, nhánh `refactor/luxury-travel-navigation` từ `845ce3d` vớ
 | Frontend tests | 55 đạt, gồm 37 Customer, 6 Partner, 6 Admin và 6 Design System/Navigation |
 | Backend tests | 442 đạt, 11 skip theo cấu hình, 0 fail |
 | Build và kiểm tra tĩnh | Nest build, Expo export Web/Android/iOS, lint và TypeScript đạt |
+
+## Batch 10A–10E · Partner Workspace
+
+Ngày 11/12/2026, nhánh `refactor/luxury-travel-partner` kế thừa working tree từ Phase 07 và các batch trước. [Audit từng màn, file, hướng dẫn test và ảnh trước/sau](batch-10/README.md).
+
+| Batch | Trạng thái | Ghi nhận |
+| --- | --- | --- |
+| 10A · Dashboard | Đã triển khai | Tổng quan theo khách sạn/kỳ, KPI, công việc hôm nay, báo cáo và dự báo. |
+| 10B · Tour Management | Audit hoàn tất | Dự án chưa có module tour Partner. Nhánh quản lý chỗ ở, phòng và tồn phòng nằm trong 10E. |
+| 10C · Booking & Customers | Đã triển khai | Bảng desktop và thẻ mobile, filter, tìm kiếm, trang sau, chi tiết, ghi chú và các màn xác minh. |
+| 10D · Finance & Operations | Đã triển khai | Doanh thu theo dòng tiền, lịch giá, gợi ý giá và ưu đãi. Nút cập nhật giá mở đúng lịch giá. |
+| 10E · Settings & Remaining | Đã triển khai | Hồ sơ, wizard chỗ ở/phòng, lịch phòng, thông báo, chat, AI support và review. |
+| Kiểm thử | Đạt trên Web và môi trường riêng | Nest build, Expo Web export, lint và typecheck. 49 test app, 447 test API, 56 test HTTP E2E. 6 test API skip theo cấu hình. QA native còn chờ thiết bị thật. |

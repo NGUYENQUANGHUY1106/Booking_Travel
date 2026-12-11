@@ -38,7 +38,7 @@ type OwnerScaffoldProps = PropsWithChildren<{
 
 export function OwnerScaffold({
   title,
-  overline = 'CHỦ KHÁCH SẠN',
+  overline,
   footer,
   footerPadding = 82,
   scroll = true,
@@ -198,7 +198,7 @@ export function StatusPanel({
 }
 
 export function SectionTitle({ children }: PropsWithChildren) {
-  return <Text style={styles.sectionTitle}>{children}</Text>;
+  return <Text accessibilityRole="header" style={styles.sectionTitle}>{children}</Text>;
 }
 
 export function BackRow({ title }: { title: string }) {
@@ -235,6 +235,13 @@ export function OwnerTabIcon({ name, focused }: { name: OwnerTabName; focused: b
   );
 }
 
+export function OwnerDataRow({ label, value }: { label: string; value: string }) {
+  return <View style={styles.dataRow}>
+    <Text style={styles.dataLabel}>{label}</Text>
+    <Text style={styles.dataValue}>{value}</Text>
+  </View>;
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   safeArea: { flex: 1, backgroundColor: ownerColors.background },
@@ -258,11 +265,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.35,
     marginBottom: 3,
   },
-  headerTitle: { color: ownerColors.text, fontSize: 21, fontFamily: typography.family.bold, lineHeight: 28 },
+  headerTitle: { color: color.primary, ...typography.title, fontFamily: typography.family.semibold },
   workspaceWidth: { maxWidth: 1120 },
   scrollContent: { flexGrow: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   withFooter: { paddingBottom: 82 },
-  content: { flex: 1, width: '100%', alignSelf: 'stretch', padding: 16, gap: 12 },
+  content: { flex: 1, width: '100%', alignSelf: 'stretch', padding: space.lg, gap: space.lg },
   footer: {
     position: 'absolute',
     left: 0,
@@ -288,12 +295,15 @@ const styles = StyleSheet.create({
   buttonPressed: { opacity: interaction.pressedOpacity },
   buttonDisabled: { backgroundColor: interaction.disabled.background, borderColor: interaction.disabled.background },
   buttonDisabledText: { color: interaction.disabled.foreground },
-  buttonSecondary: { backgroundColor: color.primarySoft },
+  buttonSecondary: { backgroundColor: color.surface, borderWidth: 1, borderColor: color.borderControl },
   buttonDanger: { backgroundColor: semantic.danger.surface, borderWidth: 1, borderColor: semantic.danger.text },
-  buttonText: { color: color.primaryForeground, fontSize: 16, fontFamily: typography.family.bold, },
+  buttonText: { color: color.primaryForeground, ...typography.label, fontFamily: typography.family.semibold, textAlign: 'center', paddingVertical: space.xs },
   buttonSecondaryText: { color: ownerColors.primaryDark },
   buttonDangerText: { color: color.danger },
-  card: { borderRadius: radius.lg, backgroundColor: color.surface, padding: space.lg, gap: space.sm },
+  card: { borderRadius: radius.lg, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, padding: space.lg, gap: space.md },
+  dataRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: space.xs, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: color.border },
+  dataLabel: { flexGrow: 1, flexShrink: 1, color: color.muted, ...typography.label, fontFamily: typography.family.regular },
+  dataValue: { maxWidth: '100%', flexShrink: 1, marginLeft: 'auto', textAlign: 'right', color: color.primary, ...typography.label, fontFamily: typography.family.semibold, fontVariant: ['tabular-nums'] },
   fieldGroup: { gap: 8 },
   fieldLabel: { color: ownerColors.muted, fontSize: 14, fontFamily: typography.family.bold, },
   fieldCard: { minHeight: 78, justifyContent: 'center', borderRadius: 12, backgroundColor: color.surface, padding: space.md, gap: space.sm },
@@ -314,7 +324,7 @@ const styles = StyleSheet.create({
   statusTitle_red: { color: ownerColors.danger },
   statusTitle_purple: { color: ownerColors.ai },
   statusBody: { color: ownerColors.muted, fontFamily: typography.family.regular, fontSize: 14, lineHeight: 21 },
-  sectionTitle: { color: ownerColors.textModern, fontSize: 17, fontFamily: typography.family.bold, lineHeight: 24 },
+  sectionTitle: { color: color.primary, ...typography.body, fontFamily: typography.family.semibold },
   backRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   backButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   backIcon: { color: ownerColors.primary, fontSize: 32, lineHeight: 34 },

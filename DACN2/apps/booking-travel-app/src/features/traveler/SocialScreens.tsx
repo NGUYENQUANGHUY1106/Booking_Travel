@@ -5,6 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/services/api-client";
 import { ActivityIndicator, Image, Pressable, View } from "react-native";
 
+import { color, radius, space } from "@/theme";
+import { OwnerButton, OwnerScaffold, SectionTitle as OwnerSectionTitle } from "@/features/hotel-owner/components";
 import { useOwnerNotifications } from "@/features/owner-application/api";
 import { ConversationListScreen, ConversationScreen } from "@/features/chat";
 import {
@@ -37,8 +39,10 @@ export type SocialScreenId =
 
 export function NotificationScreen({
   preferences = false,
+  ownerWorkspace = false,
 }: {
   preferences?: boolean;
+  ownerWorkspace?: boolean;
 } = {}) {
   const session = useTravelerStore((state) => state.session);
   const ownerNotifications = useOwnerNotifications(
@@ -51,9 +55,8 @@ export function NotificationScreen({
     session?.mode === "api" ? session.userId : undefined,
   );
   if (preferences) return <NotificationPreferencesScreen />;
-  if (session?.mode === "api")
-    return (
-      <TravelerScaffold title="Thông báo" back>
+  if (session?.mode === "api") {
+    const content = <>
         {notifications.isPending ? (
           <Card>
             <T>Đang tải thông báo...</T>
@@ -84,9 +87,11 @@ export function NotificationScreen({
             />
           </Card>
         ) : null}
+        {ownerWorkspace && (notifications.data?.length ?? 0) > 0 ? <OwnerSectionTitle>Hoạt động</OwnerSectionTitle> : null}
         {notifications.data?.map((item) => (
           <Card
             key={item.id}
+            style={ownerWorkspace ? { ...notificationStyle, ...(!item.readAt ? { borderLeftColor: color.accent, borderLeftWidth: 2 } : {}) } : undefined}
             onPress={() => {
               if (!item.readAt) readNotification.mutate(item.id);
               const route =
@@ -97,13 +102,15 @@ export function NotificationScreen({
             <T weight="semibold">{item.title}</T>
             <T style={{ color: colors.muted }}>{item.body}</T>
             {!item.readAt ? (
-              <T style={{ color: colors.primary }}>Chưa đọc</T>
+              <T style={{ color: ownerWorkspace ? color.accentText : colors.primary }}>Chưa đọc</T>
             ) : null}
           </Card>
         ))}
+        {ownerWorkspace && (ownerNotifications.data?.length ?? 0) > 0 ? <OwnerSectionTitle>Xác minh hồ sơ</OwnerSectionTitle> : null}
         {ownerNotifications.data?.map((item) => (
           <Card
             key={item.id}
+            style={ownerWorkspace ? notificationStyle : undefined}
             onPress={() => router.push("/owner-application/status" as Href)}
           >
             <T weight="semibold">{item.title}</T>
@@ -116,12 +123,16 @@ export function NotificationScreen({
         !notifications.data.length &&
         !ownerNotifications.data.length ? (
           <EmptyState
-            title="Chưa có thông báo xác minh"
-            detail="Kết quả xét duyệt hồ sơ sẽ xuất hiện tại đây."
+            title={ownerWorkspace ? "Chưa có thông báo" : "Chưa có thông báo xác minh"}
+            detail={ownerWorkspace ? "Cập nhật về đặt phòng, tin nhắn và hồ sơ sẽ xuất hiện tại đây." : "Kết quả xét duyệt hồ sơ sẽ xuất hiện tại đây."}
           />
         ) : null}
-      </TravelerScaffold>
-    );
+    </>;
+    return ownerWorkspace ? <OwnerScaffold title="Thông báo">
+      <OwnerButton secondary label="Cài đặt thông báo" onPress={() => router.push("/hotel-owner/notification-preferences")} />
+      {content}
+    </OwnerScaffold> : <TravelerScaffold title="Thông báo" back>{content}</TravelerScaffold>;
+  }
   return (
     <TravelerScaffold title="Thông báo" back>
       <Card onPress={() => go("my-bookings")}>
@@ -459,3 +470,5 @@ export function SocialScreen({
 }
 
 export { FavoritesScreen } from "./WishlistScreens";
+
+const notificationStyle = { padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border };

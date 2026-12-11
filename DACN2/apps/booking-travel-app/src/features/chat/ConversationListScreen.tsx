@@ -1,6 +1,7 @@
+import { color, space } from "@/theme";
 import { useCallback } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { router, type Href, useFocusEffect } from "expo-router";
+import { router, type Href, useFocusEffect, usePathname } from "expo-router";
 
 import { useTravelerStore } from "@/features/traveler/store";
 import { colors } from "@/features/traveler/theme";
@@ -11,6 +12,7 @@ import {
   TravelerScaffold,
   go,
 } from "@/features/traveler/ui";
+import { OwnerScaffold } from "@/features/hotel-owner/components";
 import { conversationError, useConversations } from "./api";
 
 function listTime(value: string) {
@@ -23,6 +25,9 @@ function listTime(value: string) {
 }
 
 export function ConversationListScreen() {
+  const pathname = usePathname();
+  const ownerWorkspace = pathname.startsWith("/hotel-owner");
+  const Frame = ownerWorkspace ? OwnerScaffold : TravelerScaffold;
   const session = useTravelerStore((state) => state.session);
   const authenticated = session?.mode === "api";
   const conversations = useConversations(authenticated);
@@ -37,26 +42,26 @@ export function ConversationListScreen() {
 
   if (!authenticated) {
     return (
-      <TravelerScaffold title="Tin nhắn">
+      <Frame title="Tin nhắn">
         <EmptyState
           action="Đăng nhập"
           detail="Bạn cần đăng nhập bằng tài khoản thật để xem hội thoại."
           onPress={() => router.push("/auth/login")}
           title="Chưa đăng nhập"
         />
-      </TravelerScaffold>
+      </Frame>
     );
   }
   if (conversations.isPending) {
     return (
-      <TravelerScaffold title="Tin nhắn">
+      <Frame title="Tin nhắn">
         <ActivityIndicator color={colors.primary} />
-      </TravelerScaffold>
+      </Frame>
     );
   }
   if (conversations.isError) {
     return (
-      <TravelerScaffold title="Tin nhắn">
+      <Frame title="Tin nhắn">
         <EmptyState
           action="Thử lại"
           detail={conversationError(
@@ -66,19 +71,19 @@ export function ConversationListScreen() {
           onPress={() => void conversations.refetch()}
           title="Danh sách tin nhắn gặp lỗi"
         />
-      </TravelerScaffold>
+      </Frame>
     );
   }
   if (!items.length) {
     return (
-      <TravelerScaffold title="Tin nhắn">
+      <Frame title="Tin nhắn">
         <EmptyState
           action={session.role === "USER" ? "Khám phá khách sạn" : undefined}
           detail="Các cuộc trò chuyện của bạn sẽ xuất hiện tại đây."
           onPress={session.role === "USER" ? () => go("results") : undefined}
           title="Chưa có cuộc trò chuyện"
         />
-      </TravelerScaffold>
+      </Frame>
     );
   }
 
@@ -94,7 +99,7 @@ export function ConversationListScreen() {
   };
 
   return (
-    <TravelerScaffold title="Tin nhắn">
+    <Frame title="Tin nhắn">
       {items.map((conversation) => {
         const counterpart =
           session.userId === conversation.ownerId
@@ -103,6 +108,7 @@ export function ConversationListScreen() {
         return (
           <Card
             key={conversation.id}
+            style={ownerWorkspace ? { borderWidth: 1, borderColor: color.border, padding: space.lg, ...(conversation.unreadCount ? { borderLeftWidth: 2, borderLeftColor: color.accent } : {}) } : undefined}
             onPress={() => openConversation(conversation.id)}
           >
             <View style={styles.heading}>
@@ -151,7 +157,7 @@ export function ConversationListScreen() {
           </T>
         </Card>
       ) : null}
-    </TravelerScaffold>
+    </Frame>
   );
 }
 

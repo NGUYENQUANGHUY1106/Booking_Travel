@@ -17,7 +17,7 @@ import { OwnerHotelAmenitiesScreen } from '../hotels/OwnerHotelAmenitiesScreen';
 import { OwnerHotelReviewScreen } from '../hotels/OwnerHotelReviewScreen';
 import { OwnerHotelRoomCreateScreen } from '../hotels/OwnerHotelRoomCreateScreen';
 import { OwnerHotelRoomsScreen } from '../hotels/OwnerHotelRoomsScreen';
-import { OwnerReviewsScreen, SparseDesignScreen } from './OwnerInsightsScreens';
+import { OwnerReviewInsightsScreen, OwnerReviewsScreen } from './OwnerInsightsScreens';
 import { OwnerAiSupportScreen } from './OwnerAiSupportScreen';
 import { OwnerAnalyticsScreen } from './OwnerAnalyticsScreens';
 import { OwnerForecastScreen } from './OwnerForecastScreen';
@@ -76,7 +76,7 @@ export function OwnerScreenRouter({ id }: { id: OwnerScreenId }) {
   if (id === 'revenue') return <OwnerAnalyticsScreen mode="revenue" initialHotelId={hotelId} initialRoomId={roomId} initialRange={dateFrom && dateTo ? { dateFrom, dateTo } : undefined} initialGranularity={granularity} />;
   if (id === 'analytics') return <OwnerAnalyticsScreen mode="analytics" initialHotelId={hotelId} initialRoomId={roomId} initialRange={dateFrom && dateTo ? { dateFrom, dateTo } : undefined} initialGranularity={granularity} />;
   if (id === 'forecast') return <OwnerForecastScreen initialHotelId={hotelId} initialRoomId={roomId} />;
-  if (id === 'review-insights') return <SparseDesignScreen title="Phân tích đánh giá từ AI" />;
+  if (id === 'review-insights') return <OwnerReviewInsightsScreen hotelId={hotelId} />;
   if (id === 'ai-support') return <OwnerAiSupportScreen initialHotelId={hotelId} />;
   return <Text>Không tìm thấy màn hình.</Text>;
 }

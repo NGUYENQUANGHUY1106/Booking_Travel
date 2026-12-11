@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { ActivityIndicator, Text } from "react-native";
+import { color, typography } from "@/theme";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { apiClient } from "@/services/api-client";
@@ -240,7 +241,7 @@ export function OwnerPricingAiScreen() {
       ) : null}
       {error ? (
         <InfoCard>
-          <Text style={{ color: "#B91C1C" }}>{error}</Text>
+          <Text style={{ color: color.danger }}>{error}</Text>
           {validOwner && path ? <OwnerButton label="Tạo gợi ý mới" secondary onPress={() => void generate()} /> : null}
         </InfoCard>
       ) : null}
@@ -259,7 +260,7 @@ export function OwnerPricingAiScreen() {
           </InfoCard>
           {suggestion.nights.map((night) => (
             <InfoCard key={night.date}>
-              <Text style={{ fontWeight: "700" }}>
+              <Text style={{ fontFamily: typography.family.semibold, color: color.primary }}>
                 {night.date}: {money(night.currentPrice)} →{" "}
                 {night.suggestedPrice
                   ? money(night.suggestedPrice)
@@ -275,7 +276,7 @@ export function OwnerPricingAiScreen() {
                 <Text key={reason}>{reason}</Text>
               ))}
               {night.warnings.map((warning) => (
-                <Text key={warning} style={{ color: "#9A5A00" }}>
+                <Text key={warning} style={{ color: color.warning }}>
                   {warning}
                 </Text>
               ))}
@@ -296,7 +297,7 @@ export function OwnerPricingAiScreen() {
       ) : null}
       {suggestion && confirm ? (
         <InfoCard>
-          <Text style={{ fontWeight: "700" }}>
+          <Text style={{ fontFamily: typography.family.semibold, color: color.primary }}>
             Giá của {suggestion.nights.length} đêm
           </Text>
           {suggestion.nights.map((night) => (

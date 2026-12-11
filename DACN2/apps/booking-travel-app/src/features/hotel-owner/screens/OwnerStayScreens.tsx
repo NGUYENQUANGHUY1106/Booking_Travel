@@ -3,10 +3,12 @@ import { router, useFocusEffect } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ControlPressable, controlStyles } from '@/components/control';
+import { color, radius, space, touchTarget, typography } from '@/theme';
 import { apiClient } from '@/services/api-client';
 import { useTravelerStore } from '@/features/traveler/store';
-import { InfoCard, OwnerButton, OwnerScaffold, SectionTitle, StatusPanel } from '../components';
+import { InfoCard, OwnerButton, OwnerDataRow, OwnerScaffold, SectionTitle, StatusPanel } from '../components';
 import { ownerColors } from '../styles/tokens';
 import { amountLabel, dateLabel, PAYMENT, STATUS, type OwnerBookingDetail } from './OwnerBookingScreens';
 import { invalidateOwnerDashboard } from '../dashboard/model';
@@ -40,15 +42,16 @@ function StaySummary({ booking }: { booking: OwnerBookingDetail }) {
     <InfoCard style={styles.bookingCard}>
       <Text style={styles.hotel}>{booking.hotel.name}</Text>
       <Text style={styles.muted}>{dateLabel(booking.checkIn)} – {dateLabel(booking.checkOut)} · {booking.nights} đêm · {booking.adults + booking.children} khách</Text>
-      <Text style={styles.good}>● {STATUS[booking.status]}</Text>
-      <Text style={styles.total}>Tổng cộng {amountLabel(booking.totalAmount, booking.currency)}</Text>
+      <Text style={styles.good}>{STATUS[booking.status]}</Text>
+      <OwnerDataRow label="Tổng cộng" value={amountLabel(booking.totalAmount, booking.currency)} />
     </InfoCard>
     <InfoCard><SectionTitle>Mã đặt phòng</SectionTitle><Text style={styles.muted}>{booking.code} · {booking.guest.name}</Text></InfoCard>
     <InfoCard>
       <SectionTitle>Thông tin đối chiếu</SectionTitle>
       <Text style={styles.muted}>Hạng phòng: {booking.room.name} · {booking.room.type}</Text>
       <Text style={styles.muted}>Số phòng: {booking.roomCount} · Số khách: {booking.adults + booking.children}</Text>
-      <Text style={styles.muted}>Ngày nhận: {dateLabel(booking.checkIn)} · Ngày trả: {dateLabel(booking.checkOut)}</Text>
+      <OwnerDataRow label="Nhận phòng" value={dateLabel(booking.checkIn)} />
+      <OwnerDataRow label="Trả phòng" value={dateLabel(booking.checkOut)} />
       <Text style={styles.muted}>Thanh toán: {PAYMENT[booking.payment.state]}</Text>
       <Text style={styles.muted}>Phương thức: {booking.paymentMethod === 'PAY_AT_HOTEL' ? 'Thanh toán tại khách sạn' : 'Trực tuyến'}</Text>
     </InfoCard>
@@ -56,10 +59,10 @@ function StaySummary({ booking }: { booking: OwnerBookingDetail }) {
 }
 
 function Confirmation({ checked, onPress, label }: { checked: boolean; onPress: () => void; label: string }) {
-  return <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onPress} style={styles.confirmRow}>
+  return <ControlPressable accessibilityRole="checkbox" accessibilityState={{ checked }} aria-checked={checked} onPress={onPress} style={styles.confirmRow}>
     <View style={[styles.checkbox, checked && styles.checkboxChecked]}><Text style={styles.checkmark}>{checked ? '✓' : ''}</Text></View>
     <Text style={styles.confirmText}>{label}</Text>
-  </Pressable>;
+  </ControlPressable>;
 }
 
 export function QrCheckinScreen({ bookingId }: { bookingId?: string }) {
@@ -167,8 +170,8 @@ export function QrCheckinScreen({ bookingId }: { bookingId?: string }) {
         <Text style={styles.total}>Phải thu: {amountLabel(verified.booking.totalAmount, verified.booking.currency)}</Text>
         <Text style={styles.muted}>QR nhận phòng không phải QR thanh toán. Chỉ xác nhận sau khi đã thực sự thu đủ tiền.</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Pressable accessibilityRole="button" onPress={() => setCollectionMethod('CASH')}><Text style={styles.muted}>{collectionMethod === 'CASH' ? '● ' : '○ '}Tiền mặt</Text></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setCollectionMethod('BANK_TRANSFER')}><Text style={styles.muted}>{collectionMethod === 'BANK_TRANSFER' ? '● ' : '○ '}Chuyển khoản tại quầy</Text></Pressable>
+          <ControlPressable accessibilityRole="button" onPress={() => setCollectionMethod('CASH')}><Text style={styles.muted}>{collectionMethod === 'CASH' ? '● ' : '○ '}Tiền mặt</Text></ControlPressable>
+          <ControlPressable accessibilityRole="button" onPress={() => setCollectionMethod('BANK_TRANSFER')}><Text style={styles.muted}>{collectionMethod === 'BANK_TRANSFER' ? '● ' : '○ '}Chuyển khoản tại quầy</Text></ControlPressable>
         </View>
         <Confirmation checked={confirmedCollection} onPress={() => setConfirmedCollection((value) => !value)} label={`Tôi xác nhận đã thu đủ ${amountLabel(verified.booking.totalAmount, verified.booking.currency)} tại khách sạn.`} />
       </InfoCard> : null}
@@ -230,17 +233,17 @@ export function CheckoutScreen({ bookingId }: { bookingId?: string }) {
 export function CheckinScreen({ bookingId }: { bookingId?: string }) { return <QrCheckinScreen bookingId={bookingId} />; }
 
 const styles = StyleSheet.create({
-  bookingCard: { borderWidth: 1, borderColor: ownerColors.border, borderRadius: 16, padding: 16, gap: 10 },
+  bookingCard: { borderLeftWidth: 3, borderLeftColor: color.accent },
   hotel: { color: ownerColors.text, fontSize: 18, lineHeight: 26, fontWeight: '700' },
   muted: { color: ownerColors.muted, fontSize: 14, lineHeight: 20 },
   good: { color: ownerColors.success, fontSize: 14, fontWeight: '700' },
-  total: { color: ownerColors.text, fontSize: 18, lineHeight: 24, fontWeight: '700' },
+  total: { color: color.primary, ...typography.heading, fontFamily: typography.family.semibold, fontVariant: ['tabular-nums'] },
   error: { color: ownerColors.danger, fontSize: 14, lineHeight: 20 },
-  input: { borderWidth: 1, borderColor: ownerColors.border, borderRadius: 12, backgroundColor: ownerColors.surface, color: ownerColors.text, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16 },
+  input: controlStyles.input,
   camera: { height: 260, width: '100%', borderRadius: 12, overflow: 'hidden' },
-  confirmRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 12, backgroundColor: ownerColors.surface, padding: 14 },
+  confirmRow: { flexDirection: 'row', alignItems: 'center', minHeight: touchTarget.standard, gap: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.borderControl, backgroundColor: color.surface, padding: space.md },
   checkbox: { width: 22, height: 22, borderWidth: 2, borderRadius: 5, borderColor: ownerColors.primary, alignItems: 'center', justifyContent: 'center' },
   checkboxChecked: { backgroundColor: ownerColors.primary },
-  checkmark: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  checkmark: { color: color.primaryForeground, ...typography.label, fontFamily: typography.family.semibold },
   confirmText: { flex: 1, color: ownerColors.text, fontSize: 14, lineHeight: 20 },
 });

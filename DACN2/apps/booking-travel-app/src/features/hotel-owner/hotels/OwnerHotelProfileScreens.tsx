@@ -1,4 +1,7 @@
 import { Asset } from 'expo-asset';
+import { ControlPressable, controlStyles } from '@/components/control';
+import { color, radius, space, typography } from '@/theme';
+import { useOwnerDesktop } from '../navigation/OwnerWorkspace';
 import { router, useFocusEffect } from 'expo-router';
 import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -53,10 +56,11 @@ function HotelPreview({ hotel, onPress, onImageError }: { hotel: OwnerHotelProfi
       </View>
     </>;
   if (!onPress) return <View style={styles.hotelCard}>{content}</View>;
-  return <Pressable accessibilityLabel={`Xem ${hotel.name}`} accessibilityRole="button" onPress={onPress} style={styles.hotelCard}>{content}</Pressable>;
+  return <ControlPressable accessibilityLabel={`Xem ${hotel.name}`} accessibilityRole="button" onPress={onPress} style={styles.hotelCard}>{content}</ControlPressable>;
 }
 
 export function OwnerHotelsScreen() {
+  const desktop = useOwnerDesktop();
   const session = useOwnerSession();
   const hotels = useOwnerHotels(session?.userId);
   const userId = session?.userId;
@@ -80,14 +84,14 @@ export function OwnerHotelsScreen() {
         {hotels.isPending ? <ActivityIndicator color={ownerColors.primary} /> : null}
         {hotels.isError ? <ErrorPanel message="Không tải được danh sách chỗ ở." retry={() => void hotels.refetch()} /> : null}
         {hotels.data?.length === 0 ? <InfoCard><Text style={styles.title}>Bạn chưa có chỗ ở nào</Text><Text style={styles.muted}>Tạo hồ sơ bản nháp để bắt đầu.</Text></InfoCard> : null}
-        {hotels.data?.map((hotel) => <View key={hotel.id} style={styles.hotelGroup}>
+        {hotels.data?.length ? <View style={desktop ? styles.hotelGrid : styles.hotelList}>{hotels.data.map((hotel) => <InfoCard key={hotel.id} style={[styles.hotelGroup, desktop && styles.hotelGridItem]}>
           <HotelPreview hotel={hotel} onPress={() => router.push(ownerScreenHref('hotel-detail', hotel.id))} onImageError={() => void hotels.refetch()} />
           {hotel.status === 'DRAFT' || hotel.status === 'REJECTED' ? <OwnerButton label="Tiếp tục chỉnh sửa" secondary onPress={() => router.push(ownerScreenHref('hotel-basic', hotel.id))} /> : null}
           <View style={styles.visibilityRow}><Text style={hotel.status === 'APPROVED' && hotel.isVisible ? styles.visibleStatus : styles.pending}>{hotel.status === 'APPROVED' && !hotel.isVisible ? 'Đã duyệt · Đang ẩn' : statusText[hotel.status]}</Text><Text style={styles.typeChip}>{hotelTypes.find((item) => item.value === hotel.accommodationType)?.label ?? 'Chưa xác định'}</Text></View>
-          <InfoCard><Text style={styles.title}>Tình trạng hiển thị</Text><Text style={styles.muted}>{hotel.status === 'APPROVED' && !hotel.isVisible ? 'Ch? ? ?ang ?n v? kh?ng nh?n booking m?i.' : hotel.status === 'APPROVED' ? 'Chỗ ở đã được duyệt. Khả năng xuất hiện trong tìm kiếm phụ thuộc phòng và điều kiện khách chọn.' : hotel.status === 'DRAFT' ? 'Bản nháp chỉ bạn quản lý, chưa hiển thị cho khách.' : hotel.status === 'PENDING' ? 'Đang chờ xét duyệt, chưa hiển thị cho khách.' : hotel.status === 'REJECTED' ? 'Cần chỉnh sửa hồ sơ trước khi gửi duyệt lại.' : 'Chỗ ở đang tạm đình chỉ và không hiển thị cho khách.'}</Text></InfoCard>
+          <View style={styles.visibilityDetails}><Text style={styles.title}>Tình trạng hiển thị</Text><Text style={styles.muted}>{hotel.status === 'APPROVED' && !hotel.isVisible ? 'Chỗ ở đang ẩn và tạm dừng nhận đặt phòng mới.' : hotel.status === 'APPROVED' ? 'Chỗ ở đã được duyệt. Khả năng xuất hiện trong tìm kiếm phụ thuộc phòng và điều kiện khách chọn.' : hotel.status === 'DRAFT' ? 'Bản nháp chỉ bạn quản lý, chưa hiển thị cho khách.' : hotel.status === 'PENDING' ? 'Đang chờ xét duyệt, chưa hiển thị cho khách.' : hotel.status === 'REJECTED' ? 'Cần chỉnh sửa hồ sơ trước khi gửi duyệt lại.' : 'Chỗ ở đang tạm đình chỉ và không hiển thị cho khách.'}</Text></View>
           <OwnerButton secondary label={`Booking của ${hotel.name}`} onPress={() => router.push({ pathname: '/hotel-owner/bookings', params: { hotelId: hotel.id } } as never)} />
           {hotel.status === 'REJECTED' && hotel.latestSubmission?.reason ? <InfoCard><Text style={styles.title}>Lý do cần chỉnh sửa</Text><Text style={styles.muted}>{hotel.latestSubmission.reason}</Text></InfoCard> : null}
-        </View>)}
+        </InfoCard>)}</View> : null}
         {hotels.data ? <OwnerButton label="Tạo chỗ ở" onPress={() => router.push(ownerScreenHref('hotel-basic'))} /> : null}
       </>}
     </OwnerScaffold>
@@ -318,21 +322,25 @@ export function HotelUnavailableStep({ hotelId }: { hotelId?: string }) {
 }
 
 const styles = StyleSheet.create({
-  hotelGroup: { gap: 12 },
-  visibilityRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 8, minHeight: 40 },
+  hotelGroup: { gap: space.md },
+  hotelGridItem: { flexGrow: 1, flexBasis: 320, minWidth: 0 },
+  hotelList: { gap: space.md },
+  hotelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
+  visibilityDetails: { gap: space.xs },
+  visibilityRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, minHeight: 40 },
   visibleStatus: { color: ownerColors.success, fontSize: 13, fontWeight: '700' },
   blockedStatus: { color: ownerColors.danger, fontSize: 13, fontWeight: '700' },
-  typeChip: { borderRadius: 16, borderWidth: 1, borderColor: '#BFDBFE', color: ownerColors.primaryDark, backgroundColor: ownerColors.primarySoft, fontSize: 12, fontWeight: '700', paddingHorizontal: 10, paddingVertical: 5 },
+  typeChip: { borderRadius: 16, borderWidth: 1, borderColor: color.borderControl, color: ownerColors.primaryDark, backgroundColor: ownerColors.primarySoft, fontSize: 12, fontWeight: '700', paddingHorizontal: 10, paddingVertical: 5 },
   muted: { color: ownerColors.muted, fontSize: 14, lineHeight: 20 },
   title: { color: ownerColors.text, fontSize: 16, fontWeight: '700', lineHeight: 24 },
   step: { color: ownerColors.text, fontSize: 16, fontWeight: '600', lineHeight: 24 },
   stepCard: { paddingVertical: 10, gap: 4 },
-  hotelCard: { borderRadius: 14, backgroundColor: ownerColors.surface, overflow: 'hidden', borderWidth: 1, borderColor: ownerColors.border },
-  cover: { width: '100%', aspectRatio: 340 / 228 },
-  coverEmpty: { width: '100%', aspectRatio: 340 / 228, alignItems: 'center', justifyContent: 'center', backgroundColor: ownerColors.primarySoft },
+  hotelCard: { borderRadius: radius.md, backgroundColor: ownerColors.surface, overflow: 'hidden', borderWidth: 1, borderColor: ownerColors.border },
+  cover: { width: '100%', height: 168 },
+  coverEmpty: { width: '100%', minHeight: 72, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surfaceSubtle },
   coverEmptyText: { color: ownerColors.primaryDark, fontWeight: '600' },
   hotelBody: { padding: 14, gap: 7 },
-  hotelName: { flex: 1, color: ownerColors.text, fontSize: 18, lineHeight: 24, fontWeight: '700' },
+  hotelName: { ...typography.heading, color: color.primary, fontFamily: typography.family.semibold },
   progress: { color: ownerColors.warning, fontSize: 12, fontWeight: '600' },
   link: { color: ownerColors.primary, fontSize: 14, fontWeight: '700' },
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
@@ -345,7 +353,7 @@ const styles = StyleSheet.create({
   chevron: { color: ownerColors.muted, fontSize: 26 },
   deleteLink: { minHeight: 48, justifyContent: 'center', alignItems: 'center' },
   deleteText: { color: ownerColors.danger, fontWeight: '700' },
-  modalBackdrop: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: 'rgba(17,24,39,0.5)' },
+  modalBackdrop: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: color.scrim },
   modalCard: { width: '100%', maxWidth: 420, alignSelf: 'center', backgroundColor: ownerColors.surface, borderRadius: 16, padding: 20, gap: 14 },
   errorTitle: { color: ownerColors.danger, fontSize: 15, lineHeight: 21 },
   error: { color: ownerColors.danger, fontSize: 13, lineHeight: 18 },
@@ -360,6 +368,6 @@ const styles = StyleSheet.create({
   saveCard: { backgroundColor: ownerColors.surface, borderRadius: 12, padding: 14, gap: 6 },
   saveTitle: { color: ownerColors.primaryDark, fontSize: 14, fontWeight: '700' },
   editField: { gap: 8 },
-  input: { minHeight: 50, borderRadius: 12, backgroundColor: ownerColors.surface, paddingHorizontal: 14, paddingVertical: 10, color: ownerColors.text, fontSize: 15 },
+  input: controlStyles.input,
   multiline: { minHeight: 96, textAlignVertical: 'top' },
 });

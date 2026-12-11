@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { color, radius, semantic, space, typography } from "@/theme";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useTravelerStore } from "@/features/traveler/store";
@@ -533,9 +534,9 @@ export function OwnerInventoryScreen({
             })}
           </View>
           <View style={styles.legend}>
-            <Legend color="#147A4F" text="Còn trống" />
-            <Legend color="#175ED6" text="Đã đặt" />
-            <Legend color="#64748B" text="Đã chặn" />
+            <Legend color={color.success} text="Còn trống" />
+            <Legend color={color.primary} text="Đã đặt" />
+            <Legend color={color.muted} text="Đã chặn" />
           </View>
           {selectedDays.length ? (
             <InfoCard style={styles.summary}>
@@ -858,19 +859,19 @@ const styles = StyleSheet.create({
   muted: { color: ownerColors.mutedModern, fontSize: 14, lineHeight: 20 },
   heading: { color: ownerColors.textModern, fontSize: 17, fontWeight: "700" },
   small: { color: ownerColors.mutedModern, fontSize: 12 },
-  error: { color: "#B91C1C", fontSize: 13 },
-  success: { color: "#147A4F", fontSize: 14 },
+  error: { color: color.danger, fontSize: 13 },
+  success: { color: color.success, fontSize: 14 },
   roomChoice: {
     minHeight: 44,
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#D5E1EF",
+    borderColor: color.borderControl,
     borderRadius: 10,
     paddingHorizontal: 12,
   },
   selectedChoice: {
     borderColor: ownerColors.modernPrimary,
-    backgroundColor: "#E3F0FF",
+    backgroundColor: color.primarySoft,
   },
   roomText: { color: ownerColors.textModern, fontSize: 14 },
   monthRow: {
@@ -898,61 +899,62 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   grid: { flexDirection: "row", flexWrap: "wrap" },
-  cell: { width: "14.285%", aspectRatio: 0.85 },
+  cell: { width: "14.285%", minHeight: 56 },
   dayCell: {
     borderWidth: 1,
-    borderColor: "#D7E2EF",
+    borderColor: color.border,
     borderRadius: 8,
-    backgroundColor: "white",
-    padding: 3,
+    backgroundColor: color.surface,
+    padding: space.xs,
     justifyContent: "space-between",
   },
   selectedCell: {
-    borderWidth: 2,
-    borderColor: ownerColors.modernPrimary,
-    backgroundColor: "#E3F0FF",
+    borderWidth: 1,
+    borderColor: color.primary,
+    backgroundColor: color.primarySoft,
   },
   dayNumber: { color: ownerColors.textModern, fontSize: 14, fontWeight: "700" },
   selectedText: { color: ownerColors.modernPrimary },
-  dayCount: { color: "#147A4F", fontSize: 10 },
+  dayCount: { color: color.success, fontSize: 10 },
   marks: { flexDirection: "row", gap: 2 },
   mark: { width: 7, height: 4, borderRadius: 2 },
-  blue: { backgroundColor: "#175ED6" },
-  gray: { backgroundColor: "#64748B" },
-  green: { backgroundColor: "#147A4F" },
+  blue: { backgroundColor: color.primary },
+  gray: { backgroundColor: color.muted },
+  green: { backgroundColor: color.success },
   legend: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
-  summary: { backgroundColor: "#F2F7FF", gap: 8 },
+  summary: { backgroundColor: color.surfaceSubtle, gap: 8 },
   actions: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   flex: { flex: 1, minWidth: 120 },
-  bookedCard: { backgroundColor: "#EFF6FF", gap: 8 },
-  blockedCard: { backgroundColor: "#FFF7DF", gap: 8 },
-  overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "#0008" },
+  bookedCard: { backgroundColor: semantic.info.surface, gap: 8 },
+  blockedCard: { backgroundColor: semantic.warning.surface, gap: 8 },
+  overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: color.scrim },
   sheet: {
     maxHeight: "88%",
-    backgroundColor: "white",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 20,
+    backgroundColor: color.surface,
+    width: "100%", maxWidth: 580, alignSelf: "center",
+    borderTopLeftRadius: radius.overlay,
+    borderTopRightRadius: radius.overlay,
+    padding: space.xl,
   },
   sheetContent: { gap: 10, paddingBottom: 20 },
   sheetTitle: {
     color: ownerColors.textModern,
     fontSize: 22,
-    fontWeight: "700",
+    fontFamily: typography.family.semibold,
   },
   label: { color: ownerColors.textModern, fontSize: 14, fontWeight: "600" },
   input: {
     minHeight: 48,
     borderWidth: 1,
-    borderColor: "#D5E1EF",
+    borderColor: color.borderControl,
     borderRadius: 12,
     paddingHorizontal: 12,
     color: ownerColors.textModern,
   },
   reasonChoice: {
     borderWidth: 1,
-    borderColor: "#D5E1EF",
+    borderColor: color.borderControl,
     borderRadius: 9,
     padding: 8,
   },

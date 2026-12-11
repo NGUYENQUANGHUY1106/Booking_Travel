@@ -1,4 +1,6 @@
-import { ControlPressable } from '@/components/control';
+import { ControlPressable, controlStyles, ValidationMessage } from '@/components/control';
+import { breakpoint } from '@/theme';
+import { useControlFocus } from '@/theme/control-focus';
 import type { PropsWithChildren } from 'react';
 import { useState } from 'react';
 import {
@@ -9,6 +11,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OwnerButton } from '../components';
@@ -27,15 +30,19 @@ export function DashboardSheet({
   children,
 }: PropsWithChildren<{ title: string; close: () => void }>) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const wide = Platform.OS === 'web' && width >= breakpoint.tablet;
   return (
     <Modal visible transparent animationType="none" onRequestClose={close}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={s.overlay}
+        style={[s.overlay, wide && s.overlayDesktop]}
       >
         <View
           accessibilityViewIsModal
-          style={[s.modal, { paddingBottom: Math.max(20, insets.bottom + 12) }]}
+          accessibilityRole="dialog"
+          accessibilityLabel={title}
+          style={[s.modal, wide && s.modalDesktop, { paddingBottom: Math.max(20, insets.bottom + 12) }]}
         >
           <View style={s.row}>
             <Text accessibilityRole="header" style={s.heading}>
@@ -89,6 +96,7 @@ export function HotelPicker({
       <ControlPressable
         accessibilityRole="radio"
         accessibilityState={{ checked: !selected }}
+        aria-checked={!selected}
         onPress={() => choose()}
         style={[s.option, !selected && s.selected]}
       >
@@ -105,6 +113,7 @@ export function HotelPicker({
           key={hotel.id}
           accessibilityRole="radio"
           accessibilityState={{ checked: selected === hotel.id }}
+          aria-checked={selected === hotel.id}
           onPress={() => choose(hotel.id)}
           style={[s.option, selected === hotel.id && s.selected]}
         >
@@ -134,6 +143,8 @@ export function DashboardDatePicker({
   apply: (from: string, to: string) => void;
   close: () => void;
 }) {
+  const { ring: fromRing, ...fromFocus } = useControlFocus();
+  const { ring: toRing, ...toFocus } = useControlFocus();
   const [from, setFrom] = useState(value.dateFrom);
   const [to, setTo] = useState(value.dateTo);
   const [error, setError] = useState('');
@@ -154,26 +165,26 @@ export function DashboardDatePicker({
       </Text>
       <Text style={s.body}>Từ ngày (YYYY-MM-DD)</Text>
       <TextInput
+        {...fromFocus}
         accessibilityLabel="Từ ngày"
         autoCapitalize="none"
         placeholder="2026-11-01"
         value={from}
         onChangeText={setFrom}
-        style={s.input}
+        style={[controlStyles.input, fromRing]}
       />
       <Text style={s.body}>Đến ngày (YYYY-MM-DD)</Text>
       <TextInput
+        {...toFocus}
         accessibilityLabel="Đến ngày"
         autoCapitalize="none"
         placeholder="2026-11-07"
         value={to}
         onChangeText={setTo}
-        style={s.input}
+        style={[controlStyles.input, toRing]}
       />
       {error ? (
-        <Text accessibilityRole="alert" style={s.error}>
-          {error}
-        </Text>
+        <ValidationMessage accessibilityRole="alert">{error}</ValidationMessage>
       ) : null}
       <OwnerButton label="Áp dụng" onPress={submit} />
       <OwnerButton

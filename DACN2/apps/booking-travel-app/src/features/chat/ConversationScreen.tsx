@@ -1,5 +1,6 @@
 import { color } from '@/theme';
-import { useCallback, useState } from "react";
+import { router, usePathname } from 'expo-router';
+import { useCallback, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/services/api-client';
 import {
@@ -10,6 +11,7 @@ import {
   View,
 } from "react-native";
 
+import { OwnerButton, OwnerScaffold } from "@/features/hotel-owner/components";
 import { useTravelerStore } from "@/features/traveler/store";
 import { colors } from "@/features/traveler/theme";
 import {
@@ -45,6 +47,13 @@ function messageTime(value: string) {
   }).format(new Date(value));
 }
 
+function OwnerConversationFrame({ title, children }: { title: string; children: ReactNode }) {
+  return <OwnerScaffold title={title} style={styles.ownerContent}>
+    <OwnerButton secondary label="Quay lại hộp thư" onPress={() => router.canGoBack() ? router.back() : router.replace('/hotel-owner/messages')} />
+    {children}
+  </OwnerScaffold>;
+}
+
 export function ConversationScreen({
   conversationId,
 }: {
@@ -55,6 +64,9 @@ export function ConversationScreen({
   const history = useConversationMessages(conversationId);
   const queryClient = useQueryClient();
   const isOwner = session?.mode === 'api' && session.role === 'HOTEL_OWNER';
+  const pathname = usePathname();
+  const partner = pathname.startsWith('/hotel-owner');
+  const Frame = partner ? OwnerConversationFrame : TravelerScaffold;
   const drafts = useQuery({
     queryKey: ['owner-ai-drafts', conversationId],
     queryFn: async () => (await apiClient.get<AiDraft[]>(`/owner/conversations/${conversationId}/ai-drafts`)).data,
@@ -87,24 +99,24 @@ export function ConversationScreen({
 
   if (!conversationId) {
     return (
-      <TravelerScaffold title="Cuộc trò chuyện" back>
+      <Frame title="Cuộc trò chuyện" back>
         <EmptyState
           detail="Hãy mở hội thoại từ danh sách tin nhắn."
           title="Chưa chọn cuộc trò chuyện"
         />
-      </TravelerScaffold>
+      </Frame>
     );
   }
   if (conversation.isPending) {
     return (
-      <TravelerScaffold title="Cuộc trò chuyện" back>
+      <Frame title="Cuộc trò chuyện" back>
         <ActivityIndicator color={colors.primary} />
-      </TravelerScaffold>
+      </Frame>
     );
   }
   if (conversation.isError || !conversation.data) {
     return (
-      <TravelerScaffold title="Cuộc trò chuyện" back>
+      <Frame title="Cuộc trò chuyện" back>
         <EmptyState
           action="Thử lại"
           detail={conversationError(
@@ -114,7 +126,7 @@ export function ConversationScreen({
           onPress={() => void conversation.refetch()}
           title="Không mở được cuộc trò chuyện"
         />
-      </TravelerScaffold>
+      </Frame>
     );
   }
 
@@ -178,9 +190,9 @@ export function ConversationScreen({
   };
 
   return (
-    <TravelerScaffold title={`Trò chuyện với ${counterpart}`} back>
-      <Card>
-        <T weight="semibold">{data.hotel.name}</T>
+    <Frame title={`Trò chuyện với ${counterpart}`} back>
+      <Card style={partner ? styles.conversationHeader : undefined}>
+        <T weight="semibold" >{data.hotel.name}</T>
         <T style={{ color: colors.muted }}>
           {realtime.connected
             ? "● Đang kết nối realtime"
@@ -302,11 +314,13 @@ export function ConversationScreen({
           </T>
         </Pressable>
       ) : null}
-    </TravelerScaffold>
+    </Frame>
   );
 }
 
 const styles = StyleSheet.create({
+  ownerContent: { maxWidth: 800, alignSelf: "center" },
+  conversationHeader: { borderWidth: 1, borderColor: color.border, backgroundColor: color.surfaceSubtle },
   messages: { gap: 10 },
   messageRow: { width: "100%", flexDirection: "row" },
   messageRowMine: { justifyContent: "flex-end" },

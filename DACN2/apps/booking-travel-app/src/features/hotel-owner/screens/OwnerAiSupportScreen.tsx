@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput } from 'react-native';
+import { controlStyles } from '@/components/control';
+import { color, space, typography } from '@/theme';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/services/api-client';
 import { useTravelerStore } from '../../traveler/store';
-import { InfoCard, OwnerButton, OwnerScaffold, SectionTitle } from '../components';
+import { InfoCard, OwnerButton, OwnerDataRow, OwnerScaffold, SectionTitle } from '../components';
 import { ownerColors } from '../styles/tokens';
 
 type Hotel = { id: string; name: string };
@@ -58,7 +60,7 @@ export function OwnerAiSupportScreen({ initialHotelId }: { initialHotelId?: stri
   return <OwnerScaffold title="Thiết lập hỗ trợ AI">
     {!ownerId ? <InfoCard><Text style={styles.muted}>Hãy đăng nhập với tài khoản Chủ khách sạn.</Text></InfoCard> : null}
     {(hotels.isPending || (!!hotelId && setup.isPending)) ? <ActivityIndicator color={ownerColors.primary} /> : null}
-    {hotels.isError || setup.isError ? <Text accessibilityRole="alert" style={styles.error}>Không tải được cấu hình trợ lý. Hãy kiểm tra kết nối rồi thử lại.</Text> : null}
+    {hotels.isError || setup.isError ? <InfoCard><Text accessibilityRole="alert" style={styles.error}>Không tải được cấu hình trợ lý.</Text><OwnerButton secondary label="Thử lại" onPress={() => { void hotels.refetch(); if (hotelId) void setup.refetch(); }} /></InfoCard> : null}
     {hotels.data?.length === 0 ? <InfoCard><Text style={styles.muted}>Bạn chưa có khách sạn để thiết lập trợ lý AI.</Text></InfoCard> : null}
     {hotels.data?.map((hotel) => <OwnerButton key={hotel.id} label={`${hotel.name}${hotel.id === hotelId ? ' ✓' : ''}`} secondary={hotel.id !== hotelId} onPress={() => { setSelected(hotel.id); setPreview(null); }} />)}
     {setup.data ? <>
@@ -69,7 +71,7 @@ export function OwnerAiSupportScreen({ initialHotelId }: { initialHotelId?: stri
       </InfoCard>
       <InfoCard>
         <SectionTitle>Thông tin chính thức trợ lý sử dụng</SectionTitle>
-        {Object.entries(setup.data.officialInformation ?? {}).map(([key, value]) => value ? <Text key={key} style={styles.muted}>{fieldLabels[key] ?? key}: {value}</Text> : null)}
+        {Object.entries(setup.data.officialInformation ?? {}).map(([key, value]) => value ? <OwnerDataRow key={key} label={fieldLabels[key] ?? key} value={value} /> : null)}
         {!setup.data.officialInformation ? <Text style={styles.muted}>Chưa có hồ sơ được duyệt.</Text> : null}
       </InfoCard>
       <OwnerButton label={setup.data.enabled ? 'Tắt trợ lý' : 'Bật trợ lý'} disabled={busy || (!setup.data.enabled && !setup.data.available)} onPress={() => void toggle()} />
@@ -85,7 +87,7 @@ export function OwnerAiSupportScreen({ initialHotelId }: { initialHotelId?: stri
 }
 
 const styles = StyleSheet.create({
-  muted: { color: ownerColors.muted, marginTop: 8 },
+  muted: { color: color.muted, ...typography.label, marginTop: space.xs },
   error: { color: ownerColors.danger },
-  input: { backgroundColor: '#fff', borderColor: '#CBD5E1', borderWidth: 1, borderRadius: 10, padding: 12, marginVertical: 12 },
+  input: controlStyles.input,
 });
