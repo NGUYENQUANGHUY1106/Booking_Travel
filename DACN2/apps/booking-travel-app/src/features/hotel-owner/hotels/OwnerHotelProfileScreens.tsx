@@ -176,7 +176,7 @@ export function HotelDetailScreen({ hotelId }: { hotelId?: string }) {
         </> : null}
         {!hotel.readyForReview ? <InfoCard><Text style={styles.muted}>Còn thiếu mục hồ sơ. Mở Kiểm tra và gửi duyệt để xem mục cần bổ sung.</Text></InfoCard> : null}
       </> : null}
-      <Modal animationType="fade" transparent visible={confirmDelete} onRequestClose={() => setConfirmDelete(false)}>
+      <Modal accessibilityLabel="Xóa bản nháp?" animationType="fade" transparent visible={confirmDelete} onRequestClose={() => setConfirmDelete(false)}>
         <View style={styles.modalBackdrop}><View style={styles.modalCard}>
           <Text style={styles.title}>Xóa bản nháp?</Text><Text style={styles.muted}>Hồ sơ này sẽ không còn trong danh sách của bạn.</Text>
           {deleteError ? <Text style={styles.error}>{deleteError}</Text> : null}

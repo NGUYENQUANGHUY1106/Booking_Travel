@@ -817,7 +817,7 @@ export function RefundDetailScreen({ id }: { id: string }) {
             variant="outline"
             onPress={() => router.replace("/admin/payments?tab=refunds")}
           />
-          <Modal
+          <Modal accessibilityLabel="Xác nhận quyết định"
             visible={!!confirmation}
             transparent
             animationType="fade"

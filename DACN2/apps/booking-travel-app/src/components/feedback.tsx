@@ -19,7 +19,7 @@ export function ActivityIndicator({ animating = true, accessibilityLabel = 'Đan
   />;
 }
 
-export function Modal({ animationType = 'none', accessibilityLabel, ...props }: ModalProps & { accessibilityLabel?: string }) {
+export function Modal({ animationType = 'none', accessibilityLabel, ...props }: ModalProps & { accessibilityLabel: string }) {
   const reducedMotion = useReducedMotion();
   const webLabel = Platform.OS === 'web' ? { accessibilityLabel } : {};
   return <NativeModal {...props} {...webLabel} animationType={reducedMotion ? 'none' : animationType} />;

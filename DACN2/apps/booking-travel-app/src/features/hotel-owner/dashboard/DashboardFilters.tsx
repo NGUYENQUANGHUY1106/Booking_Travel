@@ -40,8 +40,7 @@ export function DashboardSheet({
       >
         <View
           accessibilityViewIsModal
-          accessibilityRole="dialog"
-          accessibilityLabel={title}
+          accessibilityLabel={Platform.OS === "web" ? undefined : title}
           style={[s.modal, wide && s.modalDesktop, { paddingBottom: Math.max(20, insets.bottom + 12) }]}
         >
           <View style={s.row}>

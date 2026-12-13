@@ -231,7 +231,7 @@ function ProfileScreen() {
         </T>
       </Card>
       <Button label="Đăng xuất" secondary onPress={() => setShowLogout(true)} />
-      <Modal
+      <Modal accessibilityLabel="Đăng xuất khỏi Booking Travel?"
         animationType="slide"
         onRequestClose={() => setShowLogout(false)}
         transparent

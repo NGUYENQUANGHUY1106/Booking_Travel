@@ -52,7 +52,7 @@ const plain = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]
 function Options({ title, items, visible, close, select }: { title: string; items: RoomCatalogOption[]; visible: boolean; close: () => void; select: (code: string) => void }) {
   const [search, setSearch] = useState('');
   const filtered = items.filter((item) => plain(item.label).includes(plain(search)) || plain(item.code).includes(plain(search)));
-  return <Modal visible={visible} transparent animationType="slide" onRequestClose={close}><View style={styles.backdrop}><View style={styles.sheet}>
+  return <Modal accessibilityLabel={title} visible={visible} transparent animationType="slide" onRequestClose={close}><View style={styles.backdrop}><View style={styles.sheet}>
     <Text style={styles.title}>{title}</Text>
     <TextInput accessibilityLabel={`Tìm ${title.toLowerCase()}`} style={styles.input} value={search} onChangeText={setSearch} placeholder="Tìm lựa chọn..." placeholderTextColor={ownerColors.muted} />
     <ScrollView keyboardShouldPersistTaps="handled">{filtered.map((item, index) => <View key={item.code}>
@@ -358,7 +358,7 @@ export function OwnerHotelRoomCreateScreen({ hotelId, roomId, returnTo = 'hotel-
     {pendingMedia ? <WizardNotice title="Ảnh chưa xác nhận" body="Ảnh đã tải lên nhưng cần xác nhận để xuất hiện trong hạng phòng." actionLabel="Xác nhận lại ảnh" onAction={() => void finalizeAgain()} /> : null}
     {error ? <Text style={styles.error}>{error}</Text> : null}
     <Options title={sheet?.kind === 'class' ? 'Chọn hạng phòng' : sheet?.kind === 'view' ? 'Chọn hướng nhìn' : 'Chọn loại giường'} items={options} visible={Boolean(sheet)} close={() => setSheet(null)} select={choose} />
-    <Modal transparent visible={confirmLeave} animationType="fade" onRequestClose={() => setConfirmLeave(false)}><View style={styles.backdrop}><InfoCard style={styles.confirm}><Text style={styles.title}>Rời form hạng phòng?</Text><Text style={styles.muted}>{createdRoomId ? 'Hạng phòng đã được tạo. Ảnh chưa tải xong sẽ không xuất hiện trong gallery.' : 'Các thay đổi trong form chưa được lưu lên server.'}</Text><OwnerButton label="Tiếp tục chỉnh sửa" secondary onPress={() => setConfirmLeave(false)} /><OwnerButton label="Rời form" danger onPress={() => { setConfirmLeave(false); router.replace(destination()); }} /></InfoCard></View></Modal>
+    <Modal accessibilityLabel="Rời form hạng phòng?" transparent visible={confirmLeave} animationType="fade" onRequestClose={() => setConfirmLeave(false)}><View style={styles.backdrop}><InfoCard style={styles.confirm}><Text style={styles.title}>Rời form hạng phòng?</Text><Text style={styles.muted}>{createdRoomId ? 'Hạng phòng đã được tạo. Ảnh chưa tải xong sẽ không xuất hiện trong gallery.' : 'Các thay đổi trong form chưa được lưu lên server.'}</Text><OwnerButton label="Tiếp tục chỉnh sửa" secondary onPress={() => setConfirmLeave(false)} /><OwnerButton label="Rời form" danger onPress={() => { setConfirmLeave(false); router.replace(destination()); }} /></InfoCard></View></Modal>
   </OwnerScaffold>;
 }
 

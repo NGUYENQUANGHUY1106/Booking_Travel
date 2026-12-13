@@ -367,7 +367,7 @@ function ReviewForm({
           </View>
         ))}
       </View>
-      <Modal
+      <Modal accessibilityLabel={selecting ? SCORES[selecting] : "Chọn điểm đánh giá"}
         transparent
         visible={selecting !== null}
         onRequestClose={() => setSelecting(null)}
@@ -526,7 +526,7 @@ export function LiveMyReviews() {
       ) : (
         <T>Bạn chưa gửi đánh giá nào.</T>
       )}
-      <Modal
+      <Modal accessibilityLabel="Xóa đánh giá?"
         transparent
         visible={selected !== null}
         onRequestClose={() => {
@@ -717,7 +717,7 @@ function ReportReviewDialog({
           ).data,
   });
   return (
-    <Modal
+    <Modal accessibilityLabel={reply ? "Báo cáo phản hồi" : "Báo cáo đánh giá"}
       transparent
       visible
       onRequestClose={() => {

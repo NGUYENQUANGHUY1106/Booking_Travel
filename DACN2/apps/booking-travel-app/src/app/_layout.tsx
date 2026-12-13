@@ -16,7 +16,9 @@ export default function RootLayout() {
   const pathname = usePathname();
   const reducedMotion = useReducedMotion();
   useEffect(() => {
-    if (Platform.OS === "web" && !pathname.startsWith("/user")) document.documentElement.lang = "vi";
+    if (Platform.OS === "web" && pathname !== "/user" && !pathname.startsWith("/user/")) {
+      document.documentElement.lang = "vi";
+    }
   }, [pathname]);
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   const [queryClient] = useState(() => new QueryClient());

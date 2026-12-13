@@ -48,8 +48,8 @@ function DatePicker({ value, onChange, label }: { value: string; onChange: (valu
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${shortDate(value)} Chạm để chọn ngày`} onPress={() => setOpen(true)} style={styles.dateButton}>
       <Text style={styles.fieldValue}>{shortDate(value)}{" "}</Text><Text style={styles.hint}>Chạm để chọn ngày</Text>
     </Pressable>
-    <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-      <View style={styles.modalBackdrop}><View accessibilityRole="dialog" accessibilityViewIsModal style={styles.calendar}>
+    <Modal accessibilityLabel={label} visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <View style={styles.modalBackdrop}><View accessibilityViewIsModal style={styles.calendar}>
         <Text style={styles.cardTitle}>{label}</Text>
         <View style={styles.calendarHead}>
           <Pressable accessibilityRole="button" accessibilityLabel="Tháng trước" onPress={() => move(-1)} style={styles.monthArrow}><Text style={styles.monthArrowText}>‹</Text></Pressable>
@@ -140,7 +140,7 @@ export function OwnerPromotionsScreen() {
       {list.data?.items.map((item) => <PromotionCard key={item.id} item={item} roomNames={item.roomIds.length ? item.roomIds.map((id) => rooms.data?.find((room) => room.id === id)?.name ?? id).join(', ') : 'Tất cả hạng phòng'} onEdit={() => router.push(editHref(hotelId, item.id))} onAction={(action) => act(item, action)} busy={busy === item.id} />)}
       {list.data && list.data.total > 20 ? <View style={styles.choices}><Choice label="‹ Trước" active={false} onPress={() => setPage(Math.max(1, page - 1))} /><Text style={styles.muted}>Trang {page}/{Math.ceil(list.data.total / 20)}</Text><Choice label="Sau ›" active={false} onPress={() => setPage(Math.min(Math.ceil(list.data.total / 20), page + 1))} /></View> : null}
     </> : null}
-    <Modal visible={Boolean(pendingAction)} transparent animationType="fade" onRequestClose={() => setPendingAction(undefined)}>
+    <Modal accessibilityLabel={pendingAction?.action === 'pause' ? 'Tạm dừng ưu đãi?' : 'Kết thúc ưu đãi?'} visible={Boolean(pendingAction)} transparent animationType="fade" onRequestClose={() => setPendingAction(undefined)}>
       <View style={styles.modalBackdrop}><View style={styles.calendar}>
         <Text style={styles.cardTitle}>{pendingAction?.action === 'pause' ? 'Tạm dừng ưu đãi?' : 'Kết thúc ưu đãi?'}</Text>
         <Text style={styles.body}>Báo giá mới sẽ không dùng ưu đãi này. Đặt phòng đã xác nhận vẫn giữ giá.</Text>

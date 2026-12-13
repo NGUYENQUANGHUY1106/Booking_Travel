@@ -725,7 +725,7 @@ export function OwnerInventoryScreen({
       ) : null}
       {notice ? <Text style={styles.success}>{notice}</Text> : null}
       {error && !sheet ? <Text style={styles.error}>{error}</Text> : null}
-      <Modal
+      <Modal accessibilityLabel={sheet === "override" ? "Điều chỉnh số phòng bán" : sheet === "edit" ? "Cập nhật chặn phòng" : "Chặn phòng"}
         visible={Boolean(sheet)}
         transparent
         animationType="slide"

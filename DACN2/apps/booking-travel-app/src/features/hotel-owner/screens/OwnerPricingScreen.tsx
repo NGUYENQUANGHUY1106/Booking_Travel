@@ -174,7 +174,7 @@ export function OwnerPricingScreen() {
     {notice ? <Text style={styles.notice}>{notice}</Text> : null}
     {error && !editorOpen && !deleteRule ? <Text style={styles.error}>{error}</Text> : null}
 
-    <Modal visible={editorOpen} animationType="slide" transparent onRequestClose={() => setEditorOpen(false)}><View style={styles.modalBackdrop}><View accessibilityRole="dialog" accessibilityViewIsModal style={styles.modalCard}><ScrollView keyboardShouldPersistTaps="handled">
+    <Modal accessibilityLabel={editing ? 'Sửa quy tắc giá' : 'Thiết lập giá'} visible={editorOpen} animationType="slide" transparent onRequestClose={() => setEditorOpen(false)}><View style={styles.modalBackdrop}><View accessibilityViewIsModal style={styles.modalCard}><ScrollView keyboardShouldPersistTaps="handled">
       <Text style={styles.modalTitle}>{editing ? 'Sửa quy tắc giá' : 'Thiết lập giá'}</Text>
       <Text style={styles.muted}>Hạng phòng: {pricing.data?.roomName}</Text>
       <Text style={styles.fieldLabel}>Loại giá</Text><View style={styles.kindGrid}>{KINDS.map((item) => <ControlPressable key={item.value} onPress={() => { setKind(item.value); setPreview(null); }} style={[styles.kind, kind === item.value && styles.kindActive]}><Text style={[styles.kindText, kind === item.value && styles.kindActiveText]}>{item.label}</Text></ControlPressable>)}</View>
@@ -189,7 +189,7 @@ export function OwnerPricingScreen() {
       <OwnerButton label="Đóng" secondary onPress={() => { setEditorOpen(false); setPreview(null); setError(''); }} />
     </ScrollView></View></View></Modal>
 
-    <Modal visible={Boolean(deleteRule)} transparent animationType="fade" onRequestClose={() => setDeleteRule(null)}><View style={styles.modalBackdrop}><View accessibilityRole="dialog" accessibilityViewIsModal style={styles.modalCard}><Text style={styles.modalTitle}>Xóa quy tắc giá?</Text><Text style={styles.muted}>Những đêm bị ảnh hưởng sẽ trở về mức giá ưu tiên tiếp theo.</Text><OwnerButton label={busy ? 'Đang xóa...' : 'Xác nhận xóa'} danger disabled={busy} onPress={() => void remove()} /><OwnerButton label="Hủy" secondary onPress={() => setDeleteRule(null)} /></View></View></Modal>
+    <Modal accessibilityLabel="Xóa quy tắc giá?" visible={Boolean(deleteRule)} transparent animationType="fade" onRequestClose={() => setDeleteRule(null)}><View style={styles.modalBackdrop}><View accessibilityViewIsModal style={styles.modalCard}><Text style={styles.modalTitle}>Xóa quy tắc giá?</Text><Text style={styles.muted}>Những đêm bị ảnh hưởng sẽ trở về mức giá ưu tiên tiếp theo.</Text><OwnerButton label={busy ? 'Đang xóa...' : 'Xác nhận xóa'} danger disabled={busy} onPress={() => void remove()} /><OwnerButton label="Hủy" secondary onPress={() => setDeleteRule(null)} /></View></View></Modal>
   </OwnerScaffold>;
 }
 

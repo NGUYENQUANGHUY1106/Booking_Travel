@@ -107,7 +107,7 @@ export function AccountActionDialog({
   };
 
   return (
-    <Modal
+    <Modal accessibilityLabel={details.title}
       animationType="fade"
       transparent
       statusBarTranslucent

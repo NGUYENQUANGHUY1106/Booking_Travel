@@ -1,3 +1,4 @@
+import { usePathname } from "expo-router";
 import {
   createContext,
   useCallback,
@@ -64,9 +65,11 @@ const DisplaySettingsContext = createContext<
 export function DisplayPreferencesProvider({ children }: PropsWithChildren) {
   const display = useDisplayPreferencesQuery();
   const language = display.settings.displayLanguage;
+  const pathname = usePathname();
+  const inCustomer = pathname === "/user" || pathname.startsWith("/user/");
   useEffect(() => {
-    if (Platform.OS === "web") document.documentElement.lang = language;
-  }, [language]);
+    if (Platform.OS === "web" && inCustomer) document.documentElement.lang = language;
+  }, [inCustomer, language]);
   const reference = useReferenceRate(
     display.settings.displayCurrency === "USD",
   );

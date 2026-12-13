@@ -136,10 +136,7 @@ Ngày 10/12/2026, nhánh `refactor/luxury-travel-auth` từ `307863f`.
 | Kiểm tra tự động | 55 bài kiểm thử frontend và 62 bài kiểm thử backend nhóm auth đạt. Lint, TypeScript và Expo export Web/Android/iOS đạt |
 | Phạm vi xác minh | OTP lấy từ terminal của backend kiểm thử. Chưa kiểm thử email thật, VoiceOver/TalkBack và thao tác trên iOS/Android thật |
 
-Ảnh đăng nhập trước và sau được chụp trên Chrome. Giá trị trong ô nhập được che trong ảnh.
-
-- Trước · `phase-05/before-login-desktop.png`, `phase-05/before-login-mobile.png`.
-- Sau · `phase-05/after-login-desktop.png`, `phase-05/after-login-mobile.png`, `phase-05/after-reset-validation-mobile.png`.
+Ảnh kiểm thử trên Chrome ghi lại giao diện đăng nhập trước và sau ở desktop và mobile, cùng trạng thái lỗi đặt lại mật khẩu. Các tệp ảnh tạm đã được dọn khỏi workspace.
 
 ## Batch 08A–08D · Giao diện Customer
 
@@ -154,18 +151,7 @@ Ngày 11/12/2026, nhánh `refactor/luxury-travel-customer` trên `307863f`, trù
 
 Dùng lưới 4 px và các primitive `TravelerScaffold`, `ControlPressable`, `Card`, `Chip`, `Field`, `ValidationMessage` và `EmptyState`. Dùng cùng icon có sẵn, giữ bố cục tĩnh và chuyển động gallery/modal hiện hành. Nhãn trạng thái đi kèm màu. Các thay đổi hiển thị trong component chia sẻ với Partner chỉ áp dụng cho tuyến Customer.
 
-### Trước và sau
-
-| Màn hình và cỡ khung | Trước | Sau |
-| --- | --- | --- |
-| 08A · Home 1440×960 | `batch-08a/before-home-desktop.png` | `batch-08a/after-home-desktop.png` |
-| 08A · Search 390×844 | `batch-08a/before-search-mobile.png` | `batch-08a/after-search-mobile.png` |
-| 08B · Chi tiết khách sạn 1440×960 | `batch-08b/before-detail-desktop.png` | `batch-08b/after-detail-desktop.png` · `batch-08b/after-detail-mobile.png` |
-| 08C · Hồ sơ 390×844 | `batch-08c/before-profile-mobile.png` | `batch-08c/after-profile-mobile.png` |
-| 08D · Thông báo 390×844 | `batch-08d/before-notifications-mobile.png` | `batch-08d/after-notifications-mobile.png` |
-| 08D · Trợ lý tìm kiếm 390×844 | — | `batch-08d/after-ai-mobile.png` |
-
-Bằng chứng thêm ở Discovery · `batch-08a/after-results-pagination-desktop.png`, `batch-08a/after-discovery-empty-mobile.png` và `batch-08a/after-discovery-error-mobile.png`.
+Ảnh kiểm thử tạm của Home, Search, chi tiết khách sạn, hồ sơ, thông báo và trợ lý AI đã được dọn khỏi workspace. Các thay đổi trước và sau được mô tả trong bảng audit phía trên.
 
 ### Kiểm thử
 
@@ -253,3 +239,20 @@ Audit ngày 11/12/2026, xác minh lại ngày 13/12/2026 · Nhánh `refactor/lux
 - 1408 tổ hợp viewport trên 176 mục trong Chromium. 0 tổ hợp còn ghi nhận tràn hoặc cắt. [Ma trận và Before/After](RESPONSIVE_AUDIT.md).
 - 16/16 kịch bản Chrome đạt. Số phát hiện axe từ 282 xuống 0. [Kết quả accessibility và giới hạn](ACCESSIBILITY_AUDIT.md).
 - Nest build, Expo Web export, bundle iOS/Android, lint và typecheck đạt. 55 test app và 442 test API đạt. 11 test API bỏ qua theo cấu hình. QA trên điện thoại thật và trình đọc màn hình còn mở.
+
+## Review độc lập · Admin, AI và Accessibility
+
+Ngày 13/12/2026. Phạm vi batch `2fb313e..77fb420` gồm 82 file frontend và 9 file tài liệu. Đối chiếu diff với [Functional Baseline](FUNCTIONAL_BASELINE.md), [Screen Inventory](SCREEN_INVENTORY.md) và [Design System](DESIGN_SYSTEM.md). Kiểm tra thứ tự thao tác, trạng thái, các lần gọi API và luồng điều hướng trong diff. Bản sửa review nằm trên nhánh `refactor/luxury-travel-responsive-a11y`.
+
+| Hạng mục | Kết quả | Bằng chứng |
+| --- | --- | --- |
+| Hộp thoại và bàn phím | PASS trên các ca đã thử | Tái hiện lỗi `aria-dialog-name` ở Đăng xuất, Khóa người dùng và Thiết lập giá. Bổ sung nhãn cho các hộp thoại dùng chung và bỏ vai trò dialog lồng. Cả ba ca ở 320–390 px đều có một dialog được đặt tên, giữ tiêu điểm khi mở, đóng bằng Escape và đưa tiêu điểm về nút mở. |
+| Ngôn ngữ trang Web | PASS | Cài English cho khách thử nghiệm bằng API, kiểm tra `html[lang]` là `en` ở Customer và `vi` ở trang đăng nhập, xác minh lại khi quay về Customer rồi khôi phục Tiếng Việt. |
+| Giao diện và responsive | PASS trong phạm vi đo | Chrome hiển thị 27 màn hình Customer, Partner và Admin ở 8 viewport từ 320 đến 1920 px, tổng 216 lượt đo. Không thấy tràn ngang hoặc cắt nội dung theo bộ đo. Kiểm tra ảnh ở Dashboard Admin, chi tiết Fraud và Dashboard Partner cho phân cấp nội dung, palette, typography, bảng số liệu và nhãn trạng thái. Axe không báo vi phạm trong các màn đo và còn 13 mục cần kiểm tra thủ công. |
+| Chức năng trên trình duyệt | PASS trong phạm vi chạy | 16 ca tương tác, 9 ca booking/guard/xuất hóa đơn/route dự phòng và 4 ca review tập trung đạt. Đã thử tải, rỗng, lỗi, thử lại, disabled, thành công, modal, điều hướng bàn phím, reduced motion, quyền theo vai trò và cập nhật cảnh báo realtime. Smoke test 8 màn AI Customer và 3 màn Owner, gồm lỗi trợ lý và tóm tắt. Booking thanh toán tại khách sạn dùng cơ sở dữ liệu thử nghiệm. |
+| API và nghiệp vụ | PASS trong phạm vi chạy | Diff bản sửa chỉ chạm phần hiển thị và accessibility. Đã đối chiếu đường dẫn, query, mutation và handlers với baseline. 98 suite API và PostgreSQL integration, 453/453 test đạt. |
+| Build, lint, typecheck và test app | PASS | Nest build, Expo export Web và bundle iOS/Android, lint, typecheck và 55/55 test app đạt. `git diff --check` đạt. |
+| HTTP E2E | PASS khi chạy lại | Lượt đầu 109/111, timeout ở review và owner hotel wizard. Lượt chạy lại với PostgreSQL và Redis thử nghiệm riêng, timeout Jest 30 giây, 33/33 suite và 111/111 test đạt. Có log khởi động `PrismaClientUnknownRequestError` của FraudScan và PaymentExpiry. Đây là điểm theo dõi backend đã xuất hiện trong audit trước, nằm ngoài diff UI. |
+| Kiểm thử còn mở | NOT TESTED | Điện thoại iOS/Android, trình đọc màn hình thực, Safari, gọi provider AI/SePay thật, và các biến thể hộp thoại hoặc ghi dữ liệu ngoài các ca nêu trên. Giữ trạng thái chưa xác minh cho các mục này. |
+
+**Kết luận review batch · APPROVED.** Phạm vi phê duyệt là diff UI sau khi sửa và các luồng có bằng chứng ở trên. Checklist phát hành vẫn theo dõi lỗi nền E2E và QA trên thiết bị thật.

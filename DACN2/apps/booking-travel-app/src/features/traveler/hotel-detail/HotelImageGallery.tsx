@@ -151,7 +151,7 @@ export function HotelImageGallery({
           ))}
         </ScrollView>
       ) : null}
-      <Modal
+      <Modal accessibilityLabel="Ảnh khách sạn"
         animationType="fade"
         onRequestClose={() => setVisible(false)}
         presentationStyle="fullScreen"

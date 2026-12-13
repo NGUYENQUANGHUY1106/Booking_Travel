@@ -160,7 +160,7 @@ export function ReviewSummaryCard({
           <Text style={styles.buttonText}>Xem báo cáo tóm tắt</Text>
         </ControlPressable>
       ) : null}
-      <Modal
+      <Modal accessibilityLabel="Báo cáo tóm tắt đánh giá"
         visible={reportOpen && result?.status === "READY"}
         transparent
         animationType="fade"

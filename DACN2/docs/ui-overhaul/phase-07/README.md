@@ -47,19 +47,9 @@ Chạy trên Chrome và API local, PostgreSQL và Redis riêng. Giao dịch onli
 4. Với cổng mô phỏng, kiểm tra trạng thái chờ trước callback. Thử kịch bản từ chối và thanh toán lại giữ cùng booking ID. Sau callback thành công, kiểm tra biên nhận. Hủy đơn đã thanh toán để thấy yêu cầu hoàn và cách lọc lịch sử. Kiểm tra trường hợp webhook lặp, đến muộn hoặc bị từ chối qua test E2E hiện có.
 5. Với hoàn tiền, test PostgreSQL hiện có chạy từ hủy, phê duyệt, gửi yêu cầu đến xác nhận hoặc từ chối của cổng. Trên app, mở màn theo dõi để xem dữ liệu API tương ứng.
 
-## Ảnh chụp Before/After
+## Bằng chứng giao diện
 
-| Màn hình | Trước | Sau |
-| --- | --- | --- |
-| Xem lại đặt phòng · 390 px | `before-review-mobile.png` | `after-review-mobile.png` |
-| Phương thức thanh toán · 1440 px | `before-payment-desktop.png` | `after-payment-desktop.png` |
-| Lỗi nhập thông tin khách · 320 px | | `after-guest-validation-320.png` |
-| Chi tiết phí · 320 px | | `after-breakdown-320.png` |
-| Xác nhận thanh toán tại khách sạn · 390 px | | `after-booking-confirmed-mobile.png` |
-| Trạng thái chờ thanh toán · 390 px | | `after-payment-pending-mobile.png` |
-| Thanh toán được API xác nhận · 390 px | | `after-payment-success-mobile.png` |
-| Lịch sử đặt phòng · 390 px | `before-history-mobile.png` | `after-history-mobile.png` |
-| Theo dõi hoàn tiền · 390 px | | `after-refund-mobile.png` |
+Đã đối chiếu trước và sau ở bước xem lại đặt phòng, phương thức thanh toán và lịch sử đặt phòng. Kiểm tra thêm lỗi nhập liệu, chi tiết phí, xác nhận, trạng thái chờ, thanh toán thành công và hoàn tiền. Các tệp ảnh kiểm thử tạm đã được dọn khỏi workspace.
 
 ### Kết quả trên Chrome
 
