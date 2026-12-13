@@ -2,7 +2,7 @@ import { ControlPressable, ValidationMessage, controlStyles } from '@/components
 import { color, radius, space, touchTarget, typography } from '@/theme';
 import { useControlFocus } from '@/theme/control-focus';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { InfoCard, OwnerButton, OwnerScaffold } from '../components/owner-ui';
@@ -17,12 +17,13 @@ export function WizardStep({ title, number, subtitle, onBack, onExit, nextLabel 
 }
 
 export function WizardSummary({ label, value, hint = 'Chạm để chỉnh sửa', onPress }: { label: string; value: string; hint?: string; onPress: () => void }) {
-  return <View style={styles.group}><Text style={styles.label}>{label}</Text><ControlPressable accessibilityLabel={`${label}: ${value}. ${hint}`} accessibilityRole="button" onPress={onPress} style={styles.summary}><Text style={styles.summaryValue}>{value}</Text><Text style={styles.muted}>{hint}</Text></ControlPressable></View>;
+  return <View style={styles.group}><Text style={styles.label}>{label}</Text><ControlPressable accessibilityLabel={`${label}: ${value} ${hint}`} accessibilityRole="button" onPress={onPress} style={styles.summary}><Text style={styles.summaryValue}>{value}{" "}</Text><Text style={styles.muted}>{hint}</Text></ControlPressable></View>;
 }
 
 export function WizardField({ label, value, onChange, placeholder, multiline = false, error, keyboardType }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string; multiline?: boolean; error?: string; keyboardType?: 'default' | 'decimal-pad' | 'email-address' | 'phone-pad' }) {
+  const errorId = useId();
   const { ring, ...focusHandlers } = useControlFocus();
-  return <View style={styles.group}><Text style={styles.label}>{label}</Text><TextInput {...focusHandlers} accessibilityLabel={label} keyboardType={keyboardType} multiline={multiline} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={ownerColors.muted} style={[styles.input, multiline && styles.multiline, error && styles.inputError, ring]} value={value} />{error ? <ValidationMessage>{error}</ValidationMessage> : null}</View>;
+  return <View style={styles.group}><Text style={styles.label}>{label}</Text><TextInput aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined} {...focusHandlers} accessibilityLabel={label} keyboardType={keyboardType} multiline={multiline} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={ownerColors.muted} style={[styles.input, multiline && styles.multiline, error && styles.inputError, ring]} value={value} />{error ? <ValidationMessage nativeID={errorId}>{error}</ValidationMessage> : null}</View>;
 }
 
 export function WizardNotice({ title, body, error = false, actionLabel, onAction }: { title: string; body: string; error?: boolean; actionLabel?: string; onAction?: () => void }) {

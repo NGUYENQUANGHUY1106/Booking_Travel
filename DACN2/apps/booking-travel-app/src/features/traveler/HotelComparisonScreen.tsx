@@ -1,5 +1,6 @@
 import { color, radius, space } from "@/theme";
-import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useShallow } from 'zustand/react/shallow';
 

@@ -1,5 +1,6 @@
 import type { PropsWithChildren } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ControlPressable } from '@/components/control';
 import { color, interaction, radius, semantic, space, typography } from '@/theme';

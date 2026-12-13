@@ -5,7 +5,8 @@ import { useOwnerDesktop } from '../navigation/OwnerWorkspace';
 import { router, useFocusEffect } from 'expo-router';
 import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal } from '@/components/feedback';
+import { AppState, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SvgUri } from 'react-native-svg';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidateOwnerDashboard } from '../dashboard/model';
@@ -56,7 +57,7 @@ function HotelPreview({ hotel, onPress, onImageError }: { hotel: OwnerHotelProfi
       </View>
     </>;
   if (!onPress) return <View style={styles.hotelCard}>{content}</View>;
-  return <ControlPressable accessibilityLabel={`Xem ${hotel.name}`} accessibilityRole="button" onPress={onPress} style={styles.hotelCard}>{content}</ControlPressable>;
+  return <ControlPressable accessibilityRole="button" onPress={onPress} style={styles.hotelCard}>{content}</ControlPressable>;
 }
 
 export function OwnerHotelsScreen() {
@@ -221,10 +222,10 @@ export function HotelBasicScreen({ hotelId }: { hotelId?: string }) {
           <Text style={styles.fieldLabel}>Loại chỗ ở *</Text><Text style={styles.muted}>Chọn loại hình phù hợp nhất với cơ sở của bạn.</Text>
           <View style={styles.typeGrid}>{hotelTypes.map((item) => {
             const selected = draft.fields.accommodationType === item.value;
-            return <Pressable key={item.value} accessibilityRole="radio" accessibilityState={{ selected, disabled: !editable }} accessibilityLabel={item.label} disabled={!editable} onPress={() => draft.updateField('accommodationType', item.value)} style={[styles.typeTile, selected && styles.typeTileSelected]}>
+            return <ControlPressable key={item.value} accessibilityRole="radio" accessibilityState={{ checked: selected, disabled: !editable }} accessibilityLabel={item.label} disabled={!editable} onPress={() => draft.updateField('accommodationType', item.value)} style={[styles.typeTile, selected && styles.typeTileSelected]}>
               <SvgUri width={28} height={28} uri={Asset.fromModule(selected ? item.activeIcon : item.icon).uri} />
               <Text style={[styles.typeLabel, selected && styles.typeLabelSelected]}>{item.label}</Text>
-            </Pressable>;
+            </ControlPressable>;
           })}</View>
           {showErrors && !draft.fields.accommodationType ? <Text style={styles.error}>Vui lòng chọn loại chỗ ở.</Text> : null}
         </View>

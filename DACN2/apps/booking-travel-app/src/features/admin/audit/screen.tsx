@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { color, space, typography } from "@/theme";
 import { useTravelerStore } from "@/features/traveler/store";
 import { apiClient } from "@/services/api-client";
 import { AdminText } from "../dashboard/components";
@@ -97,9 +99,10 @@ export function AuditScreen() {
   return (
     <AdminPage
       title="Nhật ký hệ thống"
-      subtitle="Lịch sử thao tác quản trị từ dữ liệu thật; chỉ xem, không thể sửa hoặc xóa."
+      subtitle="Lịch sử thao tác quản trị ở chế độ chỉ xem."
     >
       <AdminCard title="Lọc nhật ký">
+        <View style={styles.filters}>
         <AdminInput
           label="Mã Admin"
           value={actorId}
@@ -142,7 +145,8 @@ export function AuditScreen() {
           onChangeText={(v) => change(setDateTo, v)}
           placeholder="YYYY-MM-DD"
         />
-        <AdminButton label="Làm mới" onPress={() => void query.refetch()} />
+        </View>
+        <AdminButton label="Làm mới" variant="outline" style={styles.action} onPress={() => void query.refetch()} />
       </AdminCard>
       {!enabled ? (
         <AdminCard>
@@ -164,13 +168,15 @@ export function AuditScreen() {
         </AdminCard>
       ) : (
         <>
+          <AdminCard title="Sự kiện quản trị">
           {query.data?.items.length ? (
             query.data.items.map((event) => (
-              <AdminCard key={event.id}>
+              <View key={event.id} style={styles.event}>
                 <AdminRow
                   title={`${event.action} · ${event.entityType}`}
                   subtitle={`${new Date(event.createdAt).toLocaleString("vi-VN")} · Admin ${event.actorId} · ${event.entityId}`}
                   status={event.outcome}
+                  tone={event.outcome === "SUCCESS" ? "success" : event.outcome === "FAILED" ? "danger" : "info"}
                   onPress={
                     destination[event.entityType]
                       ? () =>
@@ -182,28 +188,25 @@ export function AuditScreen() {
                   }
                 />
                 {event.reason ? (
-                  <AdminText>Lý do: {event.reason}</AdminText>
+                  <AdminText style={styles.metadata}>Lý do: {event.reason}</AdminText>
                 ) : null}
                 {details(event.before) || details(event.after) ? (
-                  <AdminText>
+                  <AdminText selectable style={styles.metadata}>
                     Trước: {details(event.before) || "Chưa ghi"} → Sau:{" "}
                     {details(event.after) || "Chưa ghi"}
                   </AdminText>
                 ) : null}
                 {event.requestId ? (
-                  <AdminText>Mã yêu cầu: {event.requestId}</AdminText>
+                  <AdminText selectable style={styles.metadata}>Mã yêu cầu: {event.requestId}</AdminText>
                 ) : null}
-                <AdminText>Nguồn: {event.source}</AdminText>
-              </AdminCard>
+                <AdminText style={styles.metadata}>Nguồn: {event.source}</AdminText>
+              </View>
             ))
           ) : (
-            <AdminCard>
-              <AdminText>Chưa có sự kiện phù hợp.</AdminText>
-            </AdminCard>
+            <AdminText>Chưa có sự kiện phù hợp.</AdminText>
           )}
-          <AdminCard>
-            <AdminText>{query.data?.historyNote}</AdminText>
-            <AdminText>Trang {page}</AdminText>
+            <View style={styles.pagination}>
+              <AdminText style={styles.metadata}>Trang {page}</AdminText>
             <AdminButton
               label="Trước"
               variant="outline"
@@ -216,9 +219,19 @@ export function AuditScreen() {
               disabled={!query.data?.hasMore}
               onPress={() => setPage(page + 1)}
             />
+            </View>
+            {query.data?.historyNote ? <AdminText style={styles.metadata}>{query.data.historyNote}</AdminText> : null}
           </AdminCard>
         </>
       )}
     </AdminPage>
   );
 }
+
+const styles = StyleSheet.create({
+  filters: { flexDirection: "row", flexWrap: "wrap", gap: space.md, alignItems: "flex-end" },
+  action: { alignSelf: "flex-start" },
+  event: { gap: space.xs, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: color.border },
+  metadata: { ...typography.caption, color: color.muted },
+  pagination: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+});

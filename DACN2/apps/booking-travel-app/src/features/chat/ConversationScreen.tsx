@@ -1,11 +1,11 @@
-import { color, radius, space, typography } from '@/theme';
+import { color, radius, semantic, space, typography } from '@/theme';
 import { router, usePathname } from 'expo-router';
 import { useControlFocus } from '@/theme/control-focus';
 import { useCallback, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/services/api-client';
+import { ActivityIndicator } from '@/components/feedback';
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   TextInput,
@@ -203,8 +203,10 @@ export function ConversationScreen({
         </T>
       </Card>
 
-      {data.aiAwaitingOwner ? <Card><T weight="semibold">{isOwner ? (drafts.data?.some((item) => item.status === 'PENDING') ? 'Có đề xuất chờ bạn duyệt' : 'Cần bạn tiếp nhận câu hỏi này') : 'Yêu cầu đã chuyển tới Chủ khách sạn'}</T><T style={{ color: colors.muted }}>{isOwner ? 'Trợ lý chỉ đề xuất thông tin từ hồ sơ đã duyệt. Câu hỏi ngoài phạm vi cần bạn trả lời trực tiếp.' : 'Chủ khách sạn sẽ kiểm tra và trả lời. Chưa có nhân viên nào trả lời câu hỏi này.'}</T></Card> : null}
-      {isOwner ? drafts.data?.map((item) => <Card key={item.id}>
+      {data.aiAwaitingOwner ? <Card style={styles.aiNotice}><T accessibilityLiveRegion="polite" weight="semibold">{isOwner ? (drafts.data?.some((item) => item.status === 'PENDING') ? 'Có đề xuất chờ bạn duyệt' : 'Cần bạn tiếp nhận câu hỏi này') : 'Yêu cầu đã chuyển tới Chủ khách sạn'}</T><T style={{ color: colors.muted }}>{isOwner ? 'Trợ lý chỉ đề xuất thông tin từ hồ sơ đã duyệt. Câu hỏi ngoài phạm vi cần bạn trả lời trực tiếp.' : 'Chủ khách sạn sẽ kiểm tra và trả lời. Chưa có nhân viên nào trả lời câu hỏi này.'}</T></Card> : null}
+      {isOwner && drafts.isLoading ? <ActivityIndicator accessibilityLabel="Đang tải đề xuất trả lời" color={color.ai} /> : null}
+      {isOwner && drafts.isError ? <Card style={styles.aiNotice}><T accessibilityRole="alert">Không tải được đề xuất trả lời.</T><OwnerButton label="Thử lại" secondary onPress={() => void drafts.refetch()} /></Card> : null}
+      {isOwner ? drafts.data?.map((item) => <Card key={item.id} style={styles.aiNotice}>
         <T weight="semibold">{item.status === 'PENDING' ? 'Đề xuất từ hồ sơ khách sạn' : 'Cần trả lời trực tiếp'}</T>
         <T>Khách hỏi: {item.sourceMessage.content}</T>
         {item.handoffReason ? <T style={{ color: colors.muted }}>{item.handoffReason}</T> : null}
@@ -214,7 +216,7 @@ export function ConversationScreen({
         <Pressable disabled={!!sendingDraftId} onPress={() => void sendDraft(item)}><T weight="semibold" style={styles.hotelLink}>Gửi với tư cách Chủ khách sạn</T></Pressable>
         <Pressable disabled={!!sendingDraftId} onPress={() => void dismissDraft(item)}><T style={styles.hotelLink}>Bỏ đề xuất, tự trả lời bên dưới</T></Pressable>
       </Card>) : null}
-      {draftError ? <T style={styles.error}>{draftError}</T> : null}
+      {draftError ? <T accessibilityRole="alert" style={styles.error}>{draftError}</T> : null}
 
       {history.isPending ? (
         <ActivityIndicator color={colors.primary} />
@@ -325,6 +327,7 @@ export function ConversationScreen({
 }
 
 const styles = StyleSheet.create({
+  aiNotice: { backgroundColor: semantic.ai.surface, borderWidth: 1, borderColor: color.border },
   ownerContent: { maxWidth: 800, alignSelf: "center" },
   conversationHeader: { borderWidth: 1, borderColor: color.border, backgroundColor: color.surfaceSubtle },
   customerMine: { borderBottomRightRadius: radius.sm },

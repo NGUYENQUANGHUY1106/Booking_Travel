@@ -4,8 +4,8 @@ import { useTrackTravelHistory } from './travel-history';
 import { useRef, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
+import { ActivityIndicator } from '@/components/feedback';
 import {
-  ActivityIndicator,
   Image,
   Platform,
   ScrollView,
@@ -147,7 +147,8 @@ function PriceRangeSlider({
 
   return (
     <View
-      accessibilityLabel="Chọn khoảng giá"
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
@@ -163,9 +164,11 @@ function PriceRangeSlider({
       style={{ height: 42, justifyContent: "center", marginHorizontal: 15 }}
     >
       <View
+        pointerEvents="none"
         style={{ height: 5, backgroundColor: colors.line, borderRadius: 3 }}
       />
       <View
+        pointerEvents="none"
         style={{
           position: "absolute",
           left,
@@ -178,6 +181,7 @@ function PriceRangeSlider({
       {[left, right].map((position, index) => (
         <View
           key={index}
+          pointerEvents="none"
           style={{
             position: "absolute",
             left: position - 10,
@@ -1186,50 +1190,53 @@ function SortScreen() {
       <T style={{ color: colors.muted, marginBottom: 16 }}>
         Chọn một cách sắp xếp kết quả
       </T>
-      {SORT_OPTIONS.map((option) => (
-        <ControlPressable
-          accessibilityRole="radio"
-          accessibilityState={{ checked: selected === option.value }}
-          key={option.value}
-          onPress={() => setSelected(option.value)}
-          style={{
-            borderWidth: 1,
-            borderColor:
-              selected === option.value ? colors.primary : colors.line,
-            borderRadius: 12,
-            minHeight: 60,
-            padding: 14,
-            backgroundColor:
-              selected === option.value ? colors.primaryLight : colors.white,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <View style={{ flex: 1 }}>
-            <T
-              style={{
-                color: selected === option.value ? colors.primary : colors.ink,
-              }}
-            >
-              {option.label}
-            </T>
-            {option.detail ? (
-              <T style={{ color: colors.muted, fontSize: 12 }}>
-                {option.detail}
-              </T>
-            ) : null}
-          </View>
-          <T
+      <View role="radiogroup" aria-label="Sắp xếp kết quả" style={{ gap: space.md }}>
+        {SORT_OPTIONS.map((option) => (
+          <ControlPressable
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected === option.value }}
+            tabIndex={selected === option.value ? 0 : -1}
+            key={option.value}
+            onPress={() => setSelected(option.value)}
             style={{
-              color: selected === option.value ? colors.primary : color.muted,
-              fontSize: 24,
+              borderWidth: 1,
+              borderColor:
+                selected === option.value ? colors.primary : colors.line,
+              borderRadius: 12,
+              minHeight: 60,
+              padding: 14,
+              backgroundColor:
+                selected === option.value ? colors.primaryLight : colors.white,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
             }}
           >
-            {selected === option.value ? "●" : "○"}
-          </T>
-        </ControlPressable>
-      ))}
+            <View style={{ flex: 1 }}>
+              <T
+                style={{
+                  color: selected === option.value ? colors.primary : colors.ink,
+                }}
+              >
+                {option.label}
+              </T>
+              {option.detail ? (
+                <T style={{ color: colors.muted, fontSize: 12 }}>
+                  {option.detail}
+                </T>
+              ) : null}
+            </View>
+            <T
+              style={{
+                color: selected === option.value ? colors.primary : color.muted,
+                fontSize: 24,
+              }}
+            >
+              {selected === option.value ? "●" : "○"}
+            </T>
+          </ControlPressable>
+        ))}
+      </View>
     </TravelerScaffold>
   );
 }

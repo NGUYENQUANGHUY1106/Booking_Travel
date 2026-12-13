@@ -2,7 +2,8 @@ import { color, radius, space, typography } from '@/theme';
 import { useOwnerDesktop } from '../navigation/OwnerWorkspace';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { InfoCard, OwnerButton, OwnerDataRow, OwnerScaffold } from '../components/owner-ui';
 import { ownerRoomHref, ownerScreenHref } from '../navigation/routes';

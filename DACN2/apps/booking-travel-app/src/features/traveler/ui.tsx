@@ -2,7 +2,7 @@ import { Breadcrumb } from '@/components/layout-navigation';
 import { ControlPressable, ValidationMessage, controlStyles } from '@/components/control';
 import { Asset } from 'expo-asset';
 import { router, usePathname, type Href } from 'expo-router';
-import type { PropsWithChildren, ReactNode } from 'react';
+import { useId, type PropsWithChildren, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, type TextProps, type ViewStyle, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgUri } from 'react-native-svg';
@@ -94,12 +94,13 @@ export function Chip({ label, selected, onPress, small = false }: { label: strin
 }
 
 export function Field({ label, multiline, error, style, onFocus, onBlur, ...inputProps }: TextInputProps & { label: string; error?: string }) {
+  const errorId = useId();
   const focus = useControlFocus();
   const t = useTravelerLanguage();
   return <View style={styles.fieldWrap}>
     <T weight="semibold" style={styles.fieldLabel}>{t(label)}</T>
-    <TextInput {...inputProps} onFocus={(event) => { focus.onFocus(); onFocus?.(event); }} onBlur={(event) => { focus.onBlur(); onBlur?.(event); }} placeholder={inputProps.placeholder ? t(inputProps.placeholder) : undefined} accessibilityLabel={t(label)} autoCapitalize={inputProps.autoCapitalize ?? 'none'} multiline={multiline} placeholderTextColor={colors.muted} style={[styles.input, multiline && { height: 96, textAlignVertical: 'top' }, error && { borderColor: color.danger }, style, focus.ring]} />
-    {error ? <ValidationMessage>{error}</ValidationMessage> : null}
+    <TextInput aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined} {...inputProps} onFocus={(event) => { focus.onFocus(); onFocus?.(event); }} onBlur={(event) => { focus.onBlur(); onBlur?.(event); }} placeholder={inputProps.placeholder ? t(inputProps.placeholder) : undefined} accessibilityLabel={t(label)} autoCapitalize={inputProps.autoCapitalize ?? 'none'} multiline={multiline} placeholderTextColor={colors.muted} style={[styles.input, multiline && { height: 96, textAlignVertical: 'top' }, error && { borderColor: color.danger }, style, focus.ring]} />
+    {error ? <ValidationMessage nativeID={errorId}>{error}</ValidationMessage> : null}
   </View>;
 }
 
@@ -171,12 +172,12 @@ const styles = StyleSheet.create({
   input: controlStyles.input,
   sectionControl: { justifyContent: 'center', minHeight: touchTarget.compact, paddingHorizontal: space.xs },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  sectionTitle: { fontSize: 20, lineHeight: 28, color: colors.navy }, sectionAction: { color: colors.primaryDark, fontSize: 13 },
+  sectionTitle: { flexShrink: 1, minWidth: 0, fontSize: 20, lineHeight: 28, color: colors.navy }, sectionAction: { color: colors.primaryDark, fontSize: 13 },
   hotelCard: { width: '100%', alignSelf: 'stretch', backgroundColor: colors.white, borderRadius: 16, overflow: 'hidden', ...shadow.raised },
   hotelImage: { width: '100%', aspectRatio: 340 / 228, borderRadius: radius.lg }, hotelImageCompact: { height: 180, aspectRatio: undefined }, hotelDetails: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 6 },
   hotelName: { fontSize: 18, lineHeight: 26 }, hotelMeta: { color: colors.gray, fontSize: 13, lineHeight: 18 }, hotelRating: { color: color.secondary, fontSize: 14, lineHeight: 20 },
   hotelPrice: { color: colors.primaryDark, fontSize: 18, lineHeight: 24 }, hotelOffer: { color: colors.orange, fontSize: 12, lineHeight: 18 },
   hotelActions: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 14 },
   empty: { backgroundColor: color.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: color.border, padding: space.xxl, alignItems: 'center', gap: 12 }, emptyTitle: { ...typography.heading, textAlign: 'center' }, emptyDetail: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
-  row: { minHeight: 52, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, rowLabel: { fontSize: 14 }, rowValue: { fontSize: 14, color: colors.muted },
+  row: { minHeight: 52, paddingHorizontal: 14, paddingVertical: space.sm, gap: space.sm, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, rowLabel: { flex: 1, minWidth: 0, fontSize: 14 }, rowValue: { maxWidth: "50%", flexShrink: 1, fontSize: 14, color: colors.muted, textAlign: "right" },
 });

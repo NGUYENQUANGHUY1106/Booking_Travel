@@ -1,9 +1,9 @@
-import { color, semantic } from '@/theme';
+import { ControlPressable } from "@/components/control";
+import { color, radius, semantic, space, touchTarget, typography } from '@/theme';
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Modal } from '@/components/feedback';
 import {
-  Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -89,7 +89,7 @@ export function ReviewSummaryCard({
     result?.status === "READY" ? (
       <>
         <Text style={styles.muted}>
-          Phân tích {result.stats.sampleCount} nhận xét gần nhất ·{" "}
+          Mẫu phân tích · {result.stats.sampleCount} nhận xét gần nhất ·{" "}
           {new Date(result.generatedAt).toLocaleDateString("vi-VN")}
         </Text>
         {result.summary.sentiment.map((item) => (
@@ -141,7 +141,7 @@ export function ReviewSummaryCard({
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>AI tóm tắt đánh giá</Text>
+      <Text accessibilityRole="header" style={styles.title}>AI tóm tắt đánh giá</Text>
       {result ? (
         <Text style={styles.muted}>
           {result.stats.count} đánh giá công khai
@@ -152,13 +152,13 @@ export function ReviewSummaryCard({
       ) : null}
       {reportOpen ? null : details}
       {result?.status === "READY" ? (
-        <Pressable
+        <ControlPressable
           accessibilityRole="button"
           onPress={() => setReportOpen(true)}
           style={styles.button}
         >
           <Text style={styles.buttonText}>Xem báo cáo tóm tắt</Text>
-        </Pressable>
+        </ControlPressable>
       ) : null}
       <Modal
         visible={reportOpen && result?.status === "READY"}
@@ -172,13 +172,13 @@ export function ReviewSummaryCard({
               <Text accessibilityRole="header" style={styles.title}>
                 Báo cáo tóm tắt đánh giá
               </Text>
-              <Pressable
+              <ControlPressable
                 accessibilityRole="button"
                 onPress={() => setReportOpen(false)}
                 style={styles.button}
               >
                 <Text style={styles.buttonText}>Đóng báo cáo</Text>
-              </Pressable>
+              </ControlPressable>
             </View>
             <ScrollView
               style={styles.reportScroll}
@@ -199,9 +199,10 @@ export function ReviewSummaryCard({
           Tạm thời chưa tải được tóm tắt. Bạn vẫn có thể đọc các đánh giá.
         </Text>
       ) : null}
-      <Pressable
+      <ControlPressable
         accessibilityRole="button"
         disabled={query.isFetching}
+        accessibilityState={{ busy: query.isFetching, disabled: query.isFetching }}
         onPress={() => void query.refetch()}
         style={styles.button}
       >
@@ -214,25 +215,25 @@ export function ReviewSummaryCard({
                 ? "Thử lại"
                 : "Xem tóm tắt"}
         </Text>
-      </Pressable>
+      </ControlPressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
+    backgroundColor: color.surface,
+    borderRadius: radius.xl,
     borderColor: color.border,
     borderWidth: 1,
-    padding: 16,
-    gap: 10,
+    padding: space.lg,
+    gap: space.md,
   },
   reportOverlay: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 16,
+    padding: space.lg,
     backgroundColor: color.scrim,
   },
   report: { width: "100%", maxWidth: 640, maxHeight: "90%" },
@@ -241,18 +242,18 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: 10,
+    gap: space.md,
   },
   reportScroll: { flexGrow: 0, flexShrink: 1 },
-  reportContent: { gap: 10 },
-  title: { fontSize: 17, fontWeight: "700", color: color.foreground },
-  label: { fontSize: 14, fontWeight: "600", color: color.foreground },
-  muted: { fontSize: 14, lineHeight: 20, color: color.muted },
+  reportContent: { gap: space.md },
+  title: { ...typography.heading, fontFamily: typography.family.semibold, color: color.foreground },
+  label: { ...typography.label, fontFamily: typography.family.semibold, color: color.foreground },
+  muted: { ...typography.label, fontFamily: typography.family.regular, color: color.muted },
   metric: {
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: 10,
+    gap: space.md,
   },
   track: {
     flex: 1,
@@ -266,10 +267,10 @@ const styles = StyleSheet.create({
   button: {
     alignSelf: "flex-start",
     justifyContent: "center",
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: 10,
+    minHeight: touchTarget.standard,
+    paddingHorizontal: space.md,
+    borderRadius: radius.md,
     backgroundColor: semantic.ai.surface,
   },
-  buttonText: { fontWeight: "700", color: semantic.ai.text },
+  buttonText: { ...typography.label, fontFamily: typography.family.semibold, color: semantic.ai.text },
 });

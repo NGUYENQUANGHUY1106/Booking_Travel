@@ -3,8 +3,8 @@ import { ControlPressable } from "@/components/control";
 import { useControlFocus } from "@/theme/control-focus";
 import { breakpoint, color, radius, semantic, space, touchTarget, typography } from "@/theme";
 import { useMemo, useState } from "react";
+import { ActivityIndicator } from '@/components/feedback';
 import {
-  ActivityIndicator,
   Image,
   Platform,
   ScrollView,
@@ -127,7 +127,7 @@ export function HomeScreen() {
             </ControlPressable>
             <ControlPressable
               accessibilityRole="button"
-              accessibilityLabel="Tài khoản"
+              accessibilityLabel={session && profile.avatarUrl ? "Tài khoản" : `Tài khoản ${session ? initials(displayName) : "BT"}`}
               onPress={() => router.push("/user/profile" as Href)}
               style={[styles.roundButton, styles.avatar]}
             >
@@ -137,7 +137,7 @@ export function HomeScreen() {
                   style={styles.avatarImage}
                 />
               ) : (
-                <T weight="bold" style={styles.avatarText}>
+                <T aria-hidden accessibilityElementsHidden weight="bold" style={styles.avatarText}>
                   {session ? initials(displayName) : "BT"}
                 </T>
               )}

@@ -1,6 +1,7 @@
 import { color, radius, space, touchTarget, typography } from '@/theme';
 import { ControlPressable } from "@/components/control";
-import { Modal, ScrollView, StyleSheet, View } from "react-native";
+import { Modal } from '@/components/feedback';
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { colors } from "../theme";
 import { T } from "../ui";
@@ -69,7 +70,7 @@ export function RoomFilter({
     { value: "capacityDesc", label: "Sức chứa lớn nhất" },
   ];
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+    <Modal accessibilityLabel="Lọc phòng" animationType="slide" onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.backdrop}>
         <View accessibilityViewIsModal style={styles.sheet}>
           <View style={styles.header}><T weight="bold" style={styles.title}>Lọc và sắp xếp phòng</T><ControlPressable accessibilityRole="button" onPress={onClose} style={styles.closeButton}><T style={styles.close}>Đóng</T></ControlPressable></View>

@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import { useFonts } from "expo-font";
 import { APP_FONTS } from "@/theme/fonts";
 import { color } from "@/theme";
+import { useReducedMotion } from "@/theme/use-reduced-motion";
+import { Platform } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -11,6 +13,11 @@ import { clearOwnerDashboardCache } from "@/features/hotel-owner/dashboard/model
 import { registerPushDeviceToken } from "@/features/notifications";
 
 export default function RootLayout() {
+  const pathname = usePathname();
+  const reducedMotion = useReducedMotion();
+  useEffect(() => {
+    if (Platform.OS === "web" && !pathname.startsWith("/user")) document.documentElement.lang = "vi";
+  }, [pathname]);
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   const [queryClient] = useState(() => new QueryClient());
   const session = useTravelerStore((state) => state.session);
@@ -54,7 +61,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.background } }} />
+        <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? "none" : undefined, contentStyle: { backgroundColor: color.background } }} />
         <StatusBar style="auto" />
       </SafeAreaProvider>
     </QueryClientProvider>

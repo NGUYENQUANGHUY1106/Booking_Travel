@@ -1,6 +1,7 @@
 import { color, space } from "@/theme";
 import { useCallback } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator } from '@/components/feedback';
+import { StyleSheet, View } from "react-native";
 import { router, type Href, useFocusEffect, usePathname } from "expo-router";
 
 import { useTravelerStore } from "@/features/traveler/store";

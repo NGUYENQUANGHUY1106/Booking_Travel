@@ -3,9 +3,9 @@ import { breakpoint } from '@/theme';
 import { useControlFocus } from '@/theme/control-focus';
 import type { PropsWithChildren } from 'react';
 import { useState } from 'react';
+import { Modal } from '@/components/feedback';
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   ScrollView,
   Text,
@@ -33,7 +33,7 @@ export function DashboardSheet({
   const { width } = useWindowDimensions();
   const wide = Platform.OS === 'web' && width >= breakpoint.tablet;
   return (
-    <Modal visible transparent animationType="none" onRequestClose={close}>
+    <Modal accessibilityLabel={title} visible transparent animationType="none" onRequestClose={close}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={[s.overlay, wide && s.overlayDesktop]}

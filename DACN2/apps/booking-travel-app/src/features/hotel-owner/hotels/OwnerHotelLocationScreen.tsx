@@ -1,9 +1,11 @@
+import { ControlPressable } from '@/components/control';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { InfoCard, OwnerButton, OwnerScaffold } from '../components/owner-ui';
 import { invalidateOwnerDashboard } from '../dashboard/model';
@@ -101,7 +103,7 @@ function LocationForm({ hotel, userId }: { hotel: OwnerHotelProfile; userId: str
     {!editable ? <WizardNotice title="Chỉ xem" body="Trạng thái này chưa cho phép chỉnh sửa vị trí." /> : null}
     <WizardSummary label="Địa chỉ" value={summary || 'Chưa có địa chỉ'} onPress={() => setEditing(!editing)} />
     {editing && editable ? <InfoCard>
-      <Text style={styles.label}>Danh mục địa chỉ</Text><View style={styles.modeRow}>{(['CURRENT', 'LEGACY'] as Mode[]).map((value) => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ selected: mode === value }} onPress={() => { setMode(value); setProvinceId(''); setDistrictId(''); setWardId(''); setSuggestedPin(null); setDirty(true); }} style={[styles.mode, mode === value && styles.modeActive]}><Text style={styles.optionText}>{value === 'CURRENT' ? 'Hiện hành (2 cấp)' : 'Địa chỉ cũ (3 cấp)'}</Text></Pressable>)}</View>
+      <Text style={styles.label}>Danh mục địa chỉ</Text><View style={styles.modeRow}>{(['CURRENT', 'LEGACY'] as Mode[]).map((value) => <ControlPressable key={value} accessibilityRole="radio" accessibilityState={{ checked: mode === value }} onPress={() => { setMode(value); setProvinceId(''); setDistrictId(''); setWardId(''); setSuggestedPin(null); setDirty(true); }} style={[styles.mode, mode === value && styles.modeActive]}><Text style={styles.optionText}>{value === 'CURRENT' ? 'Hiện hành (2 cấp)' : 'Địa chỉ cũ (3 cấp)'}</Text></ControlPressable>)}</View>
       <WizardField label="Số nhà, đường" value={addressLine} onChange={(value) => set(setAddressLine, value)} placeholder="Nhập địa chỉ chỗ ở" />
       {provinces.isError ? <Text style={styles.error}>Không tải được tỉnh/thành. Hãy kiểm tra dữ liệu danh mục.</Text> : null}
       <Selection label="Tỉnh/thành" value={provinceId} options={provinces.data ?? []} loading={provinces.isPending} onSelect={(value) => { set(setProvinceId, value); setDistrictId(''); setWardId(''); }} />

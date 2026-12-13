@@ -5,7 +5,8 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/services/api-client";
-import { ActivityIndicator, Image, Pressable, View } from "react-native";
+import { ActivityIndicator } from '@/components/feedback';
+import { Image, Pressable, View } from "react-native";
 
 import { OwnerButton, OwnerScaffold, SectionTitle as OwnerSectionTitle } from "@/features/hotel-owner/components";
 import { useOwnerNotifications } from "@/features/owner-application/api";

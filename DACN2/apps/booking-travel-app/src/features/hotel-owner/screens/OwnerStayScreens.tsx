@@ -3,7 +3,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { ControlPressable, controlStyles } from '@/components/control';
 import { color, radius, space, touchTarget, typography } from '@/theme';
 import { apiClient } from '@/services/api-client';
@@ -212,7 +213,7 @@ export function CheckoutScreen({ bookingId }: { bookingId?: string }) {
     },
   });
   const booking = success?.booking ?? query.data?.booking;
-  return <OwnerScaffold title={success ? 'Trả phòng hoàn tất' : 'Xác nhận trả phòng'} testID="OWN-UI-25"
+  return <OwnerScaffold title={success ? 'Trả phòng hoàn tất' : 'Xác nhận trả phòng'} testID="OWN-UI-25" keyboardScroll
     footer={success ? <OwnerButton label="Xem booking" onPress={() => router.replace(bookingHref(success.booking.id))} />
       : <OwnerButton label={mutation.isPending ? 'Đang xác nhận…' : 'Xác nhận trả phòng'} disabled={!confirmed || !query.data?.eligibility.eligible || mutation.isPending} onPress={() => mutation.mutate()} />}>
     {!owner || !bookingId ? <InfoCard><Text style={styles.error}>Chọn booking từ danh sách của Chủ khách sạn.</Text><OwnerButton secondary label="Xem booking" onPress={() => router.replace('/hotel-owner/bookings')} /></InfoCard> : null}

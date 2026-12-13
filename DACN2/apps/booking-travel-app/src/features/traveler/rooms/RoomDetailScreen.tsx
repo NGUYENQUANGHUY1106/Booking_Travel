@@ -3,7 +3,8 @@ import { ControlPressable } from "@/components/control";
 import { useDisplayMoney } from '../display-preferences';
 import { AvailabilityWatchButton, RoomWatchForm } from '../RoomWatchesScreen';
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator } from '@/components/feedback';
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { dateLabel, nights } from "../data";

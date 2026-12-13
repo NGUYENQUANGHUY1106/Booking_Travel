@@ -30,6 +30,7 @@ type OwnerScaffoldProps = PropsWithChildren<{
   footer?: ReactNode;
   footerPadding?: number;
   scroll?: boolean;
+  keyboardScroll?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -42,6 +43,7 @@ export function OwnerScaffold({
   footer,
   footerPadding = 82,
   scroll = true,
+  keyboardScroll = false,
   onRefresh,
   refreshing = false,
   children,
@@ -61,6 +63,7 @@ export function OwnerScaffold({
         <OwnerHeader overline={overline} title={title} />
         {scroll ? (
           <ScrollView
+            {...(Platform.OS === "web" && keyboardScroll ? { tabIndex: 0, role: "region", "aria-label": title } as const : {})}
             contentContainerStyle={[styles.scrollContent, desktop && styles.workspaceWidth, footer ? { paddingBottom: footerPadding } : null]}
             keyboardShouldPersistTaps="handled"
             refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={ownerColors.primary} /> : undefined}

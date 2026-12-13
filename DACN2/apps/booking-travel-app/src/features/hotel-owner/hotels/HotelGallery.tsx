@@ -1,6 +1,7 @@
 import { color } from '@/theme';
 import { useRef, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/components/feedback';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { OwnerButton } from '../components/owner-ui';
 import { ownerColors } from '../styles/tokens';

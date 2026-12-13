@@ -1,10 +1,10 @@
 import { ValidationMessage, controlStyles } from '@/components/control';
 import { useControlFocus } from '@/theme/control-focus';
-import { breakpoint, color, radius, shadow, space } from '@/theme';
+import { breakpoint, color, radius, semantic, shadow, space, typography } from '@/theme';
 import { useRef, useState } from "react";
+import { Modal } from '@/components/feedback';
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AdminText } from "../dashboard/components";
-import { AdminButton, AdminCard } from "../shared/ui";
+import { AdminButton } from "../shared/ui";
 import type { AccountAction, AdminUserDetail } from "./api";
 
 const ACTION_LABELS: Record<
@@ -135,7 +135,8 @@ export function AccountActionDialog({
             <AdminText style={styles.subtitle}>
               Quyết định của Admin · cần bằng chứng, lý do và audit
             </AdminText>
-            <AdminCard title="Đối tượng">
+            <View style={styles.section}>
+              <AdminText accessibilityRole="header" weight="semibold">Đối tượng</AdminText>
               <AdminText weight="semibold">
                 {user.fullName} · {user.email ?? user.phone ?? user.id}
               </AdminText>
@@ -143,16 +144,18 @@ export function AccountActionDialog({
                 {user.role === "USER" ? "Khách hàng" : "Chủ khách sạn"} ·{" "}
                 {ACCOUNT_STATUS_LABELS[user.status]}
               </AdminText>
-            </AdminCard>
-            <AdminCard title="Bằng chứng cần kiểm tra">
+            </View>
+            <View style={styles.section}>
+              <AdminText accessibilityRole="header" weight="semibold">Bằng chứng cần kiểm tra</AdminText>
               <AdminText style={styles.muted}>
                 Kiểm tra lịch sử báo cáo và bằng chứng trước khi quyết định.
               </AdminText>
               <AdminText style={styles.muted}>
                 Chưa có báo cáo liên kết trong API quản lý người dùng.
               </AdminText>
-            </AdminCard>
-            <AdminCard title="Lý do quyết định" tone="yellow">
+            </View>
+            <View style={styles.section}>
+              <AdminText accessibilityRole="header" weight="semibold">Lý do quyết định</AdminText>
               <TextInput {...focusHandlers}
                 accessibilityLabel="Lý do quyết định"
                 multiline
@@ -170,13 +173,10 @@ export function AccountActionDialog({
               {error ? (
                 <ValidationMessage>{error}</ValidationMessage>
               ) : null}
-            </AdminCard>
-            <AdminCard>
-              <AdminText style={styles.muted}>
-                Sau xác nhận: ghi người thao tác, thời gian, đối tượng và lý do
-                vào audit log.
-              </AdminText>
-            </AdminCard>
+            </View>
+            <AdminText style={styles.muted}>
+              Nhật ký lưu người thao tác, thời gian, đối tượng và lý do quyết định.
+            </AdminText>
             {dangerous ? (
               <AdminText style={styles.warning}>
                 Tài khoản sẽ mất quyền đăng nhập và các phiên hiện tại sẽ bị thu
@@ -222,13 +222,14 @@ const styles = StyleSheet.create({
     padding: space.xl,
     gap: 12,
   },
-  dialogMobile: { padding: 12 },
+  dialogMobile: { padding: space.lg },
+  section: { gap: space.sm, paddingTop: space.md, borderTopWidth: 1, borderTopColor: color.border },
   title: { fontSize: 24, lineHeight: 32, color: color.foreground },
   subtitle: { fontSize: 12, lineHeight: 18, color: color.muted },
   muted: { fontSize: 13, lineHeight: 20, color: color.muted },
   reason: { ...controlStyles.input, minHeight: 92 },
   inputError: { borderColor: color.danger },
-  warning: { color: color.warning, fontSize: 13, lineHeight: 19 },
+  warning: { ...typography.caption, color: color.warning, backgroundColor: semantic.warning.surface, borderRadius: radius.md, padding: space.md },
   actions: { flexDirection: "row", gap: 8 },
   actionsMobile: { flexDirection: "column" },
   actionButton: { flex: 1, minHeight: 44 },

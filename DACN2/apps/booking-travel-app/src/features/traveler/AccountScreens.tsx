@@ -4,7 +4,8 @@ import { DisplayPreferencesScreen } from './DisplayPreferencesScreen';
 import { router, type Href } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Modal, StyleSheet, View } from 'react-native';
+import { Modal } from '@/components/feedback';
+import { Image, StyleSheet, View } from 'react-native';
 import { absoluteMediaUrl } from '@/services/media-url';
 
 import {

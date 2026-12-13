@@ -208,16 +208,16 @@ function DashboardContent({
           <View style={s.hero}>
             <Text accessibilityRole="header" style={s.title}>Tổng quan vận hành</Text>
             <View style={s.scope}>
-              <ControlPressable accessibilityRole="button" accessibilityLabel={`Chọn khách sạn. ${hotelName}`}
+              <ControlPressable accessibilityRole="button"
                 onPress={() => setSheet('hotels')} style={s.selector}>
                 <Text style={s.caption}>Phạm vi</Text>
-                <Text style={s.eyebrow}>{hotelName} ⌄</Text>
+                <Text style={s.eyebrow}>{hotelName} <Text aria-hidden>⌄</Text></Text>
                 {data?.scope.hotel ? <Text style={s.caption}>{HOTEL_STATUS_LABEL[data.scope.hotel.status]}</Text> : null}
               </ControlPressable>
-              <ControlPressable accessibilityRole="button" accessibilityLabel="Chọn khoảng ngày thống kê"
+              <ControlPressable accessibilityRole="button"
                 onPress={() => setSheet('dates')} style={s.dateTrigger}>
                 <Text style={s.caption}>Kỳ thống kê · giờ Việt Nam</Text>
-                <Text style={s.eyebrow}>{formatDashboardDate(filter.dateFrom)}{filter.dateFrom !== filter.dateTo ? ` – ${formatDashboardDate(filter.dateTo)}` : ''} ⌄</Text>
+                <Text style={s.eyebrow}>{formatDashboardDate(filter.dateFrom)}{filter.dateFrom !== filter.dateTo ? ` – ${formatDashboardDate(filter.dateTo)}` : ''} <Text aria-hidden>⌄</Text></Text>
               </ControlPressable>
             </View>
           </View>

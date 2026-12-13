@@ -1,6 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal } from '@/components/feedback';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ControlPressable, controlStyles } from '@/components/control';
 import { color, neutral, radius, semantic, space, touchTarget, typography } from '@/theme';
 import { useQueryClient } from '@tanstack/react-query';
@@ -147,10 +148,13 @@ export function OwnerPricingScreen() {
       <Text style={styles.helper}>Chọn ngày đầu và ngày cuối áp dụng giá. Giá tính theo từng đêm lưu trú.</Text>
       <View style={styles.weekRow}>{WEEKDAYS.map((day) => <Text key={day} style={styles.weekday}>{day}</Text>)}</View>
       <View style={styles.grid}>{calendarCells.map((day, index) => {
-        const active = day && rangeStart && rangeEnd && day.date >= rangeStart && day.date <= rangeEnd;
-        const overridden = day && day.source !== 'BASE';
-        return <ControlPressable accessibilityRole="button" accessibilityState={{ selected: Boolean(active) }} aria-pressed={Boolean(active)} key={day?.date ?? `empty-${index}`} disabled={!day} onPress={() => day && chooseDay(day.date)} accessibilityLabel={day ? `${shortDate(day.date)}, ${money(day.price)}${day.closedForSale ? ', khóa bán' : ''}` : undefined} style={[styles.dayCell, !day && styles.blank, day?.closedForSale && styles.closedCell, active && styles.activeCell]}>
-          {day ? <><Text style={[styles.dayNumber, active && styles.activeText]}>{Number(day.date.slice(8))}</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.dayPrice, active && styles.activeText]}>{Math.round(Number(day.price) / 1000)}</Text><View style={[styles.dayMark, overridden && styles.ruleMark, day.closedForSale && styles.closedMark]} /></> : null}
+        if (!day) return <View key={index} style={[styles.dayCell, styles.blank]} />;
+        const dayNumber = Number(day.date.slice(8));
+        const priceInThousands = Math.round(Number(day.price) / 1000);
+        const active = rangeStart && rangeEnd && day.date >= rangeStart && day.date <= rangeEnd;
+        const overridden = day.source !== 'BASE';
+        return <ControlPressable accessibilityRole="button" accessibilityState={{ selected: Boolean(active) }} aria-pressed={Boolean(active)} key={day.date} onPress={() => chooseDay(day.date)} accessibilityLabel={`${dayNumber} ${priceInThousands}. Ngày ${shortDate(day.date)}, ${money(day.price)}${day.closedForSale ? ', khóa bán' : '' }`} style={[styles.dayCell, day.closedForSale && styles.closedCell, active && styles.activeCell]}>
+          <Text style={[styles.dayNumber, active && styles.activeText]}>{dayNumber}{" "}</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.dayPrice, active && styles.activeText]}>{priceInThousands}</Text><View style={[styles.dayMark, overridden && styles.ruleMark, day.closedForSale && styles.closedMark]} />
         </ControlPressable>;
       })}</View>
       <View style={styles.legend}><Legend color={semantic.success.solid} label="Giá chuẩn" /><Legend color={color.accentText} label="Giá theo quy tắc" /><Legend color={color.muted} label="Khóa bán" /></View></InfoCard>

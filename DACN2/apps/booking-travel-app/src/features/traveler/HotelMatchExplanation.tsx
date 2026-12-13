@@ -1,5 +1,7 @@
+import { ControlPressable } from "@/components/control";
+import { color, radius, semantic, space, touchTarget, typography } from "@/theme";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import type { HotelRecommendation } from "./hotel-recommendations";
 import { colors } from "./theme";
 import { T } from "./ui";
@@ -19,9 +21,10 @@ export function HotelMatchExplanation({
 
   return (
     <View style={styles.panel}>
-      <Pressable
+      <ControlPressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
+        aria-expanded={expanded}
         onPress={() => setExpanded((open) => !open)}
         style={styles.header}
       >
@@ -31,7 +34,7 @@ export function HotelMatchExplanation({
         <T style={styles.score} weight="semibold">
           {expanded ? "Thu gọn" : "Xem lý do"}
         </T>
-      </Pressable>
+      </ControlPressable>
       {expanded ? (
         <View style={styles.details}>
           {matchBreakdown.map((factor) => (
@@ -53,21 +56,21 @@ export function HotelMatchExplanation({
 
 const styles = StyleSheet.create({
   panel: {
-    backgroundColor: colors.primaryLight,
-    borderRadius: 12,
-    paddingHorizontal: 12,
+    backgroundColor: semantic.ai.surface,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
   },
   header: {
-    minHeight: 44,
+    minHeight: touchTarget.standard,
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
-    columnGap: 12,
-    paddingVertical: 8,
+    columnGap: space.md,
+    paddingVertical: space.sm,
   },
-  score: { color: colors.primaryDark, fontSize: 14 },
-  details: { borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 10, gap: 8 },
+  score: { ...typography.label, color: color.ai, fontVariant: ["tabular-nums"] },
+  details: { borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: space.md, gap: space.sm },
   factor: { flexDirection: "row", alignItems: "baseline", gap: 8 },
   label: { flex: 1, color: colors.ink, fontSize: 13 },
   points: { color: colors.primaryDark, fontSize: 13 },

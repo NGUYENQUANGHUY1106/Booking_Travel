@@ -1,11 +1,12 @@
 import { router, usePathname } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal } from '@/components/feedback';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ControlPressable } from '@/components/control';
 import { Breadcrumb } from '@/components/layout-navigation';
-import { breakpoint, color, radius, space, touchTarget, typography } from '@/theme';
+import { breakpoint, color, radius, semantic, space, touchTarget, typography } from '@/theme';
 import { useTravelerStore } from '@/features/traveler/store';
 import { ADMIN_NAVIGATION, AdminSidebar, adminSectionFromPath, adminTitleFromPath } from '../dashboard/components';
 import { FraudRealtimeProvider } from '../fraud/realtime';
@@ -47,18 +48,19 @@ export function AdminShell({ children }: PropsWithChildren) {
               ) : null}
               <View style={styles.titleGroup}>
                 {active && showParent ? <Breadcrumb label={active.label} href={active.href} /> : null}
-                <Text numberOfLines={1} style={styles.headerTitle}>{title}</Text>
+                <Text style={styles.headerTitle}>{title}</Text>
               </View>
               {apiMode && active?.id !== 'fraud' ? (
-                <ControlPressable accessibilityRole="button" accessibilityLabel={fraudCount > 0 ? `Cảnh báo AI, ${fraudCount} mục mới` : 'Cảnh báo AI'} onPress={() => router.push('/admin/fraud')} style={styles.alert}>
-                  <Text style={styles.alertLabel}>{desktop ? 'Cảnh báo AI' : 'Cảnh báo'}{fraudCount > 0 ? ` · ${fraudCount}` : ''}</Text>
+                <ControlPressable accessibilityRole="button" accessibilityLabel={fraudCount > 0 ? `Cảnh báo AI ${fraudCount} chưa xem` : 'Cảnh báo AI'} onPress={() => router.push('/admin/fraud')} style={styles.alert}>
+                  <Text style={styles.alertLabel}>Cảnh báo AI{" "}</Text>
+                  {fraudCount > 0 ? <Text aria-hidden style={styles.alertCount}>{fraudCount}</Text> : null}
                 </ControlPressable>
               ) : null}
             </View>
             <View style={styles.content}>{children}</View>
           </View>
         </View>
-        <Modal visible={drawerOpen} transparent animationType="none" onRequestClose={closeDrawer}>
+        <Modal accessibilityLabel="Điều hướng Admin" visible={drawerOpen} transparent animationType="none" onRequestClose={closeDrawer}>
           <View style={styles.overlay}>
             <Pressable accessible={false} focusable={false} style={StyleSheet.absoluteFill} onPress={closeDrawer} />
             <SafeAreaView accessibilityViewIsModal edges={['top', 'bottom', 'left']} style={[styles.drawer, { width: Math.min(316, width - 32) }]}>
@@ -82,7 +84,8 @@ const styles = StyleSheet.create({
   menuLine: { width: space.xl, height: 2, borderRadius: radius.sm, backgroundColor: color.primary },
   titleGroup: { flex: 1, minWidth: 0, paddingVertical: space.xs },
   headerTitle: { color: color.foreground, fontFamily: typography.family.semibold, ...typography.label },
-  alert: { minHeight: touchTarget.standard, paddingHorizontal: space.sm, justifyContent: 'center', borderRadius: radius.md },
+  alert: { minHeight: touchTarget.standard, paddingHorizontal: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radius.md },
+  alertCount: { color: color.warning, backgroundColor: semantic.warning.surface, paddingHorizontal: space.xs, borderRadius: radius.sm, fontFamily: typography.family.semibold, ...typography.caption },
   alertLabel: { color: color.warning, fontFamily: typography.family.semibold, ...typography.caption },
   overlay: { flex: 1, backgroundColor: color.scrim, flexDirection: 'row' },
   drawer: { backgroundColor: color.primary },

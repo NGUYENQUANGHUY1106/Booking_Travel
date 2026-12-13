@@ -1,8 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
-  Pressable,
-  ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -12,7 +10,9 @@ import { useTravelerStore } from "@/features/traveler/store";
 import { useHotelReviewQueue } from "../hotel-moderation/queries";
 import { useFraudList } from "../fraud/api";
 import { useOwnerReviewQueue } from "../owner-verification/queries";
-import { ADMIN_COLORS } from "../theme";
+import { ControlPressable } from "@/components/control";
+import { breakpoint, color, radius, semantic, space, typography } from "@/theme";
+import { AdminButton, AdminPage } from "../shared/ui";
 import { useAdminDashboardSummary, useAdminRecentTransactions } from "./api";
 import {
   AdminText,
@@ -48,8 +48,8 @@ export function AdminDashboardScreen() {
   const params = useLocalSearchParams<{ demoState?: string }>();
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const session = useTravelerStore((state) => state.session);
-  const adminName = useTravelerStore((state) => state.profile.name);
   const apiMode = session?.mode === "api";
+  const adminName = useTravelerStore((state) => state.profile.name);
   const demo = useAdminDashboard(
     parseDashboardScenario(params.demoState),
     !apiMode,
@@ -68,14 +68,8 @@ export function AdminDashboardScreen() {
   const summary = useAdminDashboardSummary();
   const recentTransactions = useAdminRecentTransactions();
   const fraudQueue = useFraudList({ page: 1, status: "OPEN" });
-  const mobile = width < 768;
-  const desktop = width >= 1024;
-  const stacked = width < 900;
-  const contentWidth = Math.min(
-    1040,
-    width - (desktop ? 236 : 0) - (mobile ? 32 : 48),
-  );
-  const chartWidth = ((contentWidth - 14) * 444) / 726;
+  const stacked = width < breakpoint.desktop + space.page * 2;
+  const singleColumn = width < breakpoint.compact + space.xxl;
   const headerData = demo.data ?? ADMIN_DASHBOARD_DEMO;
   const hotelCount = hotelQueue.data?.total;
   const ownerCount = ownerQueue.data?.summary.pending;
@@ -91,7 +85,7 @@ export function AdminDashboardScreen() {
   const apiKpis: DashboardKpi[] = [
     {
       id: "revenue",
-      label: "Đã thu online tháng",
+      label: "Thu online tháng này",
       displayValue:
         summary.isError || summary.isPending ? "—" : onlineCollected,
       supportingText: summary.isError
@@ -114,7 +108,7 @@ export function AdminDashboardScreen() {
     },
     {
       id: "hotels",
-      label: "KS chờ duyệt",
+      label: "Khách sạn chờ duyệt",
       displayValue: hotelCount === undefined ? "—" : String(hotelCount),
       supportingText: hotelQueue.isError
         ? "Không tải được hàng chờ"
@@ -214,300 +208,216 @@ export function AdminDashboardScreen() {
   };
 
   return (
-    <View style={styles.screen}>
-      <ScrollView
-        style={styles.main}
-        contentContainerStyle={[
-          styles.mainScroll,
-          mobile && styles.mainScrollMobile,
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.content}>
-          <View style={[styles.topBar, mobile && styles.topBarMobile]}>
-            <AdminText weight="semibold" style={styles.breadcrumb}>
-              QUẢN TRỊ HỆ THỐNG / TỔNG QUAN
+    <AdminPage
+      title="Tổng quan hệ thống"
+      subtitle={
+        apiMode
+          ? [DATE_FORMAT.format(new Date()), adminName || session?.email].filter(Boolean).join(" · ")
+          : [headerData.displayDate, headerData.adminDisplayName].join(" · ")
+      }
+      trailing={apiMode ? <AdminButton label="Làm mới dữ liệu" variant="outline" onPress={refreshAll} /> : undefined}
+      showDemoState={false}
+    >
+      {unavailable ? (
+        <View accessibilityRole="alert" style={styles.notice}>
+          <AdminText style={styles.noticeText}>
+            {unavailable} chưa khả dụng với dữ liệu thật.
+          </AdminText>
+          <ControlPressable
+            accessibilityRole="button"
+            accessibilityLabel="Đóng thông báo"
+            onPress={() => setUnavailable(null)}
+          >
+            <AdminText weight="semibold" style={styles.noticeClose}>
+              Đóng
             </AdminText>
-            <View
-              style={[styles.topBarIdentity, mobile && styles.identityMobile]}
-            >
-              <AdminText weight="medium" style={styles.identityText}>
-                {apiMode
-                  ? DATE_FORMAT.format(new Date())
-                  : headerData.displayDate}
-              </AdminText>
-              <AdminText
-                weight="medium"
-                style={styles.identityText}
-                numberOfLines={1}
-              >
-                {apiMode
-                  ? adminName || session?.email
-                  : headerData.adminDisplayName}
-              </AdminText>
-            </View>
-          </View>
-          <View style={styles.heading}>
-            <AdminText
-              accessibilityRole="header"
-              weight="bold"
-              style={styles.title}
-            >
-              Tổng quan hệ thống
+          </ControlPressable>
+        </View>
+      ) : null}
+      {!apiMode && demo.isPending ? (
+        <DashboardSkeleton stacked={stacked} />
+      ) : !apiMode && demo.isError ? (
+        <View accessibilityRole="alert" style={styles.errorCard}>
+          <AdminText>
+            Không thể tải dữ liệu tổng quan. Vui lòng thử lại.
+          </AdminText>
+          <ControlPressable
+            accessibilityRole="button"
+            onPress={() => void demo.refetch()}
+            style={styles.retryButton}
+          >
+            <AdminText weight="semibold" style={styles.retryText}>
+              Thử lại
             </AdminText>
-            <AdminText style={styles.subtitle}>
-              Theo dõi vận hành, phê duyệt và rủi ro trong một nơi.
-            </AdminText>
-            {apiMode ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={refreshAll}
-                style={styles.refresh}
-              >
-                <AdminText weight="semibold" style={styles.refreshText}>
-                  Làm mới dữ liệu
-                </AdminText>
-              </Pressable>
-            ) : null}
-          </View>
-          {unavailable ? (
-            <View accessibilityRole="alert" style={styles.notice}>
-              <AdminText style={styles.noticeText}>
-                {unavailable} chưa khả dụng với dữ liệu thật.
-              </AdminText>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Đóng thông báo"
-                onPress={() => setUnavailable(null)}
-              >
-                <AdminText weight="semibold" style={styles.noticeClose}>
-                  Đóng
-                </AdminText>
-              </Pressable>
-            </View>
-          ) : null}
-          {!apiMode && demo.isPending ? (
-            <DashboardSkeleton stacked={stacked} />
-          ) : !apiMode && demo.isError ? (
-            <View accessibilityRole="alert" style={styles.errorCard}>
-              <AdminText>
-                Không thể tải dữ liệu tổng quan. Vui lòng thử lại.
-              </AdminText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void demo.refetch()}
-                style={styles.retryButton}
-              >
-                <AdminText weight="semibold" style={styles.retryText}>
-                  Thử lại
-                </AdminText>
-              </Pressable>
-            </View>
-          ) : (
-            <>
-              <View style={dashboardStyles.kpiGrid}>
-                {(apiMode ? apiKpis : (demo.data?.kpis ?? [])).map((kpi) => {
-                  const loading =
-                    apiMode &&
-                    (kpi.id === "hotels"
-                      ? hotelQueue.isPending
-                      : kpi.id === "bookings"
-                        ? summary.isPending
-                        : kpi.id === "ai"
-                          ? fraudQueue.isPending
-                          : false);
-                  const onRetry =
-                    apiMode && kpi.id === "hotels" && hotelQueue.isError
-                      ? () => void hotelQueue.refetch()
-                      : apiMode && kpi.id === "bookings" && summary.isError
-                        ? () => void summary.refetch()
-                        : apiMode && kpi.id === "ai" && fraudQueue.isError
-                          ? () => void fraudQueue.refetch()
-                          : undefined;
-                  const content = (
-                    <DashboardKpiCard
-                      kpi={kpi}
-                      loading={loading}
-                      onRetry={onRetry}
-                    />
-                  );
-                  return (
-                    <View
-                      key={kpi.id}
-                      style={[styles.kpiSlot, stacked && styles.kpiSlotStacked]}
-                    >
-                      {kpi.id === "hotels" &&
-                      !loading &&
-                      !hotelQueue.isError ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel="Mở hàng chờ duyệt khách sạn"
-                          onPress={() =>
-                            openAdminDestination(
-                              "hotelModeration",
-                              setUnavailable,
-                              apiMode,
-                            )
-                          }
-                        >
-                          {content}
-                        </Pressable>
-                      ) : kpi.id === "ai" && !loading && !fraudQueue.isError ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel="Mở cảnh báo bất thường"
-                          onPress={() =>
-                            openAdminDestination(
-                              "fraud",
-                              setUnavailable,
-                              apiMode,
-                            )
-                          }
-                        >
-                          {content}
-                        </Pressable>
-                      ) : (
-                        content
-                      )}
-                    </View>
-                  );
-                })}
-              </View>
-              <View
-                style={[
-                  dashboardStyles.middleRow,
-                  stacked && styles.middleStacked,
-                ]}
-              >
+          </ControlPressable>
+        </View>
+      ) : (
+        <>
+          <View style={dashboardStyles.kpiGrid}>
+            {(apiMode ? apiKpis : (demo.data?.kpis ?? [])).map((kpi) => {
+              const loading =
+                apiMode &&
+                (kpi.id === "hotels"
+                  ? hotelQueue.isPending
+                  : kpi.id === "bookings"
+                    ? summary.isPending
+                    : kpi.id === "ai"
+                      ? fraudQueue.isPending
+                      : false);
+              const onRetry =
+                apiMode && kpi.id === "hotels" && hotelQueue.isError
+                  ? () => void hotelQueue.refetch()
+                  : apiMode && kpi.id === "bookings" && summary.isError
+                    ? () => void summary.refetch()
+                    : apiMode && kpi.id === "ai" && fraudQueue.isError
+                      ? () => void fraudQueue.refetch()
+                      : undefined;
+              const content = (
+                <DashboardKpiCard
+                  kpi={kpi}
+                  loading={loading}
+                  onRetry={onRetry}
+                />
+              );
+              return (
                 <View
-                  style={[
-                    dashboardStyles.chartCard,
-                    stacked
-                      ? styles.panelStacked
-                      : {
-                          flexGrow: 0,
-                          flexShrink: 0,
-                          flexBasis: chartWidth,
-                          width: chartWidth,
-                        },
-                  ]}
+                  key={kpi.id}
+                  style={[styles.kpiSlot, stacked && styles.kpiSlotStacked, singleColumn && styles.panelStacked]}
                 >
-                  <AdminText
-                    weight="semibold"
-                    style={dashboardStyles.cardTitle}
-                  >
-                    {apiMode
-                      ? "Tiền booking đã thu theo ngày"
-                      : "Doanh thu theo ngày"}
-                  </AdminText>
-                  {apiMode ? (
-                    recentTransactions.isPending ? (
-                      <View style={styles.chartEmpty}>
-                        <AdminText style={styles.chartEmptyText}>
-                          Đang tải giao dịch...
-                        </AdminText>
-                      </View>
-                    ) : recentTransactions.isError ? (
-                      <View style={styles.chartEmpty}>
-                        <AdminText style={styles.chartEmptyText}>
-                          Không tải được giao dịch theo ngày.
-                        </AdminText>
-                      </View>
-                    ) : recentTransactions.data?.series.some(
-                        (row) =>
-                          Number(row.collectedAtProperty) +
-                            Number(row.collectedOnline) >
-                          0,
-                      ) ? (
-                      <>
-                        <RevenueBarChart
-                          data={recentTransactions.data.series.map((row) => ({
-                            day: row.key.slice(5),
-                            amount:
-                              Number(row.collectedAtProperty) +
-                              Number(row.collectedOnline),
-                            highlighted: false,
-                          }))}
-                        />
-                        <AdminText>
-                          Gồm tiền khách sạn xác nhận đã thu tại quầy và thanh
-                          toán online đã xác thực; không phải doanh thu nền
-                          tảng.
-                        </AdminText>
-                      </>
-                    ) : (
-                      <View style={styles.chartEmpty}>
-                        <AdminText style={styles.chartEmptyText}>
-                          Chưa có dữ liệu giao dịch theo ngày.
-                        </AdminText>
-                      </View>
-                    )
+                  {kpi.id === "hotels" &&
+                  !loading &&
+                  !hotelQueue.isError ? (
+                    <ControlPressable
+                      accessibilityRole="button"
+                      style={styles.kpiAction}
+                      accessibilityHint="Mở hàng chờ duyệt khách sạn"
+                      onPress={() =>
+                        openAdminDestination(
+                          "hotelModeration",
+                          setUnavailable,
+                          apiMode,
+                        )
+                      }
+                    >
+                      {content}
+                    </ControlPressable>
+                  ) : kpi.id === "ai" && !loading && !fraudQueue.isError ? (
+                    <ControlPressable
+                      accessibilityRole="button"
+                      style={styles.kpiAction}
+                      accessibilityHint="Mở cảnh báo bất thường"
+                      onPress={() =>
+                        openAdminDestination(
+                          "fraud",
+                          setUnavailable,
+                          apiMode,
+                        )
+                      }
+                    >
+                      {content}
+                    </ControlPressable>
                   ) : (
-                    <RevenueBarChart data={demo.data?.revenueByDay ?? []} />
+                    content
                   )}
                 </View>
-                <View
-                  style={[styles.pendingSlot, stacked && styles.panelStacked]}
-                >
-                  <PendingTasksPanel
-                    tasks={pendingTasks}
-                    onUnavailable={setUnavailable}
-                    apiMode={apiMode}
-                  />
-                </View>
-              </View>
-              <RecentActivityPanel
-                activities={
-                  apiMode ? apiActivities : (demo.data?.recentActivities ?? [])
-                }
+              );
+            })}
+          </View>
+          <View
+            style={[
+              dashboardStyles.middleRow,
+              stacked && styles.middleStacked,
+            ]}
+          >
+            <View
+              style={[
+                dashboardStyles.chartCard,
+                stacked && styles.panelStacked,
+              ]}
+            >
+              <AdminText
+                weight="semibold"
+                style={dashboardStyles.cardTitle}
+              >
+                {apiMode
+                  ? "Tiền đã thu từ đặt phòng"
+                  : "Doanh thu theo ngày"}
+              </AdminText>
+              {apiMode ? (
+                recentTransactions.isPending ? (
+                  <View style={styles.chartEmpty}>
+                    <AdminText style={styles.chartEmptyText}>
+                      Đang tải giao dịch...
+                    </AdminText>
+                  </View>
+                ) : recentTransactions.isError ? (
+                  <View style={styles.chartEmpty}>
+                    <AdminText style={styles.chartEmptyText}>
+                      Không tải được giao dịch theo ngày.
+                    </AdminText>
+                    <AdminButton label="Thử lại" variant="outline" onPress={() => void recentTransactions.refetch()} />
+                  </View>
+                ) : recentTransactions.data?.series.some(
+                    (row) =>
+                      Number(row.collectedAtProperty) +
+                        Number(row.collectedOnline) >
+                      0,
+                  ) ? (
+                  <>
+                    <RevenueBarChart
+                      data={recentTransactions.data.series.map((row) => ({
+                        day: row.key.slice(5).split("-").reverse().join("/"),
+                        amount:
+                          Number(row.collectedAtProperty) +
+                          Number(row.collectedOnline),
+                        highlighted: false,
+                      }))}
+                    />
+                    <AdminText style={styles.chartNote}>
+                      Tổng tiền thu tại quầy đã xác nhận và thanh toán online đã xác thực trong 7 ngày gần nhất.
+                    </AdminText>
+                  </>
+                ) : (
+                  <View style={styles.chartEmpty}>
+                    <AdminText style={styles.chartEmptyText}>
+                      Chưa có dữ liệu giao dịch theo ngày.
+                    </AdminText>
+                  </View>
+                )
+              ) : (
+                <RevenueBarChart data={demo.data?.revenueByDay ?? []} demo />
+              )}
+            </View>
+            <View
+              style={[styles.pendingSlot, stacked && styles.panelStacked]}
+            >
+              <PendingTasksPanel
+                tasks={pendingTasks}
                 onUnavailable={setUnavailable}
-                loading={apiMode && summary.isPending}
-                error={apiMode && summary.isError}
-                onRetry={() => void summary.refetch()}
-                logAvailable
+                apiMode={apiMode}
               />
-            </>
-          )}
-        </View>
-      </ScrollView>
-    </View>
+            </View>
+          </View>
+          <RecentActivityPanel
+            activities={
+              apiMode ? apiActivities : (demo.data?.recentActivities ?? [])
+            }
+            onUnavailable={setUnavailable}
+            loading={apiMode && summary.isPending}
+            error={apiMode && summary.isError}
+            onRetry={() => void summary.refetch()}
+            logAvailable
+          />
+        </>
+      )}
+    </AdminPage>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: ADMIN_COLORS.background },
-  main: { flex: 1 },
-  mainScroll: { padding: 24, alignItems: "center", minHeight: "100%" },
-  mainScrollMobile: { padding: 16 },
-  content: { width: "100%", maxWidth: 1040, gap: 18 },
-  topBar: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: 8,
-    minHeight: 15,
-  },
-  topBarMobile: { flexDirection: "column" },
-  breadcrumb: { fontSize: 11, lineHeight: 15, color: ADMIN_COLORS.primary },
-  topBarIdentity: { flexDirection: "row", gap: 18, flexWrap: "wrap" },
-  identityMobile: { gap: 8 },
-  identityText: {
-    fontSize: 12,
-    lineHeight: 17,
-    color: ADMIN_COLORS.secondaryText,
-  },
-  heading: { gap: 3 },
-  title: { fontSize: 26, lineHeight: 36 },
-  subtitle: { fontSize: 13, lineHeight: 18, color: ADMIN_COLORS.secondaryText },
-  refresh: {
-    alignSelf: "flex-start",
-    minHeight: 36,
-    justifyContent: "center",
-    marginTop: 5,
-  },
-  refreshText: { fontSize: 12, color: ADMIN_COLORS.primary },
-  kpiSlot: { flex: 1, minWidth: 0 },
-  kpiSlotStacked: { flexBasis: "47%" },
+  kpiSlot: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
+  kpiAction: { flex: 1 },
+  kpiSlotStacked: { flexBasis: "45%" },
   middleStacked: { flexDirection: "column" },
   panelStacked: {
     flexGrow: 0,
@@ -515,50 +425,52 @@ const styles = StyleSheet.create({
     flexBasis: "auto",
     width: "100%",
   },
-  pendingSlot: { flex: 1, minWidth: 0 },
+  pendingSlot: { flex: 2, minWidth: 0 },
   chartEmpty: {
     flex: 1,
-    minHeight: 176,
+    minHeight: 148,
+    gap: space.md,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 8,
-    backgroundColor: ADMIN_COLORS.background,
+    borderRadius: radius.md,
+    backgroundColor: color.background,
   },
   chartEmptyText: {
-    color: ADMIN_COLORS.secondaryText,
+    color: color.muted,
     fontSize: 12,
     textAlign: "center",
     paddingHorizontal: 12,
   },
+  chartNote: { ...typography.caption, color: color.muted },
   notice: {
     borderWidth: 1,
-    borderColor: ADMIN_COLORS.border,
-    borderRadius: 9,
-    backgroundColor: "#EFF6FF",
-    padding: 10,
+    borderColor: color.border,
+    borderRadius: radius.md,
+    backgroundColor: semantic.info.surface,
+    padding: space.md,
     flexDirection: "row",
     justifyContent: "space-between",
     gap: 12,
   },
   noticeText: {
     flex: 1,
-    color: ADMIN_COLORS.secondaryText,
+    color: color.muted,
     fontSize: 12,
     lineHeight: 18,
   },
-  noticeClose: { color: ADMIN_COLORS.primary, fontSize: 12 },
+  noticeClose: { color: color.primary, fontSize: 12 },
   errorCard: {
     padding: 16,
     borderRadius: 12,
-    backgroundColor: ADMIN_COLORS.surface,
+    backgroundColor: color.surface,
     gap: 12,
   },
   retryButton: {
     alignSelf: "flex-start",
     borderRadius: 8,
-    backgroundColor: ADMIN_COLORS.primary,
+    backgroundColor: color.primary,
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
-  retryText: { color: ADMIN_COLORS.surface, fontSize: 12 },
+  retryText: { color: color.surface, fontSize: 12 },
 });

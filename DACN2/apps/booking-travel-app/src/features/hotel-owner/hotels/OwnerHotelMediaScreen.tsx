@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { InfoCard, OwnerButton, OwnerScaffold } from '../components/owner-ui';
 import { invalidateOwnerDashboard } from '../dashboard/model';

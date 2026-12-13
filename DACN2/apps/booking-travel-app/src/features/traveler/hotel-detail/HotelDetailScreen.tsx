@@ -2,9 +2,9 @@ import { color, radius, semantic, space, touchTarget, typography } from "@/theme
 import { ControlPressable } from "@/components/control";
 import { RoomWatchForm } from '../RoomWatchesScreen';
 import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator } from '@/components/feedback';
 import {
-  ActivityIndicator,
-    ScrollView,
+  ScrollView,
   Share,
   StyleSheet,
   View,
@@ -336,6 +336,7 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
                 <ControlPressable
                   accessibilityRole="button"
                   onPress={() => go("dates", { hotelId })}
+                  style={styles.stayAction}
                 >
                   <T localized style={styles.link}>
                     {validStay ? "Sửa ngày" : "Chọn ngày"}
@@ -344,6 +345,7 @@ export function HotelDetailScreen({ hotelId }: { hotelId: string }) {
                 <ControlPressable
                   accessibilityRole="button"
                   onPress={() => go("guests", { hotelId })}
+                  style={styles.stayAction}
                 >
                   <T style={styles.link}>Sửa khách và phòng</T>
                 </ControlPressable>
@@ -508,7 +510,8 @@ const styles = StyleSheet.create({
     borderLeftColor: color.accent,
     backgroundColor: color.surfaceSubtle,
   },
-  stayActions: { flexDirection: "row", gap: 20, marginTop: 4 },
+  stayActions: { flexDirection: "row", flexWrap: "wrap", columnGap: space.lg },
+  stayAction: { minHeight: touchTarget.compact, justifyContent: "center" },
   soldOutNotice: {
     padding: 12,
     gap: 6,

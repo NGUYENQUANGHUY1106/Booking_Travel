@@ -1,6 +1,7 @@
 import { Redirect, router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { StyleSheet, Text, View } from 'react-native';
 import { ControlPressable } from '@/components/control';
 import { color, radius, semantic, space, touchTarget, typography } from '@/theme';
 import { useTravelerStore } from '@/features/traveler/store';
@@ -108,7 +109,7 @@ export function OwnerAnalyticsScreen({ mode, initialHotelId, initialRoomId, init
     <View style={styles.grid}><ControlPressable accessibilityRole="button" onPress={() => setSheet('hotels')} style={styles.filter}><Text style={styles.value}>{hotelName ?? (filter.hotelId ? 'Khách sạn đã chọn' : 'Tất cả khách sạn')} ⌄</Text></ControlPressable>
     {query.data?.roomOptions.length ? <ControlPressable accessibilityRole="button" onPress={() => setSheet('rooms')} style={styles.filter}><Text style={styles.value}>{filter.roomId ? query.data.roomOptions.find((room) => room.id === filter.roomId)?.name ?? 'Hạng phòng đã chọn' : 'Tất cả hạng phòng'} ⌄</Text></ControlPressable> : null}</View>
     <InfoCard><SectionTitle>Kỳ thống kê</SectionTitle><View style={styles.periods}>{PERIODS.map((period) => <ControlPressable key={period.value} accessibilityRole="button" accessibilityState={{ selected: filter.granularity === period.value }} aria-pressed={filter.granularity === period.value} onPress={() => setFilter((old) => ({ ...analyticsPeriod(period.value), hotelId: old.hotelId, roomId: old.roomId }))} style={[styles.period, filter.granularity === period.value && styles.periodActive]}><Text style={[styles.periodText, filter.granularity === period.value && styles.periodTextActive]}>{period.label}</Text></ControlPressable>)}</View>
-      <ControlPressable accessibilityRole="button" accessibilityLabel="Chọn khoảng ngày" onPress={() => { setFrom(filter.dateFrom); setTo(filter.dateTo); setSheet('dates'); }}><Text style={styles.link}>{filter.dateFrom} – {filter.dateTo} · Chọn ngày</Text></ControlPressable>
+      <ControlPressable accessibilityRole="button" onPress={() => { setFrom(filter.dateFrom); setTo(filter.dateTo); setSheet('dates'); }}><Text style={styles.link}>{filter.dateFrom} – {filter.dateTo} · Chọn ngày</Text></ControlPressable>
     </InfoCard>
     {query.isPending ? <ActivityIndicator accessibilityLabel="Đang tải thống kê" size="large" color={ownerColors.primary} /> : null}
     {query.isError ? <InfoCard><Text accessibilityRole="alert" style={styles.error}>{responseStatus(query.error) === 400 ? 'Khoảng ngày hoặc tiền tệ không được hỗ trợ. Báo cáo hiện chỉ hỗ trợ VND.' : responseStatus(query.error) === 404 ? 'Khách sạn hoặc phòng không còn thuộc tài khoản này.' : 'Không thể tải thống kê. Kiểm tra kết nối và thử lại.'}</Text><OwnerButton label="Thử lại" onPress={() => void refresh()} /></InfoCard> : null}

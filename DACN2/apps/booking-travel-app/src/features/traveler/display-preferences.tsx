@@ -6,6 +6,7 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
+import { Platform } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/services/api-client";
 import { useTravelerStore } from "./store";
@@ -62,6 +63,10 @@ const DisplaySettingsContext = createContext<
 
 export function DisplayPreferencesProvider({ children }: PropsWithChildren) {
   const display = useDisplayPreferencesQuery();
+  const language = display.settings.displayLanguage;
+  useEffect(() => {
+    if (Platform.OS === "web") document.documentElement.lang = language;
+  }, [language]);
   const reference = useReferenceRate(
     display.settings.displayCurrency === "USD",
   );

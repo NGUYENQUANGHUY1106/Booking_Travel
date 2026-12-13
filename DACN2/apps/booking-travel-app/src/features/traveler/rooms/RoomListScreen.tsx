@@ -1,7 +1,8 @@
 import { ControlPressable } from "@/components/control";
 import { color, interaction, radius, semantic, space, touchTarget, typography } from "@/theme";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Image, StyleSheet, View } from "react-native";
+import { ActivityIndicator } from '@/components/feedback';
+import { FlatList, Image, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { dateLabel, nights } from "../data";
@@ -89,7 +90,7 @@ export function RoomListScreen({ hotelId }: { hotelId?: string }) {
             {cover ? <Image source={{ uri: publicMediaUrl(cover) }} style={styles.hotelImage} /> : <View style={[styles.hotelImage, styles.imageEmpty]} />}
             <View style={styles.summaryText}><T weight="bold" numberOfLines={2}>{hotel.data.name}</T><T numberOfLines={2} style={styles.muted}>{address || "Chưa cập nhật địa chỉ"}</T>{hotel.data.starRating ? <T style={styles.rating}>★ {hotel.data.starRating} sao</T> : null}</View>
           </View>
-          <View style={styles.trip}><T weight="semibold">{validStay ? `${dateLabel(checkIn)} – ${dateLabel(checkOut)} · ${nights(checkIn, checkOut)} đêm` : 'Chọn ngày để xem giá và phòng trống'}</T><T style={styles.muted}>{adults} người lớn · {children} trẻ em · {rooms} phòng</T><ControlPressable accessibilityRole="button" onPress={() => go('dates', { hotelId })}><T style={styles.filterText}>{validStay ? 'Sửa ngày lưu trú' : 'Chọn ngày lưu trú'}</T></ControlPressable><ControlPressable accessibilityRole="button" onPress={() => go('guests', { hotelId })}><T style={styles.filterText}>Sửa số khách và phòng</T></ControlPressable></View>
+          <View style={styles.trip}><T weight="semibold">{validStay ? `${dateLabel(checkIn)} – ${dateLabel(checkOut)} · ${nights(checkIn, checkOut)} đêm` : 'Chọn ngày để xem giá và phòng trống'}</T><T style={styles.muted}>{adults} người lớn · {children} trẻ em · {rooms} phòng</T><ControlPressable accessibilityRole="button" style={styles.tripAction} onPress={() => go('dates', { hotelId })}><T style={styles.filterText}>{validStay ? 'Sửa ngày lưu trú' : 'Chọn ngày lưu trú'}</T></ControlPressable><ControlPressable accessibilityRole="button" style={styles.tripAction} onPress={() => go('guests', { hotelId })}><T style={styles.filterText}>Sửa số khách và phòng</T></ControlPressable></View>
           {validStay && roomsQuery.data?.length && !roomsQuery.data.some((room) => room.availability?.canBook) ? <View style={styles.soldOutNotice}><T>Không có phòng phù hợp cho kỳ này.</T><ControlPressable onPress={() => go('dates', { hotelId })}><T style={styles.filterText}>Đổi ngày lưu trú</T></ControlPressable></View> : null}
           {error ? <T accessibilityRole="alert" style={styles.error}>{error}</T> : null}
           <View style={styles.resultRow}><T weight="semibold">Chọn phòng phù hợp · {filtered.length} hạng phòng</T>{activeFilters ? <ControlPressable onPress={() => setFilters(EMPTY_ROOM_FILTERS)}><T style={styles.filterText}>Xóa lọc</T></ControlPressable> : null}</View>
@@ -123,6 +124,7 @@ const styles = StyleSheet.create({
   summaryText: { flex: 1, gap: 4 },
   muted: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   rating: { color: color.accentText, fontSize: 12 },
+  tripAction: { minHeight: touchTarget.compact, justifyContent: "center", alignSelf: "flex-start" },
   trip: { marginTop: space.md, padding: space.lg, gap: space.xs, borderRadius: radius.lg, borderLeftWidth: 2, borderLeftColor: color.accent, backgroundColor: color.surfaceSubtle },
   error: { marginTop: 10, padding: 12, color: colors.error, borderRadius: 12, backgroundColor: semantic.danger.surface },
   soldOutNotice: { marginTop: 10, padding: 12, gap: 6, borderRadius: 12, backgroundColor: semantic.danger.surface },

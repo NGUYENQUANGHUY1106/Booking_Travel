@@ -216,3 +216,40 @@ Ngày 11/12/2026, nhánh `refactor/luxury-travel-partner` kế thừa working tr
 | 10D · Finance & Operations | Đã triển khai | Doanh thu theo dòng tiền, lịch giá, gợi ý giá và ưu đãi. Nút cập nhật giá mở đúng lịch giá. |
 | 10E · Settings & Remaining | Đã triển khai | Hồ sơ, wizard chỗ ở/phòng, lịch phòng, thông báo, chat, AI support và review. |
 | Kiểm thử | Đạt trên Web và môi trường riêng | Nest build, Expo Web export, lint và typecheck. 49 test app, 447 test API, 56 test HTTP E2E. 6 test API skip theo cấu hình. QA native còn chờ thiết bị thật. |
+
+## Batch 11A–11F · Admin Workspace
+
+Ngày 11/12/2026, nhánh `refactor/luxury-travel-admin` từ `2fb313e`. [Audit từng tuyến, API, Before/After và cách kiểm tra](batch-11/README.md).
+
+| Batch | Trạng thái | Ghi nhận |
+| --- | --- | --- |
+| 11A · Dashboard | Đã triển khai | Tổng quan, KPI, biểu đồ VND, hàng đợi và nhật ký gần đây |
+| 11B · Users & Permissions | Đã triển khai | Tìm/lọc/sắp xếp, hồ sơ, lịch sử và hộp thoại quyết định |
+| 11C · Partners & Tours | Đã triển khai cho tuyến hiện hữu | Xác minh chủ, hàng chờ, quản lý chỗ ở và kiểm duyệt đánh giá. Dự án chưa có màn quản lý tour |
+| 11D · Booking & Transactions | Đã triển khai | Giám sát booking, giao dịch, tra soát và hoàn tiền |
+| 11E · Reports & Operations | Đã triển khai | Báo cáo, nhật ký và biểu đồ dòng tiền quanh mốc 0 |
+| 11F · System & Remaining | Đã triển khai cho tuyến hiện hữu | Ưu đãi nền tảng và khách sạn, tạo/sửa voucher. Kiểm kê chưa có màn cấu hình, danh mục hoặc thông báo Admin riêng |
+| Kiểm thử tự động | Đạt | Nest build, Expo export Web/iOS/Android, lint và typecheck. 55 test app, 447 test API (6 skip theo cấu hình), 57 test HTTP E2E trên PostgreSQL thử nghiệm |
+| Chrome | Đạt | 23 tuyến và biến thể ở 1440 px và 320 px, gồm tạo/sửa voucher và chi tiết ưu đãi khách sạn. Kiểm tra Admin đủ quyền, Admin giới hạn, chủ khách sạn, khách hàng, khách chưa đăng nhập và ba URL dự phòng. Kiểm tra menu 390 px, Escape và focus bàn phím |
+| Trạng thái và xác nhận | Đạt | Chrome kiểm tra tải, lỗi, thử lại, trả kết quả và bộ lọc rỗng của Người dùng. Kiểm tra lý do khóa tài khoản, lý do từ chối chỗ ở, lỗi khoảng ngày phân tích, lỗi form voucher, các tab thanh toán và điều hướng từ KPI |
+
+## Phase 10 · Giao diện tính năng AI
+
+Ngày 11/12/2026 · Nhánh `refactor/luxury-travel-ai`. [Audit ST-AI-01 đến ST-AI-14, nguồn dữ liệu, Before/After và kiểm thử](phase-10-ai/README.md).
+
+| Hạng mục | Kết quả |
+| --- | --- |
+| Customer | Trợ lý, Smart Search, gợi ý và điểm phù hợp, so sánh, tóm tắt, lịch trình và Price Insight biểu thị rõ nguồn, tiến trình và lỗi. Lịch trình mẫu, dự toán cục bộ và danh sách hành lý có nhãn tương ứng. |
+| Partner | Gợi ý giá cho từng đêm, trạng thái dự báo và phiên bản phương pháp. Xem trước trợ lý và draft hội thoại thể hiện nguồn, trạng thái chuyển tiếp và lỗi tải. |
+| Admin | Hàng đợi, danh sách và chi tiết ST-AI-13 có mức, điểm ưu tiên, nguồn, mốc thời gian, đối tượng, bằng chứng, trạng thái, thông báo và lịch sử. Enum hiện tại có ba mức, chưa có Critical. |
+| Backend | 106 test nhóm AI/Fraud/Forecast đạt, gồm suite Fraud PostgreSQL. 4 skip theo cấu hình. 9 test HTTP E2E AI trên PostgreSQL đạt. |
+| Browser Admin | Chrome kiểm tra responsive, ba mức rủi ro, bộ lọc rỗng, bằng chứng, đã xem, nhận điều tra, lý do, thông báo, cập nhật WebSocket, thử lại và quyền 401/403. |
+| Build và frontend | Nest build, Expo export Web/iOS/Android, lint, typecheck và 55 test app đạt. Chrome mở 8 màn Customer, 3 màn Partner và kiểm tra lỗi khi các API trợ lý, tóm tắt và cấu hình trợ lý bị gián đoạn. |
+
+## Phase 11 · Responsive, Accessibility and Interaction Audit
+
+Audit ngày 11/12/2026, xác minh lại ngày 13/12/2026 · Nhánh `refactor/luxury-travel-responsive-a11y`.
+
+- 1408 tổ hợp viewport trên 176 mục trong Chromium. 0 tổ hợp còn ghi nhận tràn hoặc cắt. [Ma trận và Before/After](RESPONSIVE_AUDIT.md).
+- 16/16 kịch bản Chrome đạt. Số phát hiện axe từ 282 xuống 0. [Kết quả accessibility và giới hạn](ACCESSIBILITY_AUDIT.md).
+- Nest build, Expo Web export, bundle iOS/Android, lint và typecheck đạt. 55 test app và 442 test API đạt. 11 test API bỏ qua theo cấu hình. QA trên điện thoại thật và trình đọc màn hình còn mở.

@@ -2,8 +2,8 @@ import { ControlPressable, ValidationMessage, controlStyles } from '@/components
 import { color, interaction, radius, space, touchTarget, typography } from '@/theme';
 import { useControlFocus } from '@/theme/control-focus';
 import { useMemo, useState } from "react";
+import { ActivityIndicator } from '@/components/feedback';
 import {
-  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,

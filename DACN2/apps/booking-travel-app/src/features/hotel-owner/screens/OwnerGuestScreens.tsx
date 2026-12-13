@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator } from '@/components/feedback';
 import {
-  ActivityIndicator,
   StyleSheet,
   Text,
   TextInput,

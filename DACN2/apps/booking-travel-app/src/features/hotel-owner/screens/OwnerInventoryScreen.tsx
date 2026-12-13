@@ -1,10 +1,9 @@
 import { useFocusEffect, useLocalSearchParams, router } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Modal } from '@/components/feedback';
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -497,7 +496,9 @@ export function OwnerInventoryScreen({
                 <Pressable
                   key={item.date}
                   accessibilityRole="button"
-                  accessibilityLabel={`${fmt(item.date)}: còn ${item.available}, đặt ${item.booked}, chặn ${item.blocked} phòng`}
+                  accessibilityLabel={`${Number(item.date.slice(8))} ${item.available} trống. Ngày ${fmt(item.date)}, đã đặt ${item.booked}, đã chặn ${item.blocked} phòng`}
+                  accessibilityState={{ selected }}
+                  aria-pressed={selected}
                   onPress={() => selectDate(item.date)}
                   style={[
                     styles.cell,
@@ -508,7 +509,7 @@ export function OwnerInventoryScreen({
                   <Text
                     style={[styles.dayNumber, selected && styles.selectedText]}
                   >
-                    {Number(item.date.slice(8))}
+                    {Number(item.date.slice(8))}{" "}
                   </Text>
                   <Text
                     style={[
@@ -779,6 +780,7 @@ export function OwnerInventoryScreen({
               </Text>
               {sheet === "block" && selectedDays.length ? <Text style={styles.small}>Có thể chặn tối đa {Math.min(...selectedDays.map((item) => item.available))} phòng theo lịch đang xem.</Text> : null}
               <TextInput
+                accessibilityLabel={sheet === "override" ? "Số phòng cho phép bán mỗi đêm" : "Số phòng chặn mỗi đêm"}
                 style={styles.input}
                 value={quantity}
                 onChangeText={(value) => {

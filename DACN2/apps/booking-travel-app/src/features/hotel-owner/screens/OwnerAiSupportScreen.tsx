@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { controlStyles } from '@/components/control';
-import { color, space, typography } from '@/theme';
+import { useControlFocus } from '@/theme/control-focus';
+import { color, radius, semantic, space, typography } from '@/theme';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/services/api-client';
 import { useTravelerStore } from '../../traveler/store';
@@ -49,6 +51,7 @@ export function OwnerAiSupportScreen({ initialHotelId }: { initialHotelId?: stri
     } catch { setError('Không lưu được thiết lập. Kiểm tra trạng thái khách sạn và thử lại.'); }
     finally { setBusy(false); }
   };
+  const { ring, ...questionFocus } = useControlFocus();
   const tryQuestion = async () => {
     if (!hotelId || !question.trim()) return;
     setBusy(true); setError(''); setPreview(null);
@@ -65,7 +68,7 @@ export function OwnerAiSupportScreen({ initialHotelId }: { initialHotelId?: stri
     {hotels.data?.map((hotel) => <OwnerButton key={hotel.id} label={`${hotel.name}${hotel.id === hotelId ? ' ✓' : ''}`} secondary={hotel.id !== hotelId} onPress={() => { setSelected(hotel.id); setPreview(null); }} />)}
     {setup.data ? <>
       <InfoCard>
-        <SectionTitle>{setup.data.available ? (setup.data.enabled ? 'Đang bật' : 'Bản nháp') : 'Chưa khả dụng'}</SectionTitle>
+        <SectionTitle>Trạng thái trợ lý</SectionTitle><Text style={styles.label}>{setup.data.available ? (setup.data.enabled ? 'Đang bật' : 'Bản nháp') : 'Chưa khả dụng'}</Text>
         <Text style={styles.muted}>{setup.data.reason ?? 'Trợ lý tự gửi câu trả lời có dữ kiện rõ trong hồ sơ đã duyệt. Câu ngoài phạm vi chuyển Chủ khách sạn.'}</Text>
         <Text style={styles.muted}>Nguồn công khai: hồ sơ duyệt phiên bản {setup.data.sourceVersion ?? '—'}. Chế độ: Tự trả lời thông tin đã duyệt.</Text>
       </InfoCard>
@@ -77,9 +80,13 @@ export function OwnerAiSupportScreen({ initialHotelId }: { initialHotelId?: stri
       <OwnerButton label={setup.data.enabled ? 'Tắt trợ lý' : 'Bật trợ lý'} disabled={busy || (!setup.data.enabled && !setup.data.available)} onPress={() => void toggle()} />
       <InfoCard>
         <SectionTitle>Xem trước câu trả lời</SectionTitle>
-        <TextInput accessibilityLabel="Câu hỏi thử" value={question} onChangeText={setQuestion} maxLength={300} style={styles.input} placeholder="Nhập câu hỏi về khách sạn" />
-        <OwnerButton label="Xem trước" disabled={busy || !question.trim()} secondary onPress={() => void tryQuestion()} />
-        {preview ? <Text style={styles.muted}>{preview.status === 'DRAFT' ? `Đề xuất: ${preview.answer}` : `Chuyển Chủ khách sạn: ${preview.reason}`}{preview.sourceRefs?.length ? `\nNguồn: ${preview.sourceRefs.map((ref) => `${ref.sourceType} v${ref.version}`).join(', ')}` : ''}</Text> : null}
+        <TextInput {...questionFocus} accessibilityLabel="Câu hỏi thử" value={question} onChangeText={setQuestion} maxLength={300} style={[styles.input, ring]} placeholderTextColor={color.muted} placeholder="Nhập câu hỏi về khách sạn" />
+        <OwnerButton label={busy ? "Đang xử lý…" : "Xem trước"} disabled={busy || !question.trim()} secondary onPress={() => void tryQuestion()} />
+        {preview ? <View style={styles.preview}>
+          <Text accessibilityLiveRegion="polite" style={styles.label}>{preview.status === "DRAFT" ? "Câu trả lời đề xuất" : "Chuyển Chủ khách sạn"}</Text>
+          <Text style={styles.muted}>{preview.status === "DRAFT" ? preview.answer : preview.reason}</Text>
+          {preview.sourceRefs?.length ? <Text style={styles.muted}>Nguồn · {preview.sourceRefs.map((ref) => ref.sourceType + " v" + ref.version).join(", ")}</Text> : null}
+        </View> : null}
       </InfoCard>
     </> : null}
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
@@ -87,6 +94,8 @@ export function OwnerAiSupportScreen({ initialHotelId }: { initialHotelId?: stri
 }
 
 const styles = StyleSheet.create({
+  label: { ...typography.label, fontFamily: typography.family.semibold, color: color.ai },
+  preview: { backgroundColor: semantic.ai.surface, borderRadius: radius.md, padding: space.md, gap: space.xs },
   muted: { color: color.muted, ...typography.label, marginTop: space.xs },
   error: { color: ownerColors.danger },
   input: controlStyles.input,

@@ -1,7 +1,8 @@
 import { ValidationMessage, controlStyles } from '@/components/control';
 import { useControlFocus } from '@/theme/control-focus';
 import { breakpoint, color, radius, shadow, space } from '@/theme';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Modal } from '@/components/feedback';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { AdminText } from '../dashboard/components';
 import { AdminButton } from '../shared/ui';

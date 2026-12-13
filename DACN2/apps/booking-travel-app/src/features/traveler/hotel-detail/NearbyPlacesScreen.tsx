@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { ActivityIndicator } from '@/components/feedback';
 import {
-  ActivityIndicator,
   Linking,
   Pressable,
   ScrollView,

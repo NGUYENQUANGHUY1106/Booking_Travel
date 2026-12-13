@@ -1,4 +1,5 @@
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { Text, View } from 'react-native';
 import { ControlPressable } from '@/components/control';
 import { InfoCard, OwnerButton } from '../components';
 import { useOwnerDesktop } from '../navigation/OwnerWorkspace';
@@ -26,7 +27,7 @@ function Kpi({
   </>;
   const style = [s.kpi, onPress && s.featuredMetric];
   return onPress ? <ControlPressable
-    accessibilityRole="button" accessibilityLabel={`${label}. ${value === '—' ? 'Chưa khả dụng' : value}. ${note}. Xem doanh thu.`}
+    accessibilityRole="button" accessibilityHint="Xem doanh thu"
     style={style} onPress={onPress}>
     {content}
   </ControlPressable> : <View style={style}>{content}</View>;
@@ -72,7 +73,7 @@ export function CashFlowRows({ points, emptyLabel, daily = false }: {
   const maximum = Math.max(1, ...points.map(({ netCollected }) => Math.abs(netCollected)));
   return <View>
     {points.map(({ label, netCollected }) => <View key={label} style={s.chartRow}
-      accessible accessibilityLabel={`${label}. ${money(netCollected)}`}>
+      accessible accessibilityRole="image" accessibilityLabel={`${label}. ${money(netCollected)}`}>
       <Text style={s.chartDate}>{daily ? formatDashboardDate(label).slice(0, 5) : label}</Text>
       <View style={s.chartTrack} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <View style={[s.chartBar, netCollected < 0 && s.chartNegative, { width: `${Math.abs(netCollected) / maximum * 100}%` }]} />

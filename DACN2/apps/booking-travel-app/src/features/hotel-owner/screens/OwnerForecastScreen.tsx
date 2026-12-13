@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect, router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { StyleSheet, Text, View } from 'react-native';
 import { ControlPressable } from '@/components/control';
-import { chart, color, radius, space, touchTarget, typography } from '@/theme';
+import { chart, color, radius, semantic, space, touchTarget, typography } from '@/theme';
 import { apiClient } from '@/services/api-client';
 import { useTravelerStore } from '@/features/traveler/store';
 import { DashboardSheet, HotelPicker } from '../dashboard/DashboardFilters';
@@ -81,7 +82,7 @@ export function OwnerForecastScreen({ initialHotelId, initialRoomId }: { initial
     {query.isPending ? <ActivityIndicator size="large" color={ownerColors.primary} accessibilityLabel="Đang tải dự báo" /> : null}
     {query.isError ? <InfoCard><Text accessibilityRole="alert" style={styles.error}>{status === 404 ? 'Khách sạn hoặc hạng phòng không thuộc tài khoản này.' : 'Không thể tải dự báo. Kiểm tra kết nối và thử lại.'}</Text><OwnerButton label="Thử lại" onPress={() => void query.refetch()} /></InfoCard> : null}
     {query.data ? <>
-      <InfoCard><SectionTitle>{query.data.status === 'INSUFFICIENT_DATA' ? 'Chưa đủ dữ liệu' : 'Ước lượng sơ bộ'}</SectionTitle><Text style={styles.muted}>Cập nhật lúc {formatDateTime(query.data.generatedAt)} · Dữ liệu tới {formatDateTime(query.data.dataAsOf)}</Text><Text style={styles.muted}>Hết hiệu lực lúc {formatDateTime(query.data.expiresAt)} · Mẫu lịch sử: {query.data.historicalValidDays} ngày</Text><Text style={styles.note}>Chưa kiểm định độ chính xác; khoảng thấp–cao chưa khả dụng.</Text>{refreshError ? <Text accessibilityRole="alert" style={styles.error}>Không thể làm mới dự báo. Vui lòng thử lại.</Text> : null}<OwnerButton secondary label={refreshing ? 'Đang làm mới...' : 'Làm mới dự báo'} disabled={refreshing} onPress={() => void refresh()} /></InfoCard>
+      <InfoCard><Text style={[styles.forecastStatus, query.data.status === 'INSUFFICIENT_DATA' && styles.insufficient]}>{query.data.status === 'INSUFFICIENT_DATA' ? 'Chưa đủ dữ liệu' : 'Ước lượng sơ bộ'}</Text><Text style={styles.muted}>Cập nhật lúc {formatDateTime(query.data.generatedAt)} · Dữ liệu tới {formatDateTime(query.data.dataAsOf)}</Text><Text style={styles.muted}>Hết hiệu lực lúc {formatDateTime(query.data.expiresAt)} · Mẫu lịch sử: {query.data.historicalValidDays} ngày</Text><Text style={styles.note}>Phiên bản phương pháp {query.data.version} · Độ chính xác chưa kiểm định · Chưa có khoảng dự báo.</Text>{refreshError ? <Text accessibilityRole="alert" style={styles.error}>Không thể làm mới dự báo. Vui lòng thử lại.</Text> : null}<OwnerButton secondary label={refreshing ? 'Đang làm mới...' : 'Làm mới dự báo'} disabled={refreshing} onPress={() => void refresh()} /></InfoCard>
       <InfoCard><SectionTitle>Tổng hợp kỳ dự báo</SectionTitle><Text style={styles.heading}>Công suất ước lượng: {percent(query.data.summary.occupancyPercent)}</Text><Text style={styles.muted}>Đã đặt {query.data.summary.bookedRoomNights} / có thể bán {query.data.summary.sellableRoomNights} đêm phòng</Text><Text style={styles.heading}>Giá trị lưu trú dự kiến: {money(query.data.summary.stayValue)}</Text><Text style={styles.note}>Theo đêm ở, từ giá booking đã chốt và giá hiệu lực cho phần dự kiến thêm. Không so trực tiếp với tiền đã thu.</Text><Text style={styles.heading}>Tiền có thể thu: {money(query.data.summary.cashForecast)}</Text><Text style={styles.note}>Từ booking trả tại khách sạn chưa thu; ước tính theo tỷ lệ đã thu trong lịch sử. Không phải khoản đã thu.</Text></InfoCard>
       <InfoCard><SectionTitle>Yếu tố được dùng</SectionTitle><Text style={styles.muted}>Có {query.data.historicalValidDays} ngày lịch sử có phòng bán · {query.data.summary.bookedRoomNights} đêm phòng đã đặt trong kỳ</Text><Text style={styles.muted}>Tỷ lệ hủy quan sát: {query.data.cancellationRate === null ? 'Chưa đủ mẫu' : percent(100 * query.data.cancellationRate)}</Text><Text style={styles.muted}>Tỷ lệ đã thu tại khách sạn: {query.data.paymentCollectionRate === null ? 'Chưa đủ mẫu' : percent(100 * query.data.paymentCollectionRate)} · {query.data.paymentSampleSize} lượt lưu trú</Text></InfoCard>
       <OccupancyChart data={query.data} /><CashChart data={query.data} />
@@ -95,6 +96,8 @@ export function OwnerForecastScreen({ initialHotelId, initialRoomId }: { initial
 }
 
 const styles = StyleSheet.create({
+  forecastStatus: { alignSelf: "flex-start", ...typography.caption, fontFamily: typography.family.semibold, color: color.info, backgroundColor: semantic.info.surface, padding: space.sm, borderRadius: radius.md },
+  insufficient: { color: color.warning, backgroundColor: semantic.warning.surface },
   muted: { color: ownerColors.muted, fontSize: 14, lineHeight: 21 },
   note: { color: ownerColors.muted, fontSize: 12, lineHeight: 19, marginTop: 5 },
   heading: { color: color.primary, ...typography.body, fontFamily: typography.family.semibold, marginVertical: space.xs },

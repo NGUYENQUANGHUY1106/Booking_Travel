@@ -20,6 +20,17 @@ Dùng môi trường kiểm thử tách biệt, dữ liệu seed đi qua API và
 | R14 · Inventory, giá và ưu đãi | B8 | Ngày chồng lấn, kho đổi, giá gợi ý và giá áp dụng, nhiều phòng, promo | Form validate, xác nhận đúng target, đổi kho/giá đúng | Backend regression đạt, UI thao tác chưa phủ đủ |
 | R15 · Hàng đợi Admin | B10 | Record đúng/sai, lọc, xác nhận có lý do, thiếu quyền, network error | Dữ liệu đúng đối tượng, audit, action có feedback | Users mobile render, guard guest đạt |
 | R16 · Dashboard và fraud | B9, B11 | Kỳ có/rỗng dữ liệu, filter thời gian, evidence, table dài | Giá trị và format nhất quán, layout không cắt | Dashboard Partner/Admin render, chart Admin ở trạng thái rỗng |
+
+### Phase 10 · AI và ST-AI-13
+
+| Kịch bản | Kết quả cần giữ |
+| --- | --- |
+| Trợ lý và trợ lý khách sạn | Loading, timeout/lỗi quyền, retry, nguồn, chuyển tiếp và consent theo dữ liệu hiện hành. |
+| Gợi ý, tóm tắt và dự báo | Độ phù hợp, cỡ mẫu, trạng thái thiếu dữ liệu, phiên bản phương pháp, quyền đọc và luồng xác nhận giá. |
+| Cảnh báo | Lọc từng mức LOW/MEDIUM/HIGH, trạng thái rỗng, điểm ưu tiên, bản ghi nguồn khả dụng/không còn, cập nhật lịch sử và thông báo. |
+| Quyền và cập nhật | Khách nhận 401, Owner/Admin thiếu quyền nhận 403, Admin đủ quyền nhận realtime và có thể tải lại. Mỗi thao tác dùng đúng revision và điều kiện nghiệp vụ. |
+
+Kết quả và giới hạn theo [báo cáo Phase 10](phase-10-ai/README.md).
 | R17 · Responsive và locale | Mọi batch | 320/390/768/1024/1440 px, zoom 200%, font scale native, VI/EN/tiền tệ | Không tràn, CTA tiếp cận được, nhãn rõ và dropdown đúng vị trí | 390/1440 px đại diện, đã thấy tab desktop ellipsis |
 | R18 · Accessibility | Mọi batch | Tab/Shift+Tab, Enter/Esc, focus modal và return focus, VoiceOver/TalkBack, giảm chuyển động | Điều khiển có role/label, thứ tự đọc rõ, focus thấy được | Source có một phần role/label. Chưa test AT/KBD đầy đủ |
 | R19 · Trạng thái, form và thiết bị | Mọi batch | Tạo empty/loading/error/success, bật bàn phím, quyền camera/location deny, offline/retry | Hành động hồi phục hữu ích, không mất dữ liệu, loading có trạng thái | State source đã lập danh mục. Nhiều nhánh cần test người dùng |

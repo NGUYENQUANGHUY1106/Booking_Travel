@@ -106,7 +106,7 @@ export function TravelPlannerCard({ bookingId }: { bookingId: string }) {
             }}
           />
           {plan.isError ? (
-            <T accessibilityRole="alert">{bookingErrorMessage(plan.error)}</T>
+            <T accessibilityRole="alert" style={{ color: color.danger }}>{bookingErrorMessage(plan.error)}</T>
           ) : null}
           {result ? (
             <>
@@ -114,8 +114,8 @@ export function TravelPlannerCard({ bookingId }: { bookingId: string }) {
                 {result.hotelName} · {dateLabel(result.checkIn)} –{" "}
                 {dateLabel(result.checkOut)}
               </T>
-              <T>
-                {result.generatedBy === "GEMINI"
+              <T style={{ ...typography.caption, color: color.ai }}>
+                Nguồn lịch trình · {result.generatedBy === "GEMINI"
                   ? "Gợi ý từ Gemini"
                   : "Lịch trình cơ bản"}{" "}
                 · Giờ địa phương

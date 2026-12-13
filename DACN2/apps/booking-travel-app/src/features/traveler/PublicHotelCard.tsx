@@ -63,7 +63,6 @@ export function PublicHotelCard({
     <View style={[styles.card, compact && styles.cardCompact]}>
       <ControlPressable
         accessibilityRole="button"
-        accessibilityLabel={`Xem ${hotel.name}`}
         disabled={opening}
         onPress={open}
         style={({ pressed }) => [pressed && styles.pressed]}

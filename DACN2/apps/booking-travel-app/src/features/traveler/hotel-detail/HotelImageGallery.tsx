@@ -1,10 +1,9 @@
 import { ControlPressable } from '@/components/control';
 import { color } from '@/theme';
 import { useRef, useState } from "react";
+import { ActivityIndicator, Modal } from '@/components/feedback';
 import {
-  ActivityIndicator,
   Image,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,

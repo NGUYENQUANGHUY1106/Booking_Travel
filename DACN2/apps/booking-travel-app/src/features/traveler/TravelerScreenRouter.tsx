@@ -1,7 +1,8 @@
 import { RoomWatchesScreen } from './RoomWatchesScreen';
 import { TravelHistoryScreen } from './TravelHistoryScreen';
 import { color, radius, space, typography } from '@/theme';
-import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { Image, StyleSheet, View } from 'react-native';
 
 import { AccountScreen, type AccountScreenId } from './AccountScreens';
 import { AiScreen, type AiScreenId } from './AiScreens';

@@ -1,3 +1,5 @@
+import { color, radius, space, typography } from "@/theme";
+import { View } from "react-native";
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/services/api-client';
@@ -45,7 +47,7 @@ export function PriceInsightCard({ quote }: { quote: ServerBookingQuote }) {
 
   return (
     <Card>
-      <T weight="semibold">Phân tích giá</T>
+      <T accessibilityRole="header" weight="semibold" style={typography.heading}>Phân tích giá</T>
       {!requested ? <Button secondary compact label="Xem phân tích giá" onPress={() => setRequested(true)} /> : null}
       {query.isFetching ? <T accessibilityLiveRegion="polite">Đang đối chiếu lịch sử giá…</T> : null}
       {query.isError ? (
@@ -56,10 +58,13 @@ export function PriceInsightCard({ quote }: { quote: ServerBookingQuote }) {
       ) : null}
       {data ? (
         <>
-          <T style={{ color: colors.primaryDark }} weight="semibold">
-            {data.status === 'READY' ? LABELS[data.label] : 'Chưa đủ lịch sử giá'}
-          </T>
-          <T>Giá hiện tại mỗi phòng mỗi đêm: {money(data.currentNightly)}</T>
+          <View style={{ backgroundColor: color.surfaceSubtle, borderRadius: radius.md, padding: space.md, gap: space.xs }}>
+            <T style={{ color: colors.primaryDark }} weight="semibold">
+              {data.status === 'READY' ? LABELS[data.label] : 'Chưa đủ lịch sử giá'}
+            </T>
+            <T>Giá hiện tại mỗi phòng mỗi đêm</T>
+            <T weight="semibold" style={{ ...typography.heading, fontVariant: ["tabular-nums"] }}>{money(data.currentNightly)}</T>
+          </View>
           {data.status === 'READY' ? (
             <>
               <T>Khoảng thường thấy: {money(data.typicalRange.lower)} – {money(data.typicalRange.upper)}</T>

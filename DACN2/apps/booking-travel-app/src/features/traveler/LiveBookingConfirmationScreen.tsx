@@ -57,6 +57,7 @@ export function LiveBookingConfirmationScreen() {
             </T>
             <View
               accessible
+              accessibilityRole="image"
               accessibilityLabel={`Mã QR nhận phòng ${confirmation.data.booking.code}`}
               style={{
                 backgroundColor: color.surface,

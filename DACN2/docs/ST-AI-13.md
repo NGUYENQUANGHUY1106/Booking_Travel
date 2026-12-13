@@ -1,5 +1,7 @@
 # ST-AI-13 — Cảnh báo bất thường cho Admin
 
+Phase 10 cập nhật hàng đợi, chi tiết, thông báo và lịch sử điều tra trong app. Xem [giao diện, mapping mức rủi ro và kết quả kiểm thử](ui-overhaul/phase-10-ai/README.md#st-ai-13--trước-và-sau).
+
 ## Phạm vi và dữ liệu nguồn
 
 Đây là bộ **quy tắc hỗ trợ điều tra**, không phải xác suất gian lận hay quyết định xử phạt. Không có hành động tự khóa tài khoản, ẩn khách sạn/review, hủy booking, sửa payment/refund hoặc thay đổi doanh thu. Admin cần mở bản ghi nguồn và tự xác minh trước khi dùng các workflow quản trị hiện có. Mô hình AI chưa được cấu hình hoặc kiểm định; API trả `engine: RULES_ONLY`, `modelAvailable: false`.

@@ -7,9 +7,9 @@ import { uploadAsync, FileSystemUploadType } from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import { router } from "expo-router";
+import { Modal } from '@/components/feedback';
 import {
   Image,
-  Modal,
   Platform,
   StyleSheet,
   View,

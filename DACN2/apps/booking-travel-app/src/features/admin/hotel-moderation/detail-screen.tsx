@@ -1,7 +1,11 @@
+import { ValidationMessage } from "@/components/control";
+import { useControlFocus } from "@/theme/control-focus";
+import { color, radius, space } from "@/theme";
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Modal } from '@/components/feedback';
+import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { absoluteMediaUrl } from '@/services/media-url';
@@ -36,6 +40,7 @@ export function HotelApprovalDetailScreen({ id }: { id: string }) {
   const invalidate = useInvalidateHotelReview();
   const [dialog, setDialog] = useState<{ decision: HotelDecision; requestId: string } | null>(null);
   const [reason, setReason] = useState('');
+  const { ring, ...reasonFocus } = useControlFocus();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
@@ -97,19 +102,19 @@ export function HotelApprovalDetailScreen({ id }: { id: string }) {
       <AdminText weight="bold" style={styles.dialogTitle}>{dialog?.decision === 'APPROVE' ? 'Xác nhận duyệt chỗ ở' : 'Xác nhận từ chối hồ sơ'}</AdminText>
       <AdminText style={styles.body}>{snapshot?.name} · Bản nộp số {item?.version}</AdminText>
       <AdminText style={styles.body}>Kiểm tra ảnh, vị trí, hạng phòng, tiện ích và chính sách của đúng bản nộp trước khi xác nhận. Quyết định và người thực hiện được ghi vào audit.</AdminText>
-      {dialog?.decision === 'REJECT' ? <View style={styles.reasonWrap}><AdminText weight="semibold">Lý do từ chối *</AdminText><TextInput accessibilityLabel="Lý do từ chối" autoFocus multiline placeholder="Nêu thông tin cần chủ khách sạn sửa" value={reason} onChangeText={setReason} style={styles.reasonInput} /></View> : null}
-      {error ? <View accessibilityRole="alert"><AdminText style={styles.error}>{error}</AdminText></View> : null}
+      {dialog?.decision === 'REJECT' ? <View style={styles.reasonWrap}><AdminText weight="semibold">Lý do từ chối *</AdminText><TextInput {...reasonFocus} accessibilityLabel="Lý do từ chối" autoFocus multiline placeholder="Nêu thông tin cần chủ khách sạn sửa" value={reason} onChangeText={setReason} style={[styles.reasonInput, ring]} /></View> : null}
+      {error ? <ValidationMessage>{error}</ValidationMessage> : null}
       <View style={styles.actions}><AdminButton label={conflict ? 'Về hàng chờ' : 'Hủy'} variant="outline" disabled={busy} onPress={() => { setDialog(null); if (conflict) router.replace(queueHref); }} /><AdminButton label={busy ? 'Đang xử lý...' : dialog?.decision === 'APPROVE' ? 'Xác nhận duyệt' : 'Xác nhận từ chối'} variant={dialog?.decision === 'REJECT' ? 'danger' : 'primary'} disabled={busy || conflict || (dialog?.decision === 'APPROVE' && !item?.evidence.canApprove)} onPress={() => void submit()} /></View>
     </View></ScrollView></KeyboardAvoidingView></Modal>
   </AdminPage>;
 }
 
 const styles = StyleSheet.create({
-  label: { color: '#475569', fontSize: 12 }, body: { color: '#475569', fontSize: 13, lineHeight: 20 }, error: { color: '#B91C1C', fontSize: 13, lineHeight: 19 }, good: { color: '#15803D', fontSize: 13 },
-  typeBadge: { color: ADMIN_COLORS.primary, backgroundColor: '#EFF6FF', borderRadius: 14, paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden', fontSize: 12, alignSelf: 'flex-start' },
+  label: { color: color.muted, fontSize: 12 }, body: { color: color.muted, fontSize: 13, lineHeight: 20 }, error: { color: color.danger, fontSize: 13, lineHeight: 19 }, good: { color: color.success, fontSize: 13 },
+  typeBadge: { color: ADMIN_COLORS.primary, backgroundColor: color.primarySoft, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden', fontSize: 12, alignSelf: 'flex-start' },
   columns: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' }, columnsNarrow: { flexDirection: 'column' }, column: { flex: 1, gap: 16, minWidth: 0 }, columnNarrow: { width: '100%' },
   cover: { width: '100%', height: 190, borderRadius: 10 }, photos: { flexDirection: 'row', gap: 8 }, photo: { width: 115, height: 85, borderRadius: 8 }, room: { gap: 6, borderBottomWidth: 1, borderBottomColor: ADMIN_COLORS.border, paddingBottom: 12 }, check: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   decisionBar: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }, decisionCopy: { flex: 1, minWidth: 220, gap: 4 }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  viewer: { flex: 1, backgroundColor: '#101827', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 16 }, viewerTitle: { color: '#FFFFFF', fontSize: 17 }, viewerImage: { width: '100%', flex: 1, maxHeight: 600 }, viewerActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.48)' }, dialogScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16 }, dialog: { width: '100%', maxWidth: 460, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 20, gap: 14 }, dialogTitle: { fontSize: 20 }, reasonWrap: { gap: 7 }, reasonInput: { minHeight: 100, borderWidth: 1, borderColor: ADMIN_COLORS.border, borderRadius: 8, padding: 10, textAlignVertical: 'top', color: '#111827', fontFamily: ADMIN_FONT.regular },
+  viewer: { flex: 1, backgroundColor: color.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 16 }, viewerTitle: { color: color.surface, fontSize: 17 }, viewerImage: { width: '100%', flex: 1, maxHeight: 600 }, viewerActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  overlay: { flex: 1, backgroundColor: color.scrim }, dialogScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16 }, dialog: { width: '100%', maxWidth: 460, backgroundColor: color.surface, borderRadius: radius.overlay, padding: space.xl, gap: space.lg }, dialogTitle: { fontSize: 20 }, reasonWrap: { gap: 7 }, reasonInput: { minHeight: 100, borderWidth: 1, borderColor: color.borderControl, borderRadius: radius.md, padding: space.md, textAlignVertical: 'top', color: color.foreground, fontFamily: ADMIN_FONT.regular },
 });

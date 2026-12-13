@@ -2,7 +2,8 @@ import { ValidationMessage } from "@/components/control";
 import { color, space, typography } from "@/theme";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator } from '@/components/feedback';
+import { View } from "react-native";
 
 import {
   canUseWishlist,

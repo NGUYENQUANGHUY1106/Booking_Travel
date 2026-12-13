@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal } from '@/components/feedback';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { color, radius, space, touchTarget, typography } from '@/theme';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -44,8 +45,8 @@ function DatePicker({ value, onChange, label }: { value: string; onChange: (valu
   const count = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
   const move = (delta: number) => setMonth(new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + delta, 1)).toISOString().slice(0, 7));
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${shortDate(value)}`} onPress={() => setOpen(true)} style={styles.dateButton}>
-      <Text style={styles.fieldValue}>{shortDate(value)}</Text><Text style={styles.hint}>Chạm để chọn ngày</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${shortDate(value)} Chạm để chọn ngày`} onPress={() => setOpen(true)} style={styles.dateButton}>
+      <Text style={styles.fieldValue}>{shortDate(value)}{" "}</Text><Text style={styles.hint}>Chạm để chọn ngày</Text>
     </Pressable>
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
       <View style={styles.modalBackdrop}><View accessibilityRole="dialog" accessibilityViewIsModal style={styles.calendar}>

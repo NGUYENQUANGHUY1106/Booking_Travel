@@ -1,8 +1,10 @@
+import { useReducedMotion } from "@/theme/use-reduced-motion";
 import { OwnerWorkspace } from '@/features/hotel-owner/navigation/OwnerWorkspace';
 import { Redirect, Stack, usePathname, type Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Text, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { AppState, Text, View } from 'react-native';
 
 import { OwnerButton, OwnerScaffold } from '@/features/hotel-owner/components';
 import { ownerColors } from '@/features/hotel-owner/styles/tokens';
@@ -12,6 +14,7 @@ import { responseStatus } from '@/features/hotel-owner/dashboard/queries';
 import { clearOwnerDashboardCache } from '@/features/hotel-owner/dashboard/model';
 
 export default function HotelOwnerLayout() {
+  const reducedMotion = useReducedMotion();
   const pathname = usePathname();
   const client = useQueryClient();
   const session = useTravelerStore((state) => state.session);
@@ -91,7 +94,7 @@ export default function HotelOwnerLayout() {
   return (
     <OwnerWorkspace>
       <Stack
-        screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+        screenOptions={{ headerShown: false, animation: reducedMotion ? 'none' : 'slide_from_right' }}
       />
     </OwnerWorkspace>
   );
