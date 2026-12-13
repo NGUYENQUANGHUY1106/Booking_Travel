@@ -82,3 +82,9 @@ Chạy `npm.cmd run dev:mobile`, nhấn `w`, rồi mở `http://localhost:8081/d
 - Modal giữ React Native Modal và callback `onRequestClose`. Dùng token scrim, surface và radius. Hộp thoại xác nhận giữ lý do, lỗi và trạng thái bận. Với overlay custom, kiểm tra Escape, focus khi đóng, scroll và vùng chạm trên thiết bị.
 - Empty state có heading, mô tả và hành động hồi phục khi được cung cấp. Skeleton giữ nhãn tải và trạng thái busy. Hiển thị loading/empty/success theo dữ liệu và callback hiện có.
 - [Kiểm kê component, hợp đồng và nơi gọi](COMPONENT_INVENTORY.md).
+
+## Phase 10 · Nguồn AI và mức độ cảnh báo
+
+- Dùng nền semantic AI cho giải thích, nguồn và nội dung do trợ lý đề xuất. Giữ nhãn nguồn và trạng thái dạng chữ ngay cả khi thiếu dữ liệu hoặc đang dùng fallback.
+- ST-AI-13 hiển thị nhãn và điểm ưu tiên riêng. Ba giá trị API `LOW`, `MEDIUM`, `HIGH` lần lượt dùng `risk.low`, `risk.medium`, `risk.high`. Token `risk.critical` còn dành cho use case có giá trị Critical trong hợp đồng.
+- Dùng bề mặt trung tính cho phần lớn danh sách. Màu chỉ hỗ trợ nhãn, sai số hoặc trạng thái nghiệp vụ. [Audit và kết quả kiểm thử](phase-10-ai/README.md).

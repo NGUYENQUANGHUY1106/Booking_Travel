@@ -1,6 +1,7 @@
 import { router, type Href, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { OwnerButton, OwnerScaffold } from '@/features/hotel-owner/components';
 import { ownerColors } from '@/features/hotel-owner/styles/tokens';

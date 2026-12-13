@@ -1,14 +1,17 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import * as Location from 'expo-location';
 import { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { AuthAction, AuthFrame } from '@/features/auth/AuthFrame';
+import { ControlPressable, ValidationMessage } from '@/components/control';
+import { color, radius, semantic, space, touchTarget, typography } from '@/theme';
 
 import { isAdminDemoEnabled } from '@/features/admin/session';
 import { authApi, getAuthErrorMessage, type UserRole } from '@/features/auth';
 
 import { useTravelerStore } from './store';
 import { colors } from './theme';
-import { Button, Card, Chip, Field, T, TravelerScaffold } from './ui';
+import { Button, Card, Chip, Field, T } from './ui';
 
 export type AuthScreenId = 'splash' | 'onboarding' | 'role-entry' | 'welcome' | 'login' | 'register' | 'otp' | 'forgot' | 'reset' | 'profile-setup' | 'preferences-setup' | 'location-permission';
 
@@ -31,6 +34,8 @@ const TITLES: Record<AuthScreenId, string> = {
   'location-permission': 'Cho phép truy cập vị trí',
 };
 
+type AuthField = 'email' | 'name' | 'password' | 'confirmPassword' | 'code' | 'terms';
+
 const INTRO_IMAGES = [
   require('./assets/a83c5.png'),
   require('./assets/a6086.png'),
@@ -40,12 +45,12 @@ const INTRO_IMAGES = [
 function IntroCard({ title = 'Khám phá hành trình của bạn', imageIndex = 0 }: { title?: string; imageIndex?: number }) {
   const image = INTRO_IMAGES[Math.min(Math.max(imageIndex, 0), INTRO_IMAGES.length - 1)];
   return (
-    <View style={{ width: '100%', gap: 16 }}>
+    <View style={styles.intro}>
       <Image
         accessibilityLabel="Ảnh minh họa du lịch"
         resizeMode="cover"
         source={image}
-        style={{ width: '100%', height: 230, borderRadius: 18 }}
+        style={styles.introPhoto}
       />
       <Card>
         <T weight="semibold" style={{ fontSize: 16 }}>
@@ -82,7 +87,9 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState(id === 'register' ? '' : (profile.name ?? ''));
   const [code, setCode] = useState('');
-  const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState<{ message: string; field?: AuthField }>();
+  const setError = (message: string, field?: AuthField) => setFeedback(message ? { message, field } : undefined);
+  const fieldError = (field: AuthField) => feedback?.field === field ? feedback.message : undefined;
   const [showPassword, setShowPassword] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [registerAsOwner, setRegisterAsOwner] = useState(returnTo === '/owner-application');
@@ -118,8 +125,8 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
   const submitLogin = async () => {
     const identifier = email.trim();
     const loginPassword = password;
-    if (identifier.length < 3) return setError('Vui lòng nhập email hoặc số điện thoại.');
-    if (!loginPassword) return setError('Vui lòng nhập mật khẩu.');
+    if (identifier.length < 3) return setError('Vui lòng nhập email hoặc số điện thoại.', 'email');
+    if (!loginPassword) return setError('Vui lòng nhập mật khẩu.', 'password');
 
     setError('');
     setLoginBusy(true);
@@ -145,11 +152,11 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
   const submitRegister = async () => {
     const normalizedEmail = email.trim().toLowerCase();
     const normalizedName = name.trim();
-    if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) return setError('Vui lòng nhập email hợp lệ.');
-    if (normalizedName.length < 2) return setError('Họ và tên cần ít nhất 2 ký tự.');
-    if (password.length < 8) return setError('Mật khẩu cần ít nhất 8 ký tự.');
-    if (password !== confirmPassword) return setError('Mật khẩu xác nhận không khớp.');
-    if (!accepted) return setError('Bạn cần đồng ý điều khoản để đăng ký.');
+    if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) return setError('Vui lòng nhập email hợp lệ.', 'email');
+    if (normalizedName.length < 2) return setError('Họ và tên cần ít nhất 2 ký tự.', 'name');
+    if (password.length < 8) return setError('Mật khẩu cần ít nhất 8 ký tự.', 'password');
+    if (password !== confirmPassword) return setError('Mật khẩu xác nhận không khớp.', 'confirmPassword');
+    if (!accepted) return setError('Bạn cần đồng ý điều khoản để đăng ký.', 'terms');
 
     setError('');
     setRegisterBusy(true);
@@ -178,7 +185,7 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
     if (!currentVerificationSessionId) {
       return setError('Không tìm thấy phiên xác thực. Vui lòng đăng ký lại.');
     }
-    if (!/^\d{6}$/.test(code)) return setError('Vui lòng nhập đúng 6 chữ số OTP.');
+    if (!/^\d{6}$/.test(code)) return setError('Vui lòng nhập đúng 6 chữ số OTP.', 'code');
 
     setError('');
     setNotice('');
@@ -219,7 +226,7 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
   const submitForgotPassword = async () => {
     const normalizedEmail = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
-      return setError('Vui lòng nhập email hợp lệ.');
+      return setError('Vui lòng nhập email hợp lệ.', 'email');
     }
 
     setError('');
@@ -241,9 +248,9 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
     if (!currentResetSessionId) {
       return setError('Không tìm thấy phiên đặt lại mật khẩu. Vui lòng yêu cầu mã OTP mới.');
     }
-    if (!/^\d{6}$/.test(code)) return setError('Vui lòng nhập đúng 6 chữ số OTP.');
-    if (password.length < 8) return setError('Mật khẩu mới cần ít nhất 8 ký tự.');
-    if (password !== confirmPassword) return setError('Mật khẩu xác nhận không khớp.');
+    if (!/^\d{6}$/.test(code)) return setError('Vui lòng nhập đúng 6 chữ số OTP.', 'code');
+    if (password.length < 8) return setError('Mật khẩu mới cần ít nhất 8 ký tự.', 'password');
+    if (password !== confirmPassword) return setError('Mật khẩu xác nhận không khớp.', 'confirmPassword');
 
     setError('');
     setResetBusy(true);
@@ -268,25 +275,24 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
   if (id === 'splash' || id === 'onboarding' || id === 'role-entry' || id === 'welcome') {
     const introTitle = id === 'onboarding' ? ['Khám phá hành trình của bạn', 'Tìm chỗ nghỉ phù hợp', 'Đặt phòng thật dễ dàng'][slide] : undefined;
     return (
-      <TravelerScaffold title={TITLES[id]}>
+      <AuthFrame title={TITLES[id]}>
         <IntroCard
           title={introTitle}
           imageIndex={id === 'onboarding' ? slide : id === 'welcome' ? 2 : id === 'role-entry' ? 1 : 0}
         />
         {id === 'onboarding' ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+          <View style={styles.steps}>
             {[0, 1, 2].map((value) => (
-              <Pressable
-                accessibilityLabel={`Trang ${value + 1}`}
+              <ControlPressable
+                accessibilityRole="button"
+                accessibilityLabel={'Trang ' + (value + 1)}
+                accessibilityState={{ selected: value === slide }}
                 key={value}
                 onPress={() => setSlide(value)}
-                style={{
-                  height: 8,
-                  width: value === slide ? 24 : 8,
-                  borderRadius: 4,
-                  backgroundColor: value === slide ? colors.primary : colors.line,
-                }}
-              />
+                style={styles.stepControl}
+              >
+                <View style={[styles.stepDot, value === slide && styles.stepActive]} />
+              </ControlPressable>
             ))}
           </View>
         ) : null}
@@ -298,25 +304,31 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
         {adminDemoEnabled && (id === 'splash' || id === 'role-entry') ? <Button label="Đăng nhập Admin (demo)" secondary onPress={() => router.push('/auth/admin-demo' as Href)} /> : null}
         {id === 'welcome' ? <Button label="Tạo tài khoản" secondary onPress={() => authRoute('register')} /> : null}
         {id === 'welcome' ? (
-          <Pressable
-            onPress={() => {
-              login('demo@bookingtravel.vn');
-              complete();
-            }}
-          >
-            <T style={{ textAlign: 'center', color: colors.primary }}>Khám phá bằng tài khoản demo</T>
-          </Pressable>
+          <AuthAction label="Khám phá bằng tài khoản demo" onPress={() => {
+            login('demo@bookingtravel.vn');
+            complete();
+          }} />
         ) : null}
-      </TravelerScaffold>
+      </AuthFrame>
     );
   }
 
   if (id === 'login' || id === 'register' || id === 'forgot' || id === 'reset') {
+    const description = {
+      login: 'Dùng email hoặc số điện thoại đã đăng ký để tiếp tục.',
+      register: 'Tạo tài khoản và xác thực email để bắt đầu.',
+      forgot: 'Nhập email đã đăng ký. Trong môi trường local, mã OTP được in tại terminal backend.',
+      reset: 'Nhập mã OTP dành cho ' + (verificationEmail ?? 'email của bạn') + ' và tạo mật khẩu mới.',
+    }[id];
+    const busy = loginBusy || registerBusy || forgotBusy || resetBusy;
     return (
-      <TravelerScaffold title={TITLES[id]} background={colors.background}>
-        {id !== 'reset' ? <Field error={error && !email.trim() ? error : undefined} keyboardType={id === 'login' ? 'default' : 'email-address'} label={id === 'login' ? 'Email hoặc số điện thoại' : 'Email'} onChangeText={setEmail} placeholder={id === 'login' ? 'traveler@bookingtravel.vn' : 'quang@example.com'} value={email} /> : null}
+      <AuthFrame title={TITLES[id]} photo description={description}>
+        {id === 'register' ? <Field autoComplete="name" error={fieldError('name')} label="Họ và tên" onChangeText={setName} placeholder="Nguyễn Minh Quang" value={name} /> : null}
+        {id !== 'reset' ? <Field autoComplete={id === 'login' ? 'username' : 'email'} error={fieldError('email')} keyboardType={id === 'login' ? 'default' : 'email-address'} label={id === 'login' ? 'Email hoặc số điện thoại' : 'Email'} onChangeText={setEmail} placeholder={id === 'login' ? 'Email hoặc số điện thoại' : 'ban@example.com'} value={email} /> : null}
         {id === 'reset' ? (
           <Field
+            autoComplete="one-time-code"
+            error={fieldError('code')}
             keyboardType="number-pad"
             label="Mã OTP"
             maxLength={6}
@@ -327,38 +339,39 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
         ) : null}
         {id === 'login' || id === 'register' || id === 'reset' ? (
           <>
-            <Field label={id === 'reset' ? 'Mật khẩu mới' : 'Mật khẩu'} onChangeText={setPassword} placeholder="••••••••" secureTextEntry={!showPassword} value={password} />
-            <Pressable onPress={() => setShowPassword(!showPassword)}>
-              <T style={{ color: colors.primary, textAlign: 'right' }}>{showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}</T>
-            </Pressable>
+            <Field autoComplete={id === 'login' ? 'current-password' : 'new-password'} error={fieldError('password')} label={id === 'reset' ? 'Mật khẩu mới' : 'Mật khẩu'} onChangeText={setPassword} placeholder="••••••••" secureTextEntry={!showPassword} value={password} />
+            <View style={styles.passwordActions}>
+              <AuthAction label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} pressed={showPassword} onPress={() => setShowPassword((visible) => !visible)} />
+              {id === 'login' ? <AuthAction label="Quên mật khẩu?" onPress={() => authRoute('forgot')} /> : null}
+            </View>
           </>
         ) : null}
         {id === 'register' ? (
           <>
-            <Field label="Xác nhận mật khẩu" onChangeText={setConfirmPassword} secureTextEntry={!showPassword} value={confirmPassword} />
-            <Field label="Họ và tên" onChangeText={setName} placeholder="Nguyễn Minh Quang" value={name} />
+            <Field autoComplete="new-password" error={fieldError('confirmPassword')} label="Xác nhận mật khẩu" onChangeText={setConfirmPassword} secureTextEntry={!showPassword} value={confirmPassword} />
             <Button compact label={registerAsOwner ? '✓ Đăng ký trở thành Chủ khách sạn' : 'Đăng ký trở thành Chủ khách sạn'} onPress={() => setRegisterAsOwner((value) => !value)} secondary />
             {registerAsOwner ? <Card><T style={{ color: colors.gray, lineHeight: 20 }}>Sau khi xác minh tài khoản, bạn sẽ nhập tên, địa chỉ, số liên hệ, ảnh khách sạn và giấy tờ để Admin duyệt. Khi được duyệt, bạn tiếp tục thêm phòng và hoàn thiện đăng tin.</T></Card> : null}
-            <Chip label={accepted ? '✓ Đồng ý điều khoản' : 'Đồng ý điều khoản'} selected={accepted} onPress={() => setAccepted(!accepted)} />
+            <View style={styles.terms}>
+              <ControlPressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: accepted }}
+                aria-checked={accepted}
+                onPress={() => setAccepted(!accepted)}
+                style={styles.checkboxRow}
+              >
+                <View style={[styles.checkbox, accepted && styles.checkboxChecked]}>
+                  {accepted ? <T aria-hidden style={styles.check}>✓</T> : null}
+                </View>
+                <T>Đồng ý điều khoản</T>
+              </ControlPressable>
+              {fieldError('terms') ? <ValidationMessage>{fieldError('terms')}</ValidationMessage> : null}
+            </View>
           </>
         ) : null}
-        {id === 'reset' ? <Field label="Xác nhận mật khẩu mới" onChangeText={setConfirmPassword} secureTextEntry={!showPassword} value={confirmPassword} /> : null}
-        <Card>
-          <T weight="semibold" style={{ fontSize: 16 }}>
-            {id === 'forgot' ? 'Khôi phục tài khoản' : id === 'reset' ? 'Xác thực đặt lại mật khẩu' : 'Bảo mật tài khoản'}
-          </T>
-          <T style={{ color: colors.gray, lineHeight: 20 }}>
-            {id === 'forgot'
-              ? 'Nhập email đã đăng ký. Trong môi trường local, mã OTP sẽ được in tại terminal backend.'
-              : id === 'reset'
-                ? `Nhập mã OTP đã tạo cho ${verificationEmail ?? 'email của bạn'} và mật khẩu mới.`
-                : 'Thông tin cá nhân được lưu an toàn. Bạn có thể cập nhật bất cứ lúc nào.'}
-          </T>
-        </Card>
-        {error ? <T style={{ color: colors.error }}>{error}</T> : null}
+        {id === 'reset' ? <Field autoComplete="new-password" error={fieldError('confirmPassword')} label="Xác nhận mật khẩu mới" onChangeText={setConfirmPassword} secureTextEntry={!showPassword} value={confirmPassword} /> : null}
+        {feedback && !feedback.field ? <ValidationMessage accessibilityRole="alert">{feedback.message}</ValidationMessage> : null}
         <Button
-          compact
-          disabled={loginBusy || registerBusy || forgotBusy || resetBusy}
+          disabled={busy}
           label={
             registerBusy
               ? 'Đang tạo tài khoản...'
@@ -390,41 +403,31 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
           <>
             <Button compact label="Tạo tài khoản mới" onPress={() => authRoute('register', returnTo === '/owner-application' ? { returnTo } : {})} secondary />
             {adminDemoEnabled ? <Button compact label="Đăng nhập Admin (demo)" onPress={() => router.push('/auth/admin-demo' as Href)} secondary /> : null}
-            <Pressable onPress={() => authRoute('forgot')}>
-              <T style={{ color: colors.primary, textAlign: 'center' }}>Quên mật khẩu?</T>
-            </Pressable>
           </>
         ) : null}
-      </TravelerScaffold>
+      </AuthFrame>
     );
   }
 
   if (id === 'otp')
     return (
-      <TravelerScaffold title={TITLES[id]}>
-        <Field error={error} keyboardType="number-pad" label="Mã xác thực" maxLength={6} onChangeText={setCode} placeholder="Nhập 6 chữ số" value={code} />
-        <Card>
-          <T weight="semibold">Xác thực tài khoản</T>
-          <T style={{ color: colors.gray }}>Mã OTP đã được tạo cho {verificationEmail ?? 'email của bạn'}. Trong môi trường local, mã được in tại terminal đang chạy backend.</T>
-        </Card>
-        {notice ? <T style={{ color: colors.primary }}>{notice}</T> : null}
+      <AuthFrame title={TITLES[id]} photo description={'Mã OTP đã được tạo cho ' + (verificationEmail ?? 'email của bạn') + '. Trong môi trường local, mã được in tại terminal backend.'}>
+        <Field autoComplete="one-time-code" error={fieldError('code')} keyboardType="number-pad" label="Mã xác thực" maxLength={6} onChangeText={setCode} placeholder="Nhập 6 chữ số" value={code} />
+        {feedback && !feedback.field ? <ValidationMessage accessibilityRole="alert">{feedback.message}</ValidationMessage> : null}
+        {notice ? <View style={styles.notice}><T accessibilityLiveRegion="polite" style={styles.noticeText}>{notice}</T></View> : null}
         {!currentVerificationSessionId ? <Button label="Quay lại đăng ký" onPress={() => authRoute('register', returnTo === '/owner-application' ? { returnTo } : {})} secondary /> : null}
         <Button disabled={verifyBusy || resendBusy || !currentVerificationSessionId} label={verifyBusy ? 'Đang xác thực...' : 'Xác thực'} onPress={submitOtp} />
-        <Pressable
+        <AuthAction
+          label={resendBusy ? 'Đang gửi lại...' : 'Gửi lại mã'}
           disabled={verifyBusy || resendBusy || !currentVerificationSessionId}
           onPress={resendOtp}
-          style={{
-            opacity: verifyBusy || resendBusy || !currentVerificationSessionId ? 0.5 : 1,
-          }}
-        >
-          <T style={{ color: colors.primary, textAlign: 'center' }}>{resendBusy ? 'Đang gửi lại...' : 'Gửi lại mã'}</T>
-        </Pressable>
-      </TravelerScaffold>
+        />
+      </AuthFrame>
     );
 
   if (id === 'profile-setup')
     return (
-      <TravelerScaffold title={TITLES[id]}>
+      <AuthFrame title={TITLES[id]}>
         <Field label="Tên hiển thị" onChangeText={setName} value={name} />
         <Card>
           <T weight="semibold">Điểm đến yêu thích</T>
@@ -437,12 +440,12 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
             authRoute('preferences-setup');
           }}
         />
-      </TravelerScaffold>
+      </AuthFrame>
     );
 
   if (id === 'preferences-setup')
     return (
-      <TravelerScaffold title={TITLES[id]}>
+      <AuthFrame title={TITLES[id]}>
         <Card>
           <T weight="semibold">Bạn thích chuyến đi như thế nào?</T>
           <T style={{ color: colors.gray }}>Chọn sở thích để nhận gợi ý phù hợp.</T>
@@ -459,7 +462,7 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
             authRoute('location-permission');
           }}
         />
-      </TravelerScaffold>
+      </AuthFrame>
     );
 
   const requestLocation = async () => {
@@ -480,8 +483,8 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
   };
 
   return (
-    <TravelerScaffold title={TITLES[id]} footer={<Button disabled={permissionBusy} label={permissionBusy ? 'Đang yêu cầu quyền...' : 'Cho phép vị trí'} onPress={requestLocation} />}>
-      <Card style={{ backgroundColor: '#DCEAFF', paddingVertical: 24 }}>
+    <AuthFrame title={TITLES[id]}>
+      <Card style={{ backgroundColor: semantic.info.surface, paddingVertical: space.xxl }}>
         <T style={{ color: colors.primary, fontSize: 30 }}>⌖</T>
         <T weight="semibold" style={{ fontSize: 18 }}>
           Quyền vị trí
@@ -498,10 +501,26 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
         <T style={{ color: colors.gray }}>Đà Nẵng · Hội An · Nha Trang · Phú Quốc</T>
       </Card>
       {permissionError ? (
-        <T accessibilityRole="alert" style={{ color: colors.error }}>
-          {permissionError}
-        </T>
+        <ValidationMessage accessibilityRole="alert">{permissionError}</ValidationMessage>
       ) : null}
-    </TravelerScaffold>
+      <Button disabled={permissionBusy} label={permissionBusy ? 'Đang yêu cầu quyền...' : 'Cho phép vị trí'} onPress={requestLocation} />
+    </AuthFrame>
   );
 }
+
+const styles = StyleSheet.create({
+  intro: { width: '100%', gap: space.md },
+  introPhoto: { width: '100%', aspectRatio: 1.8, borderRadius: radius.lg },
+  steps: { flexDirection: 'row', justifyContent: 'center' },
+  stepControl: { width: touchTarget.standard, height: touchTarget.standard, justifyContent: 'center', alignItems: 'center' },
+  stepDot: { width: space.sm, height: space.sm, borderRadius: radius.round, backgroundColor: color.borderControl },
+  stepActive: { width: space.xxl, backgroundColor: color.primary },
+  passwordActions: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
+  terms: { gap: space.xs },
+  checkboxRow: { minHeight: touchTarget.standard, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radius.md },
+  checkbox: { width: space.xl, height: space.xl, borderWidth: 1, borderColor: color.borderControl, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  checkboxChecked: { backgroundColor: color.primary, borderColor: color.primary },
+  check: { color: color.primaryForeground },
+  notice: { padding: space.md, borderRadius: radius.md, backgroundColor: semantic.success.surface },
+  noticeText: { ...typography.label, color: semantic.success.text },
+});

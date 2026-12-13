@@ -1,3 +1,4 @@
+import { color, space, typography } from "@/theme";
 import { View } from "react-native";
 import {
   useDisplayPreferences,
@@ -14,10 +15,10 @@ export function DisplayPreferencesScreen() {
   const loading = Boolean(userId && query.isPending);
 
   return (
-    <TravelerScaffold title="Ngôn ngữ và tiền tệ" back>
+    <TravelerScaffold editorial title="Ngôn ngữ và tiền tệ" back>
       {loading ? <T>{t("Đang tải cài đặt…")}</T> : null}
       {userId && query.isError ? (
-        <Card>
+        <Card style={{ borderWidth: 1, borderColor: color.border }}>
           <T accessibilityRole="alert">{t("Không tải được cài đặt.")}</T>
           <Button
             secondary
@@ -31,9 +32,9 @@ export function DisplayPreferencesScreen() {
           pointerEvents={save.isPending ? "none" : "auto"}
           style={{ gap: 16 }}
         >
-          <Card>
-            <T weight="semibold">{t("Ngôn ngữ")}</T>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Card style={{ borderWidth: 1, borderColor: color.border }}>
+            <T accessibilityRole="header" weight="semibold" style={typography.body}>{t("Ngôn ngữ")}</T>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               <Chip
                 label="Tiếng Việt"
                 selected={settings.displayLanguage === "vi"}
@@ -50,9 +51,9 @@ export function DisplayPreferencesScreen() {
               />
             </View>
           </Card>
-          <Card>
-            <T weight="semibold">{t("Tiền tệ hiển thị")}</T>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Card style={{ borderWidth: 1, borderColor: color.border }}>
+            <T accessibilityRole="header" weight="semibold" style={typography.body}>{t("Tiền tệ hiển thị")}</T>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               <Chip
                 label="VND"
                 selected={settings.displayCurrency === "VND"}

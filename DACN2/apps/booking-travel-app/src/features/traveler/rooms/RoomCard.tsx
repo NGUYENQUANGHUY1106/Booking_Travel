@@ -1,4 +1,4 @@
-import { color } from '@/theme';
+import { color, radius, space, typography } from '@/theme';
 import { useDisplayMoney, useTravelerLanguage } from '../display-preferences';
 import { useState } from "react";
 import {
@@ -130,17 +130,17 @@ export function RoomCard({
 }
 
 const styles = StyleSheet.create({
-  card: { overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.white },
+  card: { overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: radius.xl, backgroundColor: colors.white },
   selected: { borderWidth: 2, borderColor: colors.primary },
   photo: { width: "100%", height: 210 },
   placeholder: { alignItems: "center", justifyContent: "center", backgroundColor: color.primarySoft },
-  counter: { position: "absolute", right: 12, bottom: 12, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 14, backgroundColor: color.primary },
+  counter: { position: "absolute", right: 12, bottom: 12, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.md, backgroundColor: color.primary },
   counterText: { color: colors.white, fontSize: 12 },
   content: { padding: 15, gap: 7 },
   name: { color: colors.navy, fontSize: 18 },
   muted: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   amenities: { color: colors.green, fontSize: 12, lineHeight: 18 },
-  price: { color: colors.primaryDark, fontSize: 18, marginTop: 3 },
+  price: { color: colors.primaryDark, ...typography.body, fontVariant: ["tabular-nums"], marginTop: space.xs },
   inventory: { color: colors.orange, fontSize: 11 },
   soldOut: { color: colors.error, fontSize: 12 },
   disabled: { opacity: 0.45 },

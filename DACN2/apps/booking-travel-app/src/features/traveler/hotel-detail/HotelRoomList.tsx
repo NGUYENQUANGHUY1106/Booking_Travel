@@ -1,5 +1,7 @@
 import { useDisplayMoney } from '../display-preferences';
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
+import { ControlPressable } from "@/components/control";
+import { color, radius, space, touchTarget } from "@/theme";
 
 import { publicMediaUrl } from "../public-hotels";
 import type { PublicRoom } from "../rooms/types";
@@ -69,7 +71,7 @@ export function HotelRoomList({
                 </T>
               ) : null}
               <View style={styles.footer}>
-                <View>
+                <View style={styles.priceDetails}>
                   <T weight="bold" style={styles.price}>
                     {hasStay ? '' : 'Giá tham khảo từ '}{money(room.availability?.rateSummary.minPricePerNight ?? room.basePrice, room.currency)} / đêm
                   </T>
@@ -77,7 +79,7 @@ export function HotelRoomList({
                     {!hasStay ? 'Chọn ngày lưu trú để xem phòng trống' : room.availability?.capacityFits === false ? "Không đủ sức chứa cho số khách đã chọn" : room.availability ? `Còn ${room.availability.availableQty} phòng trong kỳ đã chọn` : "Đang kiểm tra phòng trống"}
                   </T>
                 </View>
-                <Pressable
+                <ControlPressable
                   accessibilityRole="button"
                   disabled={hasStay && !room.availability?.canBook}
                   onPress={() => onSelect(room)}
@@ -86,12 +88,12 @@ export function HotelRoomList({
                   <T localized weight="semibold" style={styles.buttonText}>
                     {!hasStay ? 'Chọn ngày' : selected ? "Đã chọn" : room.availability?.capacityFits === false ? "Không phù hợp" : room.availability?.availableQty === 0 ? "Hết phòng" : "Chọn phòng"}
                   </T>
-                </Pressable>
+                </ControlPressable>
               </View>
               {onDetail ? (
-                <Pressable onPress={() => onDetail(room)} style={styles.detailButton}>
+                <ControlPressable onPress={() => onDetail(room)} style={styles.detailButton}>
                   <T localized weight="semibold" style={styles.detailText}>Xem chi tiết phòng</T>
-                </Pressable>
+                </ControlPressable>
               ) : null}
             </View>
           </View>
@@ -115,7 +117,7 @@ const styles = StyleSheet.create({
   imageEmpty: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#EEF2F7",
+    backgroundColor: color.surfaceSubtle,
   },
   content: { padding: 14, gap: 6 },
   name: { fontSize: 17 },
@@ -123,25 +125,28 @@ const styles = StyleSheet.create({
   amenities: { color: colors.green, fontSize: 12 },
   footer: {
     marginTop: 4,
-    gap: 10,
+    gap: space.sm,
     flexDirection: "row",
     alignItems: "flex-end",
     justifyContent: "space-between",
   },
+  priceDetails: { flex: 1, minWidth: 0 },
   price: { color: colors.primaryDark, fontSize: 16 },
   stock: { color: colors.orange, fontSize: 11, marginTop: 3 },
   button: {
-    minHeight: 42,
-    paddingHorizontal: 14,
-    borderRadius: 10,
+    minHeight: touchTarget.standard,
+    flexShrink: 1,
+    maxWidth: "48%",
+    paddingHorizontal: space.md,
+    borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.primary,
   },
   buttonSelected: { backgroundColor: colors.green },
   buttonDisabled: { opacity: 0.45 },
-  buttonText: { color: colors.white, fontSize: 13 },
+  buttonText: { color: colors.white, fontSize: 13, textAlign: "center" },
   detailButton: { minHeight: 40, alignItems: "center", justifyContent: "center" },
   detailText: { color: colors.primary, fontSize: 13 },
-  empty: { padding: 20, gap: 6, borderRadius: 14, backgroundColor: "#F1F5F9" },
+  empty: { padding: 20, gap: 6, borderRadius: 14, backgroundColor: color.surfaceSubtle },
 });

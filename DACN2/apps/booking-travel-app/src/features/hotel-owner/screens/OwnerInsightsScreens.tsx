@@ -1,12 +1,14 @@
 import { router, type Href } from 'expo-router';
-import { StyleSheet, Text, View, TextInput, Pressable } from 'react-native';
+import { StyleSheet, Text, View, TextInput } from 'react-native';
+import { ControlPressable, controlStyles } from '@/components/control';
+import { color, radius, space, touchTarget, typography } from '@/theme';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { isAxiosError } from 'axios';
 import { ReviewSummaryCard } from '@/features/ai-review-summary/ReviewSummaryCard';
 import { apiClient } from '@/services/api-client';
 
-import { InfoCard, OwnerButton, OwnerScaffold, SectionTitle } from '../components';
+import { InfoCard, OwnerButton, OwnerDataRow, OwnerScaffold, SectionTitle } from '../components';
 import { ownerProfile } from '../mocks';
 import { ownerScreenHref } from '../navigation';
 import { ownerColors } from '../styles/tokens';
@@ -45,15 +47,21 @@ export function OwnerReviewsScreen({ initialHotelId }: { initialHotelId?: string
   return (
     <OwnerScaffold title="Đánh giá và phản hồi" onRefresh={() => void reviews.refetch()} refreshing={reviews.isRefetching}>
       {!ownerId ? <InfoCard><Text style={styles.muted}>Đăng nhập bằng tài khoản Chủ khách sạn để xem đánh giá.</Text></InfoCard> : null}
-      {hotels.data && hotels.data.length > 1 ? <View style={styles.reviewFilters}><Pressable onPress={() => { setHotelId(undefined); setPage(1); }}><Text style={styles.reviewFilter}>Tất cả chỗ ở</Text></Pressable>{hotels.data.map((hotel) => <Pressable key={hotel.id} onPress={() => { setHotelId(hotel.id); setPage(1); }}><Text style={styles.reviewFilter}>{hotel.name}</Text></Pressable>)}</View> : null}
+      {hotels.data && hotels.data.length > 1 ? <View style={styles.reviewFilters}><ControlPressable accessibilityRole="button" aria-pressed={!hotelId} style={[styles.reviewFilter, !hotelId && styles.selected]} onPress={() => { setHotelId(undefined); setPage(1); }}><Text style={styles.filterText}>Tất cả chỗ ở</Text></ControlPressable>{hotels.data.map((hotel) => <ControlPressable key={hotel.id} accessibilityRole="button" aria-pressed={hotelId === hotel.id} style={[styles.reviewFilter, hotelId === hotel.id && styles.selected]} onPress={() => { setHotelId(hotel.id); setPage(1); }}><Text style={styles.filterText}>{hotel.name}</Text></ControlPressable>)}</View> : null}
       {ownerId && summaryHotelId ? <ReviewSummaryCard key={summaryHotelId} hotelId={summaryHotelId} /> : null}
-      <View style={styles.reviewFilters}><Pressable onPress={() => setFilter('all')}><Text style={styles.reviewFilter}>Tất cả</Text></Pressable><Pressable onPress={() => setFilter('unanswered')}><Text style={styles.reviewFilter}>Chưa phản hồi</Text></Pressable></View>
+      <View style={styles.reviewFilters}>
+        {(['all', 'unanswered'] as const).map((value) => <ControlPressable key={value} accessibilityRole="button" aria-pressed={filter === value}
+          style={[styles.reviewFilter, filter === value && styles.selected]} onPress={() => setFilter(value)}>
+          <Text style={styles.filterText}>{value === 'all' ? 'Tất cả' : 'Chưa phản hồi'}</Text>
+        </ControlPressable>)}
+      </View>
       {reviews.isPending && ownerId ? <Text style={styles.muted}>Đang tải đánh giá...</Text> : null}
       {reviews.isError ? <OwnerButton label="Thử lại" onPress={() => void reviews.refetch()} /> : null}
       {!reviews.isPending && !reviews.isError && rows.length === 0 ? <InfoCard><Text style={styles.muted}>Chưa có đánh giá phù hợp.</Text></InfoCard> : null}
       {rows.map((item) => <InfoCard key={item.id} style={styles.outlined}>
         <SectionTitle>{item.title || item.hotel.name}</SectionTitle>
-        <Text style={styles.muted}>{item.hotel.name} · {item.rating}/10 · {item.author.fullName} · {new Date(item.createdAt).toLocaleDateString('vi-VN')}</Text>
+        <Text style={styles.muted}>{item.hotel.name} · {item.author.fullName} · {new Date(item.createdAt).toLocaleDateString('vi-VN')}</Text>
+        <OwnerDataRow label="Điểm đánh giá" value={`${item.rating}/10`} />
         <Text style={styles.rowText}>{item.content}</Text>
         {!item.isVisible ? <Text style={{ color: ownerColors.warning }}>Đánh giá đã bị ẩn</Text> : item.reply && !item.reply.isVisible ? <Text style={{ color: ownerColors.warning }}>Phản hồi đã bị ẩn bởi quản trị viên</Text> : <>
           <Text style={styles.rowText}>Phản hồi từ khách sạn</Text>
@@ -68,8 +76,12 @@ export function OwnerReviewsScreen({ initialHotelId }: { initialHotelId?: string
   );
 }
 
-export function SparseDesignScreen({ title }: { title: string }) {
-  return <OwnerScaffold overline="" title={title} />;
+export function OwnerReviewInsightsScreen({ hotelId }: { hotelId?: string }) {
+  return <OwnerScaffold title="Phân tích đánh giá từ AI"><InfoCard>
+    <SectionTitle>Tóm tắt theo khách sạn</SectionTitle>
+    <Text style={styles.muted}>Chọn khách sạn trong mục Đánh giá và phản hồi để xem tóm tắt đánh giá hiện có.</Text>
+    <OwnerButton label="Đánh giá và phản hồi" onPress={() => router.push(ownerScreenHref('reviews', hotelId))} />
+  </InfoCard></OwnerScaffold>;
 }
 
 export function OwnerProfileScreen() {
@@ -82,26 +94,35 @@ export function OwnerProfileScreen() {
   };
 
   return (
-    <OwnerScaffold overline="" title="Tài khoản chủ khách sạn">
-      <InfoCard><SectionTitle>{session?.mode === 'api' ? profile.name : ownerProfile.name}</SectionTitle><Text style={styles.muted}>{session?.mode === 'api' ? profile.email : `Chủ sở hữu ${ownerProfile.hotel}`}</Text></InfoCard>
-      <View style={styles.metric}><Text style={styles.muted}>Hồ sơ xác minh</Text><Text style={styles.metricValue}>{session?.mode === 'api' ? 'Xem trạng thái' : 'Đã duyệt'}</Text></View>
-      <InfoCard><Text style={styles.rowText}>Tài khoản & bảo mật　›</Text></InfoCard>
-      <OwnerButton label="Thông báo" onPress={() => router.push('/hotel-owner/notifications')} secondary />
-      <OwnerButton label="Chuyển về tài khoản du khách" onPress={() => router.replace('/user/profile')} secondary />
-      <OwnerButton label={session?.mode === 'api' ? 'Chuyển vai trò' : 'Xem luồng xác minh'} onPress={() => router.push((session?.mode === 'api' ? '/owner-application/role-switcher' : ownerScreenHref('role-switcher')) as Href)} secondary />
-      <OwnerButton danger label="Đăng xuất" onPress={handleLogout} />
+    <OwnerScaffold title="Tài khoản chủ khách sạn">
+      <InfoCard>
+        <SectionTitle>{session?.mode === 'api' ? profile.name : ownerProfile.name}</SectionTitle>
+        <Text style={styles.muted}>{session?.mode === 'api' ? profile.email : `Chủ sở hữu ${ownerProfile.hotel}`}</Text>
+        <OwnerDataRow label="Vai trò" value="Chủ khách sạn" />
+        {session?.mode === 'api' ? <OwnerButton secondary label="Xem trạng thái xác minh" onPress={() => router.push('/owner-application/status')} /> : <OwnerDataRow label="Hồ sơ minh họa" value="Đã duyệt" />}
+      </InfoCard>
+      <InfoCard>
+        <SectionTitle>Thông báo</SectionTitle>
+        <OwnerButton label="Thông báo" onPress={() => router.push('/hotel-owner/notifications')} secondary />
+        <OwnerButton label="Cài đặt thông báo" onPress={() => router.push('/hotel-owner/notification-preferences')} secondary />
+      </InfoCard>
+      <InfoCard>
+        <SectionTitle>Phiên làm việc</SectionTitle>
+        <OwnerButton label="Chuyển về tài khoản du khách" onPress={() => router.replace('/user/profile')} secondary />
+        <OwnerButton label={session?.mode === 'api' ? 'Chuyển vai trò' : 'Xem luồng xác minh'} onPress={() => router.push((session?.mode === 'api' ? '/owner-application/role-switcher' : ownerScreenHref('role-switcher')) as Href)} secondary />
+        <OwnerButton danger label="Đăng xuất" onPress={handleLogout} />
+      </InfoCard>
     </OwnerScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  outlined: { borderWidth: 1, borderColor: '#D1D5DB' },
-  reviewFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  reviewFilter: { color: ownerColors.primary, padding: 10, backgroundColor: ownerColors.primarySoft, borderRadius: 10 },
-  reviewInput: { minHeight: 90, padding: 14, borderRadius: 12, backgroundColor: ownerColors.surface, color: ownerColors.text, textAlignVertical: 'top' },
-  muted: { color: ownerColors.muted, fontSize: 14, lineHeight: 20 },
-  metric: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 12 },
-  metricValue: { color: ownerColors.text, fontSize: 14, fontWeight: '800' },
-  aiCard: { borderRadius: 12, backgroundColor: ownerColors.aiSoft, padding: 14, gap: 8 },
-  rowText: { color: ownerColors.muted, fontSize: 14 },
+  outlined: { borderColor: color.border },
+  reviewFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  reviewFilter: { paddingHorizontal: space.md, minHeight: touchTarget.standard, justifyContent: 'center', backgroundColor: color.surface, borderRadius: radius.md, borderWidth: 1, borderColor: color.borderControl },
+  selected: { backgroundColor: color.primarySoft, borderColor: color.primary },
+  filterText: { color: color.primary, ...typography.label, fontFamily: typography.family.semibold },
+  reviewInput: { ...controlStyles.input, minHeight: 96, textAlignVertical: 'top' },
+  muted: { color: color.muted, ...typography.label },
+  rowText: { color: color.foreground, ...typography.label },
 });

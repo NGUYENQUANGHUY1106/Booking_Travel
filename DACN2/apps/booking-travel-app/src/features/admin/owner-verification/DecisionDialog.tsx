@@ -1,7 +1,8 @@
 import { ValidationMessage, controlStyles } from '@/components/control';
 import { useControlFocus } from '@/theme/control-focus';
 import { breakpoint, color, radius, shadow, space } from '@/theme';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Modal } from '@/components/feedback';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { AdminText } from '../dashboard/components';
 import { AdminButton } from '../shared/ui';
@@ -19,11 +20,12 @@ export function DecisionDialog({ application, decision, reason, setReason, error
 }) {
   const { ring, ...focusHandlers } = useControlFocus();
   const mobile = useWindowDimensions().width < breakpoint.tablet;
-  return <Modal visible={decision !== null} transparent animationType="fade" onRequestClose={onCancel}>
+  const title = decision === 'APPROVE' ? 'Xác nhận phê duyệt chủ khách sạn' : 'Từ chối xác minh chủ khách sạn';
+  return <Modal accessibilityLabel={title} visible={decision !== null} transparent animationType="fade" onRequestClose={onCancel}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.modalScroll}>
         <View accessibilityViewIsModal style={styles.dialog}>
-          <AdminText weight="bold" style={styles.title}>{decision === 'APPROVE' ? 'Xác nhận phê duyệt chủ khách sạn' : 'Từ chối xác minh chủ khách sạn'}</AdminText>
+          <AdminText weight="bold" style={styles.title}>{title}</AdminText>
           <AdminText>{decision === 'APPROVE' ? 'Bạn có chắc muốn phê duyệt hồ sơ này? Người đăng ký sẽ được cấp quyền Chủ khách sạn sau khi xác minh thành công.' : 'Vui lòng cung cấp lý do rõ ràng để người đăng ký có thể chỉnh sửa và gửi lại hồ sơ.'}</AdminText>
           <View style={styles.summary}>
             <AdminText weight="semibold">{application.user.fullName} · {application.businessName}</AdminText>

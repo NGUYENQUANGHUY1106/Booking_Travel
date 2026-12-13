@@ -1,10 +1,10 @@
-import { color, interaction, radius, space, touchTarget, typography } from '@/theme';
+import { breakpoint, chart, color, interaction, radius, space, touchTarget, typography } from '@/theme';
 import { ControlPressable } from '@/components/control';
 import { Asset } from 'expo-asset';
 import type { Href } from 'expo-router';
 import { router, usePathname } from 'expo-router';
-import type { PropsWithChildren } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { ScrollView, StyleSheet, Text, type TextProps, View, useWindowDimensions } from 'react-native';
 import { SvgUri } from 'react-native-svg';
 import { useFraudSummary } from '../fraud/api';
 
@@ -82,7 +82,7 @@ export function openAdminDestination(destination: AdminDestination | 'overview',
   else onUnavailable(item.label);
 }
 
-function AdminText({ children, style, weight = 'regular', ...props }: PropsWithChildren<{ style?: object; weight?: keyof typeof ADMIN_FONT; accessibilityRole?: 'header' | 'text'; numberOfLines?: number; accessibilityLiveRegion?: 'none' | 'polite' | 'assertive' }>) {
+function AdminText({ children, style, weight = 'regular', ...props }: TextProps & { weight?: keyof typeof ADMIN_FONT }) {
   return <Text {...props} style={[{ color: ADMIN_COLORS.heading, fontFamily: ADMIN_FONT[weight] }, style]}>{children}</Text>;
 }
 
@@ -171,36 +171,55 @@ export function AdminSidebar({
 }
 
 export function DashboardKpiCard({ kpi, loading = false, onRetry }: { kpi: DashboardKpi; loading?: boolean; onRetry?: () => void }) {
+  const compact = useWindowDimensions().width < breakpoint.compact + space.xxl;
   const supportingColor = kpi.tone === 'positive' ? ADMIN_COLORS.positive : kpi.tone === 'warning' ? ADMIN_COLORS.warning : ADMIN_COLORS.primary;
-  return <View style={styles.kpiCard}>
+  return <View style={[styles.kpiCard, compact && styles.kpiCompact]}>
     <AdminText weight="medium" style={styles.kpiLabel}>{kpi.label}</AdminText>
     {loading ? <ActivityIndicator accessibilityLabel={`Đang tải ${kpi.label}`} color={ADMIN_COLORS.primary} style={styles.kpiLoading} /> : <AdminText weight="bold" style={styles.kpiValue}>{kpi.displayValue}</AdminText>}
     <AdminText weight="medium" style={[styles.kpiSupport, { color: supportingColor }]}>{kpi.supportingText}</AdminText>
-    {onRetry ? <Pressable accessibilityRole="button" onPress={onRetry}><AdminText weight="semibold" style={styles.retryLink}>Thử lại</AdminText></Pressable> : null}
+    {onRetry ? <ControlPressable accessibilityRole="button" onPress={onRetry}><AdminText weight="semibold" style={styles.retryLink}>Thử lại</AdminText></ControlPressable> : null}
   </View>;
 }
 
-export function RevenueBarChart({ data }: { data: DailyRevenue[] }) {
+const revenueAmount = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+const revenueAxis = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
+
+export function RevenueBarChart({ data, demo = false }: { data: DailyRevenue[]; demo?: boolean }) {
+  const compact = useWindowDimensions().width < breakpoint.compact + space.xxl;
   const highest = Math.max(1, ...data.map((item) => item.amount));
-  return <View accessibilityLabel="Biểu đồ doanh thu theo ngày" style={styles.chart}>
-    <View style={styles.chartBars}>
-      {data.map((item) => <View key={item.day} style={styles.barCell}>
-        <View accessibilityLabel={`${item.day}: ${item.amount}`} style={[styles.bar, { height: Math.round(item.amount / highest * 118), backgroundColor: item.highlighted ? ADMIN_COLORS.primary : ADMIN_COLORS.chartLight }]} />
-      </View>)}
+  return <View style={styles.chart}>
+    <View style={styles.chartPlot}>
+      <View style={styles.chartAxis} accessible={false} accessibilityElementsHidden>
+        {[highest, Math.round(highest / 2), 0].map((value, index) => (
+          <AdminText key={index} style={styles.chartLabel}>{revenueAxis.format(value)}</AdminText>
+        ))}
+      </View>
+      <View style={styles.chartSeries}>
+        <View style={styles.chartGrid} pointerEvents="none">
+          {[0, 1, 2].map((line) => <View key={line} style={styles.gridLine} />)}
+        </View>
+        <View style={styles.chartBars}>
+          {data.map((item) => (
+            <View key={item.day} accessible accessibilityRole="image" accessibilityLabel={`${item.day}, ${(demo ? String(item.amount) : revenueAmount.format(item.amount))}`} style={styles.barCell}>
+              <View style={[styles.bar, { height: `${item.amount / highest * 100}%`, backgroundColor: item.highlighted ? chart.series[0] : chart.comparison }]} />
+            </View>
+          ))}
+        </View>
+      </View>
     </View>
     <View style={styles.chartLabels}>
-      {data.map((item) => <AdminText key={item.day} weight="medium" style={styles.chartLabel}>{item.day}</AdminText>)}
+      {data.map((item) => <AdminText key={item.day} weight="medium" style={[styles.chartLabel, styles.dayLabel]}>{compact ? item.day.split("/")[0] : item.day}</AdminText>)}
     </View>
+    <View style={styles.chartLegend}><View style={styles.legendKey} /><AdminText style={styles.chartLabel}>{demo ? "Dữ liệu minh họa" : "Tiền đã thu · VND"}</AdminText></View>
   </View>;
 }
-
 function PendingTaskRow({ task, onUnavailable, apiMode }: { task: PendingTask; onUnavailable: (label: string) => void; apiMode: boolean }) {
-  const mobile = useWindowDimensions().width < 768;
+  const mobile = useWindowDimensions().width < breakpoint.tablet;
   const available = task.state === undefined && Boolean(task.destination);
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${task.label}: ${task.state === 'loading' ? 'đang tải' : task.state === 'error' ? 'lỗi tải dữ liệu' : task.state === 'unavailable' ? 'chưa khả dụng' : task.count}`} accessibilityState={{ disabled: !available && !task.onRetry }} disabled={!available && !task.onRetry} onPress={() => { if (task.onRetry && task.state === 'error') task.onRetry(); else if (task.destination && available) openAdminDestination(task.destination, onUnavailable, apiMode); }} style={({ pressed }) => [styles.pendingRow, mobile && styles.pendingRowMobile, pressed && { opacity: 0.65 }]}>
-    <AdminText weight="bold" style={styles.pendingCount}>{task.count === null ? '—' : String(task.count).padStart(2, '0')}</AdminText>
+  return <ControlPressable accessibilityRole="button" accessibilityState={{ disabled: !available && !task.onRetry }} disabled={!available && !task.onRetry} onPress={() => { if (task.onRetry && task.state === 'error') task.onRetry(); else if (task.destination && available) openAdminDestination(task.destination, onUnavailable, apiMode); }} style={({ pressed }) => [styles.pendingRow, mobile && styles.pendingRowMobile, pressed && { opacity: interaction.pressedOpacity }]}>
+    <AdminText weight="bold" style={styles.pendingCount}>{task.count === null ? '—' : String(task.count)}</AdminText>
     <View style={styles.pendingCopy}><AdminText weight="medium" style={styles.pendingLabel} numberOfLines={mobile ? undefined : 2}>{task.label}</AdminText>{task.state ? <AdminText style={styles.pendingNote}>{task.state === 'loading' ? 'Đang tải...' : task.state === 'error' ? 'Không tải được · Thử lại' : 'Chưa khả dụng'}</AdminText> : null}</View>
-  </Pressable>;
+  </ControlPressable>;
 }
 
 export function PendingTasksPanel({ tasks, onUnavailable, apiMode = false }: { tasks: PendingTask[]; onUnavailable: (label: string) => void; apiMode?: boolean }) {
@@ -211,21 +230,21 @@ export function PendingTasksPanel({ tasks, onUnavailable, apiMode = false }: { t
 }
 
 function RecentActivityRow({ activity, onUnavailable }: { activity: RecentActivity; onUnavailable: (label: string) => void }) {
-  const mobile = useWindowDimensions().width < 768;
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${activity.time}, ${activity.description}, ${activity.status}`} accessibilityState={{ disabled: !activity.destination }} disabled={!activity.destination} onPress={() => { if (activity.destination) openAdminDestination(activity.destination, onUnavailable); }} style={({ pressed }) => [styles.activityRow, mobile && styles.activityRowMobile, pressed && { opacity: 0.65 }]}>
+  const mobile = useWindowDimensions().width < breakpoint.tablet;
+  return <ControlPressable accessibilityRole="button" accessibilityHint={activity.status} accessibilityState={{ disabled: !activity.destination }} disabled={!activity.destination} onPress={() => { if (activity.destination) openAdminDestination(activity.destination, onUnavailable); }} style={({ pressed }) => [styles.activityRow, mobile && styles.activityRowMobile, pressed && { opacity: 0.65 }]}>
     <AdminText style={[styles.activityTime, mobile && styles.activityTimeMobile]}>{activity.time}</AdminText>
     <AdminText weight="medium" style={[styles.activityDescription, mobile && styles.activityDescriptionMobile]} numberOfLines={mobile ? undefined : 2}>{activity.description}</AdminText>
     <AdminText weight="semibold" style={[styles.activityStatus, activity.tone === 'warning' && { color: ADMIN_COLORS.warning }, mobile && styles.activityStatusMobile]}>{activity.status}</AdminText>
-  </Pressable>;
+  </ControlPressable>;
 }
 
 export function RecentActivityPanel({ activities, onUnavailable, loading = false, error = false, onRetry, logAvailable = true }: { activities: RecentActivity[]; onUnavailable: (label: string) => void; loading?: boolean; error?: boolean; onRetry?: () => void; logAvailable?: boolean }) {
   return <View style={styles.recentCard}>
     <View style={styles.recentHeader}>
       <AdminText weight="semibold" style={styles.cardTitle}>Hoạt động gần đây</AdminText>
-      {logAvailable ? <Pressable accessibilityRole="button" onPress={() => openAdminDestination('audit', onUnavailable)}><AdminText weight="semibold" style={styles.recentLink}>Xem nhật ký</AdminText></Pressable> : <AdminText style={styles.pendingNote}>Nhật ký chưa khả dụng</AdminText>}
+      {logAvailable ? <ControlPressable accessibilityRole="button" onPress={() => openAdminDestination('audit', onUnavailable)}><AdminText weight="semibold" style={styles.recentLink}>Xem nhật ký</AdminText></ControlPressable> : <AdminText style={styles.pendingNote}>Nhật ký chưa khả dụng</AdminText>}
     </View>
-    {loading ? <ActivityIndicator accessibilityLabel="Đang tải hoạt động gần đây" color={ADMIN_COLORS.primary} /> : error ? <View><AdminText style={styles.empty}>Không tải được hoạt động gần đây.</AdminText>{onRetry ? <Pressable accessibilityRole="button" onPress={onRetry}><AdminText weight="semibold" style={styles.retryLink}>Thử lại</AdminText></Pressable> : null}</View> : activities.length ? activities.map((activity) => <RecentActivityRow key={activity.id} activity={activity} onUnavailable={onUnavailable} />) : <AdminText style={styles.empty}>Chưa có hoạt động gần đây</AdminText>}
+    {loading ? <ActivityIndicator accessibilityLabel="Đang tải hoạt động gần đây" color={ADMIN_COLORS.primary} /> : error ? <View><AdminText style={styles.empty}>Không tải được hoạt động gần đây.</AdminText>{onRetry ? <ControlPressable accessibilityRole="button" onPress={onRetry}><AdminText weight="semibold" style={styles.retryLink}>Thử lại</AdminText></ControlPressable> : null}</View> : activities.length ? activities.map((activity) => <RecentActivityRow key={activity.id} activity={activity} onUnavailable={onUnavailable} />) : <AdminText style={styles.empty}>Chưa có hoạt động gần đây</AdminText>}
   </View>;
 }
 
@@ -263,37 +282,46 @@ const styles = StyleSheet.create({
   sidebarEmail: { ...typography.caption, color: color.primarySoft },
   logoutButton: { minHeight: touchTarget.standard, justifyContent: 'center' },
   logoutLabel: { ...typography.label, color: color.primaryForeground },
-  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  kpiCard: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 110, padding: 14, gap: 8, backgroundColor: ADMIN_COLORS.surface, borderColor: ADMIN_COLORS.border, borderWidth: 1, borderRadius: 12 },
-  kpiLabel: { fontSize: 12, lineHeight: 17, color: ADMIN_COLORS.secondaryText },
-  kpiValue: { fontSize: 23, lineHeight: 32 },
-  kpiSupport: { fontSize: 11, lineHeight: 15 },
+  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  kpiCard: { flexGrow: 1, minWidth: 0, minHeight: 116, padding: space.lg, gap: space.xs, backgroundColor: color.surface, borderColor: color.border, borderWidth: 1, borderRadius: radius.lg },
+  kpiCompact: { minHeight: 88, padding: space.md },
+  kpiLabel: { ...typography.caption, color: color.muted },
+  kpiValue: { ...typography.title, fontVariant: ['tabular-nums'] },
+  kpiSupport: typography.caption,
   kpiLoading: { alignSelf: 'flex-start', height: 32 },
-  retryLink: { color: ADMIN_COLORS.primary, fontSize: 11, lineHeight: 16 },
-  middleRow: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
-  chartCard: { flex: 444, minWidth: 0, height: 240, backgroundColor: ADMIN_COLORS.surface, borderRadius: 12, padding: 16, gap: 10 },
-  cardTitle: { fontSize: 16, lineHeight: 22 },
-  chart: { height: 176, width: '100%' },
-  chartBars: { height: 137, width: '93.5%', marginLeft: '1%', flexDirection: 'row', alignItems: 'flex-end' },
-  barCell: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  bar: { width: '70%', maxWidth: 28, borderRadius: 5 },
-  chartLabels: { width: '93.5%', marginLeft: '1%', flexDirection: 'row', marginTop: 8 },
-  chartLabel: { flex: 1, textAlign: 'center', color: ADMIN_COLORS.secondaryText, fontSize: 11, lineHeight: 15 },
-  pendingCard: { width: '100%', minWidth: 0, minHeight: 195, backgroundColor: ADMIN_COLORS.surface, borderRadius: 12, padding: 16, gap: 11 },
-  pendingRow: { height: 36, padding: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  retryLink: { color: color.primary, ...typography.caption, paddingVertical: space.sm },
+  middleRow: { flexDirection: 'row', gap: space.lg, alignItems: 'flex-start' },
+  chartCard: { flex: 3, minWidth: 0, minHeight: 248, backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, padding: space.lg, gap: space.md },
+  cardTitle: typography.body,
+  chart: { gap: space.sm },
+  chartPlot: { flexDirection: 'row', height: 132, gap: space.sm },
+  chartAxis: { width: 44, justifyContent: 'space-between', alignItems: 'flex-end' },
+  chartSeries: { flex: 1, minWidth: 0 },
+  chartGrid: { ...StyleSheet.absoluteFill, justifyContent: 'space-between' },
+  gridLine: { height: 1, backgroundColor: chart.grid },
+  chartBars: { flex: 1, flexDirection: 'row' },
+  barCell: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
+  bar: { width: '54%', maxWidth: 32, borderTopLeftRadius: radius.sm, borderTopRightRadius: radius.sm },
+  chartLabels: { flexDirection: 'row', marginLeft: 52 },
+  chartLabel: { ...typography.caption, color: chart.label, fontVariant: ['tabular-nums'] },
+  dayLabel: { flex: 1, textAlign: 'center' },
+  chartLegend: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  legendKey: { width: 8, height: 8, borderRadius: radius.sm, backgroundColor: chart.comparison },
+  pendingCard: { width: '100%', minWidth: 0, minHeight: 195, backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, padding: space.lg, gap: space.md },
+  pendingRow: { minHeight: touchTarget.standard, paddingVertical: space.sm, flexDirection: 'row', alignItems: 'center', gap: 10 },
   pendingRowMobile: { height: undefined, minHeight: 48 },
   pendingCount: { fontSize: 17, lineHeight: 24, color: ADMIN_COLORS.primary },
   pendingLabel: { flex: 1, fontSize: 12, lineHeight: 17 },
   pendingCopy: { flex: 1, gap: 2 },
-  pendingNote: { color: ADMIN_COLORS.secondaryText, fontSize: 10, lineHeight: 14 },
-  recentCard: { minHeight: 166, backgroundColor: ADMIN_COLORS.surface, borderRadius: 12, padding: 16, gap: 10 },
+  pendingNote: { ...typography.caption, color: color.muted },
+  recentCard: { minHeight: 166, backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, padding: space.lg, gap: space.sm },
   recentHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   recentLink: { fontSize: 12, lineHeight: 17, color: ADMIN_COLORS.primary },
-  activityRow: { minHeight: 27, flexDirection: 'row', alignItems: 'center', padding: 5, gap: 6 },
+  activityRow: { minHeight: touchTarget.standard, flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm, gap: space.md, borderTopWidth: 1, borderTopColor: color.border },
   activityRowMobile: { flexDirection: 'column', alignItems: 'flex-start', minHeight: 48, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: ADMIN_COLORS.border },
   activityTime: { width: 65, color: ADMIN_COLORS.secondaryText, fontSize: 12, lineHeight: 17 },
   activityTimeMobile: { width: '100%' },
-  activityDescription: { flex: 1, textAlign: 'center', fontSize: 12, lineHeight: 17 },
+  activityDescription: { flex: 1, textAlign: 'left', ...typography.caption },
   activityDescriptionMobile: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', textAlign: 'left', width: '100%' },
   activityStatus: { width: 92, textAlign: 'right', fontSize: 11, lineHeight: 15, color: ADMIN_COLORS.primary },
   activityStatusMobile: { width: '100%', textAlign: 'left' },

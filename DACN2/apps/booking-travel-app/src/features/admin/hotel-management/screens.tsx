@@ -1,6 +1,8 @@
+import { color, radius, space, typography } from "@/theme";
 import { isAxiosError } from 'axios';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal } from '@/components/feedback';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useTravelerStore } from '@/features/traveler/store';
 import { absoluteMediaUrl } from '@/services/media-url';
 import { AdminText } from '../dashboard/components';
@@ -10,6 +12,11 @@ import { useInvalidateManagedHotels, useManagedHotel, useManagedHotels } from '.
 
 const labels: Record<RestrictionAction, string> = { HIDE: 'Ẩn khách sạn', SUSPEND: 'Đình chỉ khách sạn', RESTORE: 'Khôi phục khách sạn' };
 const stateLabel = (status: string, visible: boolean) => status === 'SUSPENDED' ? 'Đình chỉ' : status === 'APPROVED' && !visible ? 'Đã ẩn' : ({ APPROVED: 'Đang hiển thị', PENDING: 'Chờ duyệt', DRAFT: 'Bản nháp', REJECTED: 'Bị từ chối' } as Record<string, string>)[status] ?? status;
+const stateTone = (status: string, visible: boolean) => {
+  if (status === 'SUSPENDED' || status === 'REJECTED') return 'danger';
+  if (status === 'PENDING' || (status === 'APPROVED' && !visible)) return 'warning';
+  return status === 'APPROVED' ? 'success' : 'neutral';
+};
 const errorMessage = (error: unknown) => isAxiosError(error) ? (error.response?.data as { message?: string } | undefined)?.message ?? (error.response?.status === 403 ? 'Tài khoản không có quyền quản lý khách sạn.' : 'Không tải được dữ liệu. Hãy thử lại.') : 'Không kết nối được máy chủ. Hãy thử lại.';
 
 export function HotelsScreen() {
@@ -28,12 +35,12 @@ export function HotelsScreen() {
     {session?.mode !== 'api' ? <AdminCard><AdminText>Đăng nhập Admin để xem dữ liệu thật.</AdminText></AdminCard> : <>
       <AdminCard title="Tìm kiếm và lọc"><View style={s.row}><AdminInput value={input} onChangeText={setInput} placeholder="Tên khách sạn, chủ, email hoặc mã" /><AdminButton label="Làm mới" variant="outline" onPress={() => void query.refetch()} /></View>
         <AdminInput label="Mã chủ sở hữu (nếu cần lọc chính xác)" value={ownerId} onChangeText={(value) => { setOwnerId(value); setPage(1); }} placeholder="Owner ID" />
-        <View style={s.row}>{(['ALL', 'HOTEL', 'RESORT', 'VILLA', 'APARTMENT', 'HOMESTAY', 'HOSTEL'] as const).map((item) => <AdminButton key={item} label={item === 'ALL' ? 'Mọi loại' : item} variant={type === item ? 'primary' : 'outline'} onPress={() => { setType(item); setPage(1); }} />)}</View>
-        <View style={s.row}>{(['ALL', 'APPROVED', 'SUSPENDED', 'PENDING', 'DRAFT', 'REJECTED'] as const).map((item) => <AdminButton key={item} label={item === 'ALL' ? 'Tất cả' : item === 'APPROVED' ? 'Đã duyệt' : item === 'SUSPENDED' ? 'Đình chỉ' : item === 'PENDING' ? 'Chờ duyệt' : item === 'DRAFT' ? 'Bản nháp' : 'Từ chối'} variant={status === item ? 'primary' : 'outline'} onPress={() => { setStatus(item); setPage(1); }} />)}</View>
-        <View style={s.row}>{(['ALL', 'VISIBLE', 'HIDDEN'] as const).map((item) => <AdminButton key={item} label={item === 'ALL' ? 'Mọi hiển thị' : item === 'VISIBLE' ? 'Công khai' : 'Đang ẩn'} variant={visibility === item ? 'primary' : 'outline'} onPress={() => { setVisibility(item); setPage(1); }} />)}</View>
+        <View style={s.row}>{(['ALL', 'HOTEL', 'RESORT', 'VILLA', 'APARTMENT', 'HOMESTAY', 'HOSTEL'] as const).map((item) => <AdminButton key={item} label={item === 'ALL' ? 'Mọi loại' : item} selected={type === item} variant={type === item ? 'primary' : 'outline'} onPress={() => { setType(item); setPage(1); }} />)}</View>
+        <View style={s.row}>{(['ALL', 'APPROVED', 'SUSPENDED', 'PENDING', 'DRAFT', 'REJECTED'] as const).map((item) => <AdminButton key={item} label={item === 'ALL' ? 'Tất cả' : item === 'APPROVED' ? 'Đã duyệt' : item === 'SUSPENDED' ? 'Đình chỉ' : item === 'PENDING' ? 'Chờ duyệt' : item === 'DRAFT' ? 'Bản nháp' : 'Từ chối'} selected={status === item} variant={status === item ? 'primary' : 'outline'} onPress={() => { setStatus(item); setPage(1); }} />)}</View>
+        <View style={s.row}>{(['ALL', 'VISIBLE', 'HIDDEN'] as const).map((item) => <AdminButton key={item} label={item === 'ALL' ? 'Mọi hiển thị' : item === 'VISIBLE' ? 'Công khai' : 'Đang ẩn'} selected={visibility === item} variant={visibility === item ? 'primary' : 'outline'} onPress={() => { setVisibility(item); setPage(1); }} />)}</View>
       </AdminCard>
       {query.isPending ? <ActivityIndicator /> : query.isError ? <AdminCard><AdminText style={s.error}>{errorMessage(query.error)}</AdminText><AdminButton label="Thử lại" onPress={() => void query.refetch()} /></AdminCard> : <AdminCard title={`Danh sách khách sạn · ${query.data?.total ?? 0} kết quả`}>
-        {query.data?.items.length ? query.data.items.map((hotel) => <AdminRow key={hotel.id} title={hotel.name} subtitle={`${hotel.id} · ${hotel.owner.fullName} · ${hotel.accommodationType ?? 'Chưa rõ loại'} · ${hotel.province ?? hotel.city ?? 'Chưa có địa chỉ'} · ${hotel.roomCount} hạng phòng · ${hotel.futureBookingCount} booking · ${new Date(hotel.updatedAt).toLocaleDateString('vi-VN')}`} status={stateLabel(hotel.status, hotel.isVisible)} leading={hotel.coverImageUrl ? <Image source={{ uri: absoluteMediaUrl(hotel.coverImageUrl) }} style={s.thumb} /> : undefined} onPress={() => openAdminDetail('hotels', hotel.id)} />) : <AdminText>Không có khách sạn phù hợp.</AdminText>}
+        {query.data?.items.length ? query.data.items.map((hotel) => <AdminRow key={hotel.id} title={hotel.name} subtitle={`${hotel.id} · ${hotel.owner.fullName} · ${hotel.accommodationType ?? 'Chưa rõ loại'} · ${hotel.province ?? hotel.city ?? 'Chưa có địa chỉ'} · ${hotel.roomCount} hạng phòng · ${hotel.futureBookingCount} booking · ${new Date(hotel.updatedAt).toLocaleDateString('vi-VN')}`} status={stateLabel(hotel.status, hotel.isVisible)} tone={stateTone(hotel.status, hotel.isVisible)} leading={hotel.coverImageUrl ? <Image source={{ uri: absoluteMediaUrl(hotel.coverImageUrl) }} style={s.thumb} /> : undefined} onPress={() => openAdminDetail('hotels', hotel.id)} />) : <AdminText>Không có khách sạn phù hợp.</AdminText>}
         <View style={s.row}><AdminText>Trang {page}/{pages}</AdminText><AdminButton label="‹ Trước" variant="outline" disabled={page <= 1} onPress={() => setPage(page - 1)} /><AdminButton label="Sau ›" variant="outline" disabled={page >= pages} onPress={() => setPage(page + 1)} /></View>
       </AdminCard>}
     </>}
@@ -54,7 +61,7 @@ function DecisionModal({ hotel, action, onClose, onDone, onConflict }: { hotel: 
     try { await managedHotelApi.decide(hotel.id, { action, reason: reason.trim(), evidenceReference: evidence.trim() || undefined, expectedRestrictionVersion: hotel.restrictionVersion, expectedProfileVersion: hotel.profileVersion, requestId }); onDone(); }
     catch (err) { setError(errorMessage(err)); if (isAxiosError(err) && err.response?.status === 409) setConflict(true); } finally { setBusy(false); }
   };
-  return <Modal visible transparent animationType="fade" onRequestClose={onClose}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.overlay}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.modalScroll}><View style={s.modal}>
+  return <Modal accessibilityLabel={action ? labels[action] : "Quản lý trạng thái khách sạn"} visible transparent animationType="fade" onRequestClose={onClose}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.overlay}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.modalScroll}><View style={s.modal}>
     <AdminText weight="bold" style={s.modalTitle}>{action ? labels[action] : ''}</AdminText><AdminText>{hotel.name} · {hotel.owner.fullName}</AdminText>
     <AdminCard><AdminText>{action === 'RESTORE' ? 'Khách sạn sẽ hiển thị và nhận booking mới.' : 'Khách sạn sẽ ngừng hiển thị và nhận booking mới.'}</AdminText><AdminText>{hotel.futureBookingCount} booking chưa kết thúc cần theo dõi{hotel.bookings[0] ? `, gần nhất nhận phòng ${hotel.bookings[0].checkIn.slice(0, 10)}` : ''}. Booking cũ không tự hủy.</AdminText></AdminCard>
     <AdminCard title="Bằng chứng cần kiểm tra"><AdminText>Đối chiếu hồ sơ, ảnh, booking và liên hệ chủ khách sạn. Chưa có báo cáo tự động; ghi nguồn đã kiểm tra bên dưới.</AdminText></AdminCard>
@@ -86,4 +93,4 @@ export function HotelDetailScreen({ id }: { id: string }) {
   </AdminPage>;
 }
 
-const s = StyleSheet.create({ row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, thumb: { width: 52, height: 52, borderRadius: 8 }, gallery: { width: 150, height: 110, borderRadius: 8 }, error: { color: '#B91C1C' }, muted: { color: '#64748B', fontSize: 12 }, overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center' }, modalScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16 }, modal: { backgroundColor: '#FFF', borderRadius: 16, padding: 20, gap: 14, width: '100%', maxWidth: 520 }, modalTitle: { fontSize: 22, color: '#111827' } });
+const s = StyleSheet.create({ row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, thumb: { width: 52, height: 52, borderRadius: 8 }, gallery: { width: 150, height: 110, borderRadius: 8 }, error: { color: color.danger }, muted: { color: color.muted, fontSize: 12 }, overlay: { flex: 1, backgroundColor: color.scrim, justifyContent: 'center' }, modalScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16 }, modal: { backgroundColor: color.surface, borderRadius: radius.xl, padding: space.xl, gap: space.md, width: '100%', maxWidth: 520 }, modalTitle: { ...typography.heading, color: color.foreground } });

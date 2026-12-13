@@ -1,8 +1,10 @@
+import { color, space, typography } from "@/theme";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator } from '@/components/feedback';
+import { View } from "react-native";
 
 import { useTravelerStore } from "@/features/traveler/store";
 import { AdminText } from "../dashboard/components";
@@ -59,9 +61,9 @@ const RATE_SOURCE: Record<string, string> = {
 const rowStyle = {
   flexDirection: "row" as const,
   flexWrap: "wrap" as const,
-  gap: 8,
+  gap: space.sm,
 };
-const muted = { color: "#57697D", fontSize: 13, lineHeight: 20 };
+const muted = { ...typography.caption, color: color.muted };
 
 function money(value: string, currency: string) {
   const amount = Number(value);
@@ -277,7 +279,7 @@ export function BookingsScreen() {
                 style={{
                   maxWidth: 340,
                   borderWidth: 1,
-                  borderColor: "#E5E7EB",
+                  borderColor: color.border,
                   borderRadius: 16,
                 }}
               >
@@ -295,8 +297,8 @@ export function BookingsScreen() {
                     color: ["CONFIRMED", "CHECKED_IN", "COMPLETED"].includes(
                       query.data.items[0].status,
                     )
-                      ? "#15803D"
-                      : "#B85C14",
+                      ? color.success
+                      : color.warning,
                   }}
                 >
                   ●{" "}
@@ -368,7 +370,7 @@ export function BookingsScreen() {
               />
             </View>
             {validation ? (
-              <AdminText style={{ color: "#B91C1C" }}>{validation}</AdminText>
+              <AdminText style={{ color: color.danger }}>{validation}</AdminText>
             ) : null}
             <View style={rowStyle}>
               <AdminButton label="Áp dụng bộ lọc" onPress={apply} />
@@ -439,13 +441,13 @@ export function BookingsScreen() {
           </AdminCard>
           {query.isPending ? (
             <AdminCard>
-              <ActivityIndicator color="#2563EB" />
+              <ActivityIndicator color={color.primary} />
               <AdminText>Đang tải booking...</AdminText>
             </AdminCard>
           ) : null}
           {query.isError ? (
             <AdminCard title="Không thể tải booking">
-              <AdminText style={{ color: "#B91C1C" }}>
+              <AdminText style={{ color: color.danger }}>
                 {errorText(query.error)}
               </AdminText>
               <AdminButton
@@ -534,13 +536,13 @@ export function BookingDetailScreen({ id }: { id: string }) {
       ) : null}
       {query.isPending && apiMode ? (
         <AdminCard>
-          <ActivityIndicator color="#2563EB" />
+          <ActivityIndicator color={color.primary} />
           <AdminText>Đang tải chi tiết booking...</AdminText>
         </AdminCard>
       ) : null}
       {query.isError ? (
         <AdminCard title="Không thể tải chi tiết">
-          <AdminText style={{ color: "#B91C1C" }}>
+          <AdminText style={{ color: color.danger }}>
             {errorText(query.error)}
           </AdminText>
           <AdminButton label="Thử lại" onPress={() => void query.refetch()} />
@@ -593,13 +595,8 @@ export function BookingDetailScreen({ id }: { id: string }) {
             />
           </AdminCard>
           <AdminCard title="Giá và chính sách đã chốt">
-            <AdminText>
-              Giá tham chiếu/đêm:{" "}
-              {money(booking.pricePerNight, booking.currency)}
-            </AdminText>
-            <AdminText>
-              Tổng tiền: {money(booking.totalAmount, booking.currency)}
-            </AdminText>
+            <AdminRow title="Giá tham chiếu mỗi đêm" status={money(booking.pricePerNight, booking.currency)} />
+            <AdminRow title="Tổng tiền" status={money(booking.totalAmount, booking.currency)} />
             <AdminText weight="semibold">Giá từng đêm (mỗi phòng)</AdminText>
             {nightlyRateLines(
               booking.nightlyRatesSnapshot,
@@ -634,16 +631,13 @@ export function BookingDetailScreen({ id }: { id: string }) {
                 ? "Trả tại khách sạn"
                 : "Trực tuyến"}
             </AdminText>
-            <AdminText>
-              Đã thu trực tuyến:{" "}
-              {money(result.capturedOnlineAmount, booking.currency)} · Đã hoàn:{" "}
-              {money(result.refundedAmount, booking.currency)}
-            </AdminText>
-            <AdminText>Giá trị booking đã chốt: {money(booking.totalAmount, booking.currency)}</AdminText>
-            <AdminText>Đã thu trực tiếp tại khách sạn: {money(result.capturedPropertyAmount, booking.currency)}</AdminText>
-            <AdminText>Giá trị giao dịch ròng sau hoàn: {money(result.netCollectedAmount, booking.currency)}</AdminText>
+            <AdminRow title="Giá trị booking đã chốt" status={money(booking.totalAmount, booking.currency)} />
+            <AdminRow title="Đã thu trực tuyến" status={money(result.capturedOnlineAmount, booking.currency)} />
+            <AdminRow title="Đã thu trực tiếp tại khách sạn" status={money(result.capturedPropertyAmount, booking.currency)} />
+            <AdminRow title="Đã hoàn" status={money(result.refundedAmount, booking.currency)} />
+            <AdminRow title="Giá trị giao dịch ròng sau hoàn" status={money(result.netCollectedAmount, booking.currency)} />
             {result.needsReconciliation ? (
-              <AdminText style={{ color: "#B85C14" }}>
+              <AdminText style={{ color: color.warning }}>
                 Có giao dịch cần đối soát.
               </AdminText>
             ) : null}

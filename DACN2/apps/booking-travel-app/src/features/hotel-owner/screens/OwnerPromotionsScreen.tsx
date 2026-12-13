@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal } from '@/components/feedback';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { color, radius, space, touchTarget, typography } from '@/theme';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useTravelerStore } from '@/features/traveler/store';
@@ -43,11 +45,11 @@ function DatePicker({ value, onChange, label }: { value: string; onChange: (valu
   const count = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
   const move = (delta: number) => setMonth(new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + delta, 1)).toISOString().slice(0, 7));
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${shortDate(value)}`} onPress={() => setOpen(true)} style={styles.dateButton}>
-      <Text style={styles.fieldValue}>{shortDate(value)}</Text><Text style={styles.hint}>Chạm để chọn ngày</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${shortDate(value)} Chạm để chọn ngày`} onPress={() => setOpen(true)} style={styles.dateButton}>
+      <Text style={styles.fieldValue}>{shortDate(value)}{" "}</Text><Text style={styles.hint}>Chạm để chọn ngày</Text>
     </Pressable>
-    <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-      <View style={styles.modalBackdrop}><View style={styles.calendar}>
+    <Modal accessibilityLabel={label} visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <View style={styles.modalBackdrop}><View accessibilityViewIsModal style={styles.calendar}>
         <Text style={styles.cardTitle}>{label}</Text>
         <View style={styles.calendarHead}>
           <Pressable accessibilityRole="button" accessibilityLabel="Tháng trước" onPress={() => move(-1)} style={styles.monthArrow}><Text style={styles.monthArrowText}>‹</Text></Pressable>
@@ -138,7 +140,7 @@ export function OwnerPromotionsScreen() {
       {list.data?.items.map((item) => <PromotionCard key={item.id} item={item} roomNames={item.roomIds.length ? item.roomIds.map((id) => rooms.data?.find((room) => room.id === id)?.name ?? id).join(', ') : 'Tất cả hạng phòng'} onEdit={() => router.push(editHref(hotelId, item.id))} onAction={(action) => act(item, action)} busy={busy === item.id} />)}
       {list.data && list.data.total > 20 ? <View style={styles.choices}><Choice label="‹ Trước" active={false} onPress={() => setPage(Math.max(1, page - 1))} /><Text style={styles.muted}>Trang {page}/{Math.ceil(list.data.total / 20)}</Text><Choice label="Sau ›" active={false} onPress={() => setPage(Math.min(Math.ceil(list.data.total / 20), page + 1))} /></View> : null}
     </> : null}
-    <Modal visible={Boolean(pendingAction)} transparent animationType="fade" onRequestClose={() => setPendingAction(undefined)}>
+    <Modal accessibilityLabel={pendingAction?.action === 'pause' ? 'Tạm dừng ưu đãi?' : 'Kết thúc ưu đãi?'} visible={Boolean(pendingAction)} transparent animationType="fade" onRequestClose={() => setPendingAction(undefined)}>
       <View style={styles.modalBackdrop}><View style={styles.calendar}>
         <Text style={styles.cardTitle}>{pendingAction?.action === 'pause' ? 'Tạm dừng ưu đãi?' : 'Kết thúc ưu đãi?'}</Text>
         <Text style={styles.body}>Báo giá mới sẽ không dùng ưu đãi này. Đặt phòng đã xác nhận vẫn giữ giá.</Text>
@@ -235,20 +237,20 @@ const styles = StyleSheet.create({
   cardTitle: { color: ownerColors.text, fontFamily: OWNER_FONT.semibold, fontSize: 16, lineHeight: 24, flexShrink: 1 },
   body: { color: ownerColors.muted, fontFamily: OWNER_FONT.regular, fontSize: 14, lineHeight: 20 },
   muted: { color: ownerColors.muted, fontSize: 13, lineHeight: 19 }, badge: { color: ownerColors.primaryDark, fontSize: 12, fontFamily: OWNER_FONT.semibold },
-  field: { gap: 8 }, label: { color: '#374151', fontSize: 14, fontFamily: OWNER_FONT.semibold },
+  field: { gap: 8 }, label: { color: color.foreground, fontSize: 14, fontFamily: OWNER_FONT.semibold },
   fieldValue: { color: ownerColors.text, fontSize: 16, fontFamily: OWNER_FONT.semibold }, hint: { color: ownerColors.muted, fontSize: 12 },
-  input: { minHeight: 52, borderRadius: 12, backgroundColor: ownerColors.surface, paddingHorizontal: 14, paddingVertical: 12, color: ownerColors.text, fontSize: 16 },
-  dateButton: { minHeight: 58, borderRadius: 12, padding: 12, backgroundColor: ownerColors.surface, gap: 4 },
-  dateRow: { flexDirection: 'row', gap: 8 }, dateHalf: { flex: 1 },
+  input: { minHeight: touchTarget.standard, borderRadius: radius.md, borderWidth: 1, borderColor: color.borderControl, backgroundColor: color.surface, paddingHorizontal: space.md, paddingVertical: space.sm, color: color.foreground, ...typography.label },
+  dateButton: { minHeight: 56, borderRadius: radius.md, borderWidth: 1, borderColor: color.borderControl, padding: space.md, backgroundColor: color.surface, gap: space.xs },
+  dateRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }, dateHalf: { flexGrow: 1, flexBasis: 140, minWidth: 0 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, choice: { borderRadius: 12, borderWidth: 1, borderColor: ownerColors.border, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: ownerColors.surface },
-  choiceActive: { backgroundColor: ownerColors.primary, borderColor: ownerColors.primary }, choiceText: { color: ownerColors.text, fontSize: 13, fontFamily: OWNER_FONT.medium }, choiceTextActive: { color: '#FFFFFF' },
+  choiceActive: { backgroundColor: ownerColors.primary, borderColor: ownerColors.primary }, choiceText: { color: ownerColors.text, fontSize: 13, fontFamily: OWNER_FONT.medium }, choiceTextActive: { color: color.primaryForeground },
   error: { color: ownerColors.danger, fontSize: 14, lineHeight: 20 }, footerButtons: { gap: 8 },
-  modalBackdrop: { flex: 1, justifyContent: 'center', padding: 16, backgroundColor: '#11182799' }, calendar: { backgroundColor: ownerColors.surface, borderRadius: 16, padding: 16, gap: 16 },
+  modalBackdrop: { flex: 1, justifyContent: 'center', padding: 16, backgroundColor: color.scrim }, calendar: { width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: color.surface, borderRadius: radius.xl, padding: space.lg, gap: space.lg },
   calendarHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  monthArrow: { width: 48, height: 48, borderRadius: 12, backgroundColor: '#DBEAFE', alignItems: 'center', justifyContent: 'center' },
+  monthArrow: { width: 48, height: 48, borderRadius: 12, backgroundColor: color.primarySoft, alignItems: 'center', justifyContent: 'center' },
   monthArrowText: { color: ownerColors.primaryDark, fontSize: 28, fontFamily: OWNER_FONT.semibold },
   monthLabel: { flex: 1, textAlign: 'center', color: ownerColors.text, fontSize: 16, fontFamily: OWNER_FONT.semibold },
   calendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   calendarCell: { width: '14.28%', height: 42, alignItems: 'center', justifyContent: 'center' }, calendarDay: { color: ownerColors.text, fontSize: 14 },
-  selectedDay: { backgroundColor: ownerColors.primary, borderRadius: 12 }, selectedDayText: { color: '#FFFFFF', fontFamily: OWNER_FONT.semibold },
+  selectedDay: { backgroundColor: ownerColors.primary, borderRadius: 12 }, selectedDayText: { color: color.primaryForeground, fontFamily: OWNER_FONT.semibold },
 });

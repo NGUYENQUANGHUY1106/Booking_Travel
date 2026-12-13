@@ -33,7 +33,7 @@ export function HotelScreen({
 
   if (id === 'sold-out') {
     return (
-      <TravelerScaffold title="Phòng đã hết" back>
+      <TravelerScaffold editorial title="Phòng đã hết" back>
         <Card>
           <T weight="semibold">Không còn phòng cho ngày đã chọn</T>
           <T>Hãy đổi ngày lưu trú hoặc xem khách sạn khác trong hệ thống.</T>
@@ -45,7 +45,7 @@ export function HotelScreen({
 
   if (!resolvedHotelId) {
     return (
-      <TravelerScaffold title="Khách sạn" back>
+      <TravelerScaffold editorial title="Khách sạn" back>
         <EmptyState
           title="Chưa chọn khách sạn"
           detail="Hãy chọn một khách sạn đang có trong hệ thống."

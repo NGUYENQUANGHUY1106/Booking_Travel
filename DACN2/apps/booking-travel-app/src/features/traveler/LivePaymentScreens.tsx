@@ -8,7 +8,8 @@ import { paymentDestination } from './payment-state';
 import { dateLabel } from './data';
 import { publicMediaUrl } from './public-hotels';
 import { colors } from './theme';
-import { Button, Card, FigmaIcon, T, TravelerScaffold, go } from './ui';
+import { Button, Card, T, TravelerScaffold, go } from './ui';
+import { BookingLine, BookingNotice, bookingStyles } from './booking-ui';
 
 const POLL_LIMIT_MS = 120_000;
 
@@ -59,11 +60,11 @@ function usePaymentStatus(paymentId: string, polling = false) {
   return { ...query, timedOut };
 }
 
-function PaymentSummary({ payment }: { payment: PaymentStatusResponse }) {
-  return <Card style={{ backgroundColor: '#F2F7FF', borderRadius: 14, padding: 16 }}>
-    <T weight="semibold" style={{ color: colors.muted, fontSize: 11 }}>MÃ ĐẶT PHÒNG</T>
-    <T weight="bold" style={{ color: colors.primaryDark, fontSize: 21 }}>{payment.bookingCode}</T>
-    <T style={{ color: colors.muted, fontSize: 12 }}>Giao dịch · {payment.merchantReference}</T>
+function PaymentSummary({ payment, paid = false }: { payment: PaymentStatusResponse; paid?: boolean }) {
+  return <Card style={bookingStyles.panel}>
+    <BookingLine label="Mã đặt phòng" value={payment.bookingCode} />
+    <BookingLine label="Mã giao dịch" value={payment.merchantReference} />
+    <BookingLine label={paid ? 'Tổng đã thanh toán' : 'Số tiền giao dịch'} value={amount(payment.amount, payment.currency)} total />
   </Card>;
 }
 
@@ -83,10 +84,8 @@ function HoldCountdown({ payment }: { payment: PaymentStatusResponse }) {
   const deadline = Date.parse(payment.holdExpiresAt);
   const currentServerTime = serverTime + clock.now - clock.receivedAt;
   const seconds = Number.isFinite(deadline) && Number.isFinite(currentServerTime) ? Math.max(0, Math.ceil((deadline - currentServerTime) / 1_000)) : 0;
-  return <Card style={{ backgroundColor: colors.primaryLight }}>
-    <T weight="semibold">Phòng đang được giữ</T>
-    <T style={{ color: colors.muted }}>{seconds > 0 ? `Còn ${Math.floor(seconds / 60)} phút ${String(seconds % 60).padStart(2, '0')} giây để thanh toán.` : 'Đã đến hạn giữ phòng. Đang kiểm tra trạng thái trên máy chủ.'}</T>
-  </Card>;
+  return <BookingNotice title="Phòng đang được giữ" tone="warning"
+    detail={seconds > 0 ? `Còn ${Math.floor(seconds / 60)} phút ${String(seconds % 60).padStart(2, '0')} giây để thanh toán.` : 'Đã đến hạn giữ phòng. Đang kiểm tra trạng thái trên máy chủ.'} />;
 }
 
 export function PaymentProcessing() {
@@ -105,16 +104,22 @@ export function PaymentProcessing() {
       replacePaymentScreen('payment-failed', paymentId);
     }
   }, [paymentId, data]);
-  if (data && ['REFUNDED', 'PARTIALLY_REFUNDED'].includes(data.paymentStatus)) return <TravelerScaffold title="Trạng thái hoàn tiền" back><Card><T>Giao dịch đã được hoàn {data.paymentStatus === 'REFUNDED' ? 'toàn bộ' : 'một phần'}. Xem yêu cầu hoàn tiền để theo dõi chi tiết.</T></Card><Button label="Xem yêu cầu hoàn tiền" onPress={() => go('refund-request', { bookingId: data.bookingId })} /></TravelerScaffold>;
-  return <TravelerScaffold title="Đang thanh toán" back>
-    {!paymentId ? <Card><T accessibilityRole="alert">Thiếu mã giao dịch. Mở Đặt phòng của tôi để kiểm tra lại.</T><Button label="Đặt phòng của tôi" onPress={() => go('my-bookings')} /></Card> : null}
-    <Card><T weight="semibold" style={{ fontSize: 16 }}>Đang kiểm tra trạng thái</T><T style={{ color: colors.muted, lineHeight: 20 }}>Vui lòng chờ xác nhận từ cổng thanh toán. Không tạo đơn đặt phòng mới.</T></Card>
-    {data ? <PaymentSummary payment={data} /> : null}
-    {data ? <HoldCountdown payment={data} /> : null}
-    {status.error ? <Card><T accessibilityRole="alert" style={{ color: colors.error }}>Chưa xác nhận được. {bookingApiError(status.error)}</T></Card> : null}
-    {status.timedOut ? <Card><T accessibilityRole="alert">Chưa xác nhận được thanh toán. Bạn có thể kiểm tra lại trong Đặt phòng của tôi.</T></Card> : null}
-    {paymentId ? <Button label={status.isFetching ? 'Đang kiểm tra...' : 'Kiểm tra trạng thái'} disabled={status.isFetching} onPress={() => void status.refetch()} /> : null}
-    <Card style={{ backgroundColor: colors.primaryLight }}><T style={{ color: colors.muted, lineHeight: 20 }}>Đang chờ phản hồi của cổng thanh toán. Chỉ chuyển sang thành công khi API xác nhận.</T></Card>
+  if (data && ['REFUNDED', 'PARTIALLY_REFUNDED'].includes(data.paymentStatus)) {
+    return <TravelerScaffold editorial title="Trạng thái hoàn tiền" back>
+      <BookingNotice title={data.paymentStatus === 'REFUNDED' ? 'Đã hoàn tiền toàn bộ' : 'Đã hoàn tiền một phần'} tone="success" />
+      <PaymentSummary payment={data} />
+      <Button label="Xem yêu cầu hoàn tiền" onPress={() => go('refund-request', { bookingId: data.bookingId })} />
+    </TravelerScaffold>;
+  }
+
+  return <TravelerScaffold editorial title="Trạng thái thanh toán" back footer={paymentId ? <Button
+    label={status.isFetching ? 'Đang kiểm tra...' : 'Kiểm tra trạng thái'} disabled={status.isFetching} onPress={() => void status.refetch()} /> : undefined}>
+    {!paymentId ? <BookingNotice title="Thiếu mã giao dịch" detail="Mở Đặt phòng của tôi để tra lại giao dịch." tone="danger" />
+      : status.error ? <BookingNotice title="Chưa xác minh được giao dịch" detail={bookingApiError(status.error)} tone="danger" />
+      : status.timedOut ? <BookingNotice title="Chưa xác nhận được thanh toán" detail="Bạn có thể kiểm tra lại trong Đặt phòng của tôi." tone="warning" />
+      : <BookingNotice title={data ? 'Đang chờ xác nhận thanh toán' : 'Đang kiểm tra trạng thái'}
+          detail="Vui lòng chờ xác nhận từ cổng thanh toán trước khi đặt lại." loading={status.isLoading} />}
+    {data ? <><PaymentSummary payment={data} /><HoldCountdown payment={data} /></> : null}
     <Button label="Đặt phòng của tôi" secondary onPress={() => go('my-bookings')} />
   </TravelerScaffold>;
 }
@@ -124,20 +129,35 @@ export function PaymentSuccess() {
   const status = usePaymentStatus(paymentId ?? '');
   const payment = status.data;
   const verified = payment?.paymentStatus === 'SUCCESS' && payment.bookingStatus === 'CONFIRMED';
-  return <TravelerScaffold background={colors.white}>
-    {status.isLoading ? <Card><T>Đang xác minh thanh toán...</T></Card> : null}
-    {status.error || !paymentId ? <Card><T accessibilityRole="alert">Không thể xác minh giao dịch này.</T><Button label="Kiểm tra lại" onPress={() => void status.refetch()} /></Card> : null}
-    {payment && !verified ? <Card><T accessibilityRole="alert">Thanh toán chưa được xác nhận cùng đặt phòng.</T><Button label="Kiểm tra trạng thái" onPress={() => replacePaymentScreen('payment-processing', paymentId!)} /></Card> : null}
-    {payment && verified ? <View style={{ gap: 22, paddingTop: 30 }}>
-      <View style={{ alignItems: 'center', gap: 12 }}><View style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: '#E0F7EB', alignItems: 'center', justifyContent: 'center' }}><FigmaIcon source={require('./assets/payment-success.svg')} size={36} /></View><T weight="bold" style={{ fontSize: 25, color: '#122138', textAlign: 'center' }}>Đặt phòng thành công</T><T style={{ color: '#57697D', textAlign: 'center' }}>Thanh toán đã được xác nhận.</T></View>
-      <PaymentSummary payment={payment} />
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>{payment.hotelCoverImageUrl ? <Image accessibilityLabel={`Ảnh ${payment.hotelName}`} source={{ uri: publicMediaUrl(payment.hotelCoverImageUrl) }} style={{ width: 88, height: 80, borderRadius: 12 }} /> : <View style={{ width: 88, height: 80, borderRadius: 12, backgroundColor: colors.primaryLight }} />}<View style={{ flex: 1, gap: 5 }}><T weight="semibold" style={{ fontSize: 15 }}>{payment.hotelName}</T><T style={{ color: colors.muted, fontSize: 12 }}>{dateLabel(payment.checkIn.slice(0, 10))} – {dateLabel(payment.checkOut.slice(0, 10))} · {payment.nights} đêm · {payment.adults + payment.children} khách</T><T style={{ color: colors.primaryDark, fontSize: 12 }}>{payment.roomName}</T></View></Card>
-      <Card><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><T style={{ color: colors.muted }}>Tổng đã thanh toán</T><T weight="semibold" style={{ flexShrink: 1, textAlign: 'right' }}>{amount(payment.amount, payment.currency)}</T></View></Card>
-      <Card><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><T style={{ color: colors.muted }}>Nhận phòng</T><T weight="semibold" style={{ flexShrink: 1, textAlign: 'right' }}>{dateLabel(payment.checkIn.slice(0, 10))}{payment.hotelCheckInTime ? ` · từ ${payment.hotelCheckInTime}` : ''}</T></View></Card>
+  return <TravelerScaffold editorial title={verified && !status.isError ? 'Đặt phòng thành công' : 'Xác minh thanh toán'}>
+    {status.isLoading ? <BookingNotice title="Đang xác minh thanh toán" loading /> : null}
+    {status.error ? <BookingNotice title="Không thể xác minh giao dịch này" detail={bookingApiError(status.error)} tone="danger">
+      <Button label="Kiểm tra lại" onPress={() => void status.refetch()} />
+    </BookingNotice> : null}
+    {!paymentId ? <BookingNotice title="Thiếu mã giao dịch" detail="Mở Đặt phòng của tôi để tra lại giao dịch." tone="danger">
+      <Button label="Đặt phòng của tôi" onPress={() => go('my-bookings')} />
+    </BookingNotice> : null}
+    {payment && !verified && !status.isError ? <BookingNotice title="Chưa xác nhận được thanh toán" tone="warning">
+      <Button label="Kiểm tra trạng thái" onPress={() => replacePaymentScreen('payment-processing', paymentId!)} />
+    </BookingNotice> : null}
+    {payment && verified && !status.isError ? <>
+      <BookingNotice title="Thanh toán đã được xác nhận" tone="success" />
+      <Card style={bookingStyles.panel}>
+        <View style={bookingStyles.hotel}>
+          {payment.hotelCoverImageUrl ? <Image accessibilityLabel={`Ảnh ${payment.hotelName}`} source={{ uri: publicMediaUrl(payment.hotelCoverImageUrl) }} style={bookingStyles.hotelImage} /> : null}
+          <View style={bookingStyles.hotelCopy}>
+            <T weight="display" style={bookingStyles.editorialTitle}>{payment.hotelName}</T>
+            <T style={bookingStyles.description}>{payment.roomName}</T>
+            <T style={bookingStyles.meta}>{dateLabel(payment.checkIn.slice(0, 10))} – {dateLabel(payment.checkOut.slice(0, 10))} · {payment.nights} đêm · {payment.adults + payment.children} khách</T>
+          </View>
+        </View>
+        <BookingLine label="Nhận phòng" value={dateLabel(payment.checkIn.slice(0, 10)) + (payment.hotelCheckInTime ? ` · từ ${payment.hotelCheckInTime}` : '')} />
+      </Card>
+      <PaymentSummary payment={payment} paid />
       <Button label="Xem mã QR nhận phòng" onPress={() => go('qr-ticket', { bookingId: payment.bookingId })} />
       <Button label="Xem đặt phòng" secondary onPress={() => go('booking-detail', { bookingId: payment.bookingId })} />
       <Button label="Về trang chủ" secondary onPress={() => router.replace('/user' as Href)} />
-    </View> : null}
+    </> : null}
   </TravelerScaffold>;
 }
 
@@ -145,19 +165,33 @@ export function PaymentFailed() {
   const { paymentId } = useLocalSearchParams<{ paymentId?: string }>();
   const status = usePaymentStatus(paymentId ?? '');
   const payment = status.data;
-  const trulyFailed = payment?.bookingStatus !== 'CONFIRMED' && (payment?.paymentStatus === 'FAILED' || payment?.bookingStatus === 'EXPIRED' || payment?.bookingStatus === 'CANCELLED');
+  const trulyFailed = Boolean(payment && payment.bookingStatus !== 'CONFIRMED' && paymentDestination(payment) === 'failed');
+  const holdExpired = payment?.bookingStatus === 'EXPIRED';
+  const heading = payment?.reconciliationRequired ? 'Cần đối soát thanh toán'
+    : holdExpired ? 'Hết hạn giữ phòng'
+    : payment?.paymentStatus === 'CANCELLED' || payment?.bookingStatus === 'CANCELLED' ? 'Giao dịch đã hủy'
+    : trulyFailed ? 'Thanh toán thất bại' : 'Trạng thái thanh toán';
   const canRetry = payment?.canRetry ?? false;
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState('');
-  return <TravelerScaffold title={payment?.reconciliationRequired ? 'Cần đối soát thanh toán' : payment?.bookingStatus === 'EXPIRED' && payment.paymentStatus === 'PENDING' ? 'Hết hạn giữ phòng' : 'Thanh toán thất bại'} back footer={canRetry ? <Button label={retrying ? 'Đang thử lại...' : 'Thử thanh toán lại'} disabled={retrying} onPress={() => {
+  return <TravelerScaffold editorial title={status.isError ? 'Trạng thái thanh toán' : heading} back footer={canRetry ? <Button label={retrying ? 'Đang thử lại...' : 'Thử thanh toán lại'} disabled={retrying} onPress={() => {
     if (!payment) return;
     setRetrying(true); setRetryError('');
     void initServerPayment(payment.bookingId).then((next) => replacePaymentScreen('payment-processing', next.paymentId)).catch((error: unknown) => setRetryError(bookingApiError(error))).finally(() => setRetrying(false));
   }} /> : undefined}>
-    {status.isLoading ? <Card><T>Đang xác minh trạng thái...</T></Card> : null}
-    {status.error || !paymentId ? <Card><T accessibilityRole="alert">Chưa xác minh được trạng thái thanh toán.</T><Button label="Kiểm tra lại" onPress={() => void status.refetch()} /></Card> : null}
-    {payment && !trulyFailed ? <Card><T accessibilityRole="alert">{payment.bookingStatus === 'CONFIRMED' ? 'Đặt phòng đã được xác nhận qua giao dịch khác.' : 'Giao dịch chưa thất bại. Vui lòng tiếp tục kiểm tra trạng thái.'}</T><Button label={payment.bookingStatus === 'CONFIRMED' ? 'Xem đặt phòng' : 'Kiểm tra trạng thái'} onPress={() => payment.bookingStatus === 'CONFIRMED' ? go('booking-detail') : replacePaymentScreen('payment-processing', paymentId!)} /></Card> : null}
-    {payment && trulyFailed ? <Card><T weight="semibold" style={{ fontSize: 16 }}>{payment.reconciliationRequired ? 'Giao dịch cần đối soát' : payment.bookingStatus === 'EXPIRED' && payment.paymentStatus === 'PENDING' ? 'Chưa xác nhận được thanh toán' : 'Thanh toán chưa thành công'}</T><T style={{ color: colors.muted, lineHeight: 20 }}>{payment.reconciliationRequired ? 'Cổng đã báo thanh toán sau khi đơn hết hiệu lực. Giao dịch cần được đối soát; vui lòng liên hệ hỗ trợ, không đặt lại ngay.' : payment.bookingStatus === 'EXPIRED' ? 'Thời hạn giữ phòng đã hết. Vui lòng kiểm tra lại trạng thái giao dịch trước khi đặt phòng mới.' : payment.paymentStatus === 'FAILED' ? failureMessage(payment.failureReason) : 'Giao dịch chưa được xác nhận. Bạn có thể thử lại nếu thời hạn giữ phòng còn hiệu lực.'}</T></Card> : null}
+    {status.isLoading ? <BookingNotice title="Đang xác minh trạng thái" loading /> : null}
+    {status.error || !paymentId ? <BookingNotice title={paymentId ? 'Chưa xác minh được trạng thái thanh toán' : 'Thiếu mã giao dịch'} tone="danger">
+      {paymentId ? <Button label="Kiểm tra lại" onPress={() => void status.refetch()} /> : null}
+    </BookingNotice> : null}
+    {payment && !trulyFailed ? <Card><T accessibilityRole="alert">{payment.bookingStatus === 'CONFIRMED' ? 'Đặt phòng đã được xác nhận qua giao dịch khác.' : 'Giao dịch chưa thất bại. Vui lòng tiếp tục kiểm tra trạng thái.'}</T><Button label={payment.bookingStatus === 'CONFIRMED' ? 'Xem đặt phòng' : 'Kiểm tra trạng thái'} onPress={() => payment.bookingStatus === 'CONFIRMED' ? go('booking-detail', { bookingId: payment.bookingId }) : replacePaymentScreen('payment-processing', paymentId!)} /></Card> : null}
+    {payment && trulyFailed && !status.isError ? <>
+      <BookingNotice title={heading} tone={payment.reconciliationRequired ? 'warning' : 'danger'}
+        detail={payment.reconciliationRequired ? 'Cổng đã báo thanh toán sau khi đơn hết hiệu lực. Vui lòng liên hệ hỗ trợ để đối soát trước khi đặt lại.'
+          : holdExpired ? 'Thời hạn giữ phòng đã hết. Kiểm tra trạng thái giao dịch trước khi đặt phòng mới.'
+          : payment.paymentStatus === 'FAILED' || payment.paymentStatus === 'CANCELLED' ? failureMessage(payment.failureReason)
+          : 'Bạn có thể kiểm tra giao dịch trong Đặt phòng của tôi.'} />
+      <PaymentSummary payment={payment} />
+    </> : null}
     {retryError ? <T accessibilityRole="alert" style={{ color: colors.error }}>{retryError}</T> : null}
     {payment?.bookingStatus === 'EXPIRED' && payment.paymentStatus === 'FAILED' && !payment.reconciliationRequired ? <Button label="Tìm phòng mới" onPress={() => go('rooms')} /> : null}
     <Button label="Đặt phòng của tôi" secondary onPress={() => go('my-bookings')} />

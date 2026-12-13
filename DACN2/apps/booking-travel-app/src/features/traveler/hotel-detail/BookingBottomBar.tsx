@@ -1,5 +1,7 @@
+import { color, interaction, radius, space, typography } from "@/theme";
+import { ControlPressable } from "@/components/control";
 import { useDisplayMoney } from '../display-preferences';
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "../theme";
@@ -33,7 +35,7 @@ export function BookingBottomBar({
           {formatted ?? "Chưa có giá"}
         </T>
       </View>
-      <Pressable
+      <ControlPressable
         accessibilityRole="button"
         disabled={disabled}
         onPress={onPress}
@@ -42,16 +44,19 @@ export function BookingBottomBar({
         <T localized weight="semibold" style={styles.buttonText}>
           {needsDates ? 'Chọn ngày lưu trú' : roomSelected ? "Tiếp tục đặt phòng" : "Chọn phòng"}
         </T>
-      </Pressable>
+      </ControlPressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   bar: {
-    paddingTop: 12,
-    paddingHorizontal: 16,
-    gap: 14,
+    width: "100%",
+    maxWidth: 960,
+    alignSelf: "center",
+    paddingTop: space.md,
+    paddingHorizontal: space.lg,
+    gap: space.md,
     flexDirection: "row",
     alignItems: "center",
     borderTopWidth: 1,
@@ -60,15 +65,16 @@ const styles = StyleSheet.create({
   },
   copy: { flex: 1 },
   label: { color: colors.muted, fontSize: 11 },
-  price: { color: colors.primaryDark, fontSize: 17 },
+  price: { color: color.primary, ...typography.body, fontVariant: ["tabular-nums"] },
   button: {
     flex: 1,
-    minHeight: 48,
-    borderRadius: 12,
+    minHeight: space.page,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.lg,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.primary,
   },
-  disabled: { opacity: 0.5 },
-  buttonText: { color: colors.white },
+  disabled: { backgroundColor: interaction.disabled.foreground },
+  buttonText: { color: colors.white, textAlign: "center" },
 });

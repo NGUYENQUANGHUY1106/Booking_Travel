@@ -1,3 +1,4 @@
+import { usePathname } from "expo-router";
 import {
   createContext,
   useCallback,
@@ -6,6 +7,7 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
+import { Platform } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/services/api-client";
 import { useTravelerStore } from "./store";
@@ -62,6 +64,12 @@ const DisplaySettingsContext = createContext<
 
 export function DisplayPreferencesProvider({ children }: PropsWithChildren) {
   const display = useDisplayPreferencesQuery();
+  const language = display.settings.displayLanguage;
+  const pathname = usePathname();
+  const inCustomer = pathname === "/user" || pathname.startsWith("/user/");
+  useEffect(() => {
+    if (Platform.OS === "web" && inCustomer) document.documentElement.lang = language;
+  }, [inCustomer, language]);
   const reference = useReferenceRate(
     display.settings.displayCurrency === "USD",
   );

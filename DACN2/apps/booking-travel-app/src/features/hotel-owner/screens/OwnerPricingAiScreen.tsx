@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Text } from "react-native";
+import { ActivityIndicator } from '@/components/feedback';
+import { StyleSheet, Text, View } from "react-native";
+import { color, radius, semantic, space, typography } from "@/theme";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { apiClient } from "@/services/api-client";
@@ -240,15 +242,16 @@ export function OwnerPricingAiScreen() {
       ) : null}
       {error ? (
         <InfoCard>
-          <Text style={{ color: "#B91C1C" }}>{error}</Text>
+          <Text accessibilityRole="alert" style={{ color: color.danger }}>{error}</Text>
           {validOwner && path ? <OwnerButton label="Tạo gợi ý mới" secondary onPress={() => void generate()} /> : null}
         </InfoCard>
       ) : null}
       {suggestion && !confirm && !success ? (
         <>
           <InfoCard>
+            <Text style={styles.source}>Nguồn gợi ý · Quy tắc theo tỷ lệ lấp đầy</Text>
             <Text>
-              Gợi ý theo quy tắc lấp đầy · tính lúc{" "}
+              Tính lúc{" "}
               {new Date(suggestion.generatedAt).toLocaleString("vi-VN")} · hết hạn{" "}
               {new Date(suggestion.expiresAt).toLocaleString("vi-VN")}
             </Text>
@@ -259,12 +262,11 @@ export function OwnerPricingAiScreen() {
           </InfoCard>
           {suggestion.nights.map((night) => (
             <InfoCard key={night.date}>
-              <Text style={{ fontWeight: "700" }}>
-                {night.date}: {money(night.currentPrice)} →{" "}
-                {night.suggestedPrice
-                  ? money(night.suggestedPrice)
-                  : "Không có gợi ý"}
-              </Text>
+              <Text accessibilityRole="header" style={styles.source}>{night.date}</Text>
+              <View style={styles.prices}>
+                <Text style={styles.price}>Giá hiện tại · {money(night.currentPrice)}</Text>
+                <Text style={styles.price}>Giá gợi ý · {night.suggestedPrice ? money(night.suggestedPrice) : "Chưa có"}</Text>
+              </View>
               {night.suggestedPrice ? <Text>Chênh lệch: {money(Number(night.suggestedPrice) - Number(night.currentPrice))} / đêm</Text> : null}
               <Text>
                 Booking xác nhận: {night.confirmedRooms}/{night.sellableRooms}{" "}
@@ -275,7 +277,7 @@ export function OwnerPricingAiScreen() {
                 <Text key={reason}>{reason}</Text>
               ))}
               {night.warnings.map((warning) => (
-                <Text key={warning} style={{ color: "#9A5A00" }}>
+                <Text key={warning} style={{ color: color.warning }}>
                   {warning}
                 </Text>
               ))}
@@ -296,7 +298,7 @@ export function OwnerPricingAiScreen() {
       ) : null}
       {suggestion && confirm ? (
         <InfoCard>
-          <Text style={{ fontWeight: "700" }}>
+          <Text style={{ fontFamily: typography.family.semibold, color: color.primary }}>
             Giá của {suggestion.nights.length} đêm
           </Text>
           {suggestion.nights.map((night) => (
@@ -334,3 +336,9 @@ export function OwnerPricingAiScreen() {
     </OwnerScaffold>
   );
 }
+
+const styles = StyleSheet.create({
+  source: { ...typography.label, fontFamily: typography.family.semibold, color: color.primary },
+  prices: { flexDirection: "row", flexWrap: "wrap", gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: semantic.ai.surface },
+  price: { ...typography.label, fontFamily: typography.family.semibold, color: color.ai, fontVariant: ["tabular-nums"], flexShrink: 1 },
+});

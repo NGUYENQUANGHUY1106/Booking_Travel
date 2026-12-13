@@ -1,15 +1,18 @@
-import { color } from '@/theme';
-import { useCallback, useState } from "react";
+import { color, radius, semantic, space, typography } from '@/theme';
+import { router, usePathname } from 'expo-router';
+import { useControlFocus } from '@/theme/control-focus';
+import { useCallback, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/services/api-client';
+import { ActivityIndicator } from '@/components/feedback';
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   TextInput,
   View,
 } from "react-native";
 
+import { OwnerButton, OwnerScaffold } from "@/features/hotel-owner/components";
 import { useTravelerStore } from "@/features/traveler/store";
 import { colors } from "@/features/traveler/theme";
 import {
@@ -45,6 +48,13 @@ function messageTime(value: string) {
   }).format(new Date(value));
 }
 
+function OwnerConversationFrame({ title, children }: { title: string; children: ReactNode }) {
+  return <OwnerScaffold title={title} style={styles.ownerContent}>
+    <OwnerButton secondary label="Quay lại hộp thư" onPress={() => router.canGoBack() ? router.back() : router.replace('/hotel-owner/messages')} />
+    {children}
+  </OwnerScaffold>;
+}
+
 export function ConversationScreen({
   conversationId,
 }: {
@@ -55,6 +65,11 @@ export function ConversationScreen({
   const history = useConversationMessages(conversationId);
   const queryClient = useQueryClient();
   const isOwner = session?.mode === 'api' && session.role === 'HOTEL_OWNER';
+  const pathname = usePathname();
+  const customer = pathname.startsWith('/user');
+  const partner = pathname.startsWith('/hotel-owner');
+  const Frame = partner ? OwnerConversationFrame : TravelerScaffold;
+  const composerFocus = useControlFocus();
   const drafts = useQuery({
     queryKey: ['owner-ai-drafts', conversationId],
     queryFn: async () => (await apiClient.get<AiDraft[]>(`/owner/conversations/${conversationId}/ai-drafts`)).data,
@@ -87,24 +102,24 @@ export function ConversationScreen({
 
   if (!conversationId) {
     return (
-      <TravelerScaffold title="Cuộc trò chuyện" back>
+      <Frame editorial title="Cuộc trò chuyện" back>
         <EmptyState
           detail="Hãy mở hội thoại từ danh sách tin nhắn."
           title="Chưa chọn cuộc trò chuyện"
         />
-      </TravelerScaffold>
+      </Frame>
     );
   }
   if (conversation.isPending) {
     return (
-      <TravelerScaffold title="Cuộc trò chuyện" back>
+      <Frame editorial title="Cuộc trò chuyện" back>
         <ActivityIndicator color={colors.primary} />
-      </TravelerScaffold>
+      </Frame>
     );
   }
   if (conversation.isError || !conversation.data) {
     return (
-      <TravelerScaffold title="Cuộc trò chuyện" back>
+      <Frame editorial title="Cuộc trò chuyện" back>
         <EmptyState
           action="Thử lại"
           detail={conversationError(
@@ -114,7 +129,7 @@ export function ConversationScreen({
           onPress={() => void conversation.refetch()}
           title="Không mở được cuộc trò chuyện"
         />
-      </TravelerScaffold>
+      </Frame>
     );
   }
 
@@ -178,9 +193,9 @@ export function ConversationScreen({
   };
 
   return (
-    <TravelerScaffold title={`Trò chuyện với ${counterpart}`} back>
-      <Card>
-        <T weight="semibold">{data.hotel.name}</T>
+    <Frame editorial title={`Trò chuyện với ${counterpart}`} back>
+      <Card style={customer || partner ? styles.conversationHeader : undefined}>
+        <T weight="semibold" style={customer && typography.body}>{data.hotel.name}</T>
         <T style={{ color: colors.muted }}>
           {realtime.connected
             ? "● Đang kết nối realtime"
@@ -188,8 +203,10 @@ export function ConversationScreen({
         </T>
       </Card>
 
-      {data.aiAwaitingOwner ? <Card><T weight="semibold">{isOwner ? (drafts.data?.some((item) => item.status === 'PENDING') ? 'Có đề xuất chờ bạn duyệt' : 'Cần bạn tiếp nhận câu hỏi này') : 'Yêu cầu đã chuyển tới Chủ khách sạn'}</T><T style={{ color: colors.muted }}>{isOwner ? 'Trợ lý chỉ đề xuất thông tin từ hồ sơ đã duyệt. Câu hỏi ngoài phạm vi cần bạn trả lời trực tiếp.' : 'Chủ khách sạn sẽ kiểm tra và trả lời. Chưa có nhân viên nào trả lời câu hỏi này.'}</T></Card> : null}
-      {isOwner ? drafts.data?.map((item) => <Card key={item.id}>
+      {data.aiAwaitingOwner ? <Card style={styles.aiNotice}><T accessibilityLiveRegion="polite" weight="semibold">{isOwner ? (drafts.data?.some((item) => item.status === 'PENDING') ? 'Có đề xuất chờ bạn duyệt' : 'Cần bạn tiếp nhận câu hỏi này') : 'Yêu cầu đã chuyển tới Chủ khách sạn'}</T><T style={{ color: colors.muted }}>{isOwner ? 'Trợ lý chỉ đề xuất thông tin từ hồ sơ đã duyệt. Câu hỏi ngoài phạm vi cần bạn trả lời trực tiếp.' : 'Chủ khách sạn sẽ kiểm tra và trả lời. Chưa có nhân viên nào trả lời câu hỏi này.'}</T></Card> : null}
+      {isOwner && drafts.isLoading ? <ActivityIndicator accessibilityLabel="Đang tải đề xuất trả lời" color={color.ai} /> : null}
+      {isOwner && drafts.isError ? <Card style={styles.aiNotice}><T accessibilityRole="alert">Không tải được đề xuất trả lời.</T><OwnerButton label="Thử lại" secondary onPress={() => void drafts.refetch()} /></Card> : null}
+      {isOwner ? drafts.data?.map((item) => <Card key={item.id} style={styles.aiNotice}>
         <T weight="semibold">{item.status === 'PENDING' ? 'Đề xuất từ hồ sơ khách sạn' : 'Cần trả lời trực tiếp'}</T>
         <T>Khách hỏi: {item.sourceMessage.content}</T>
         {item.handoffReason ? <T style={{ color: colors.muted }}>{item.handoffReason}</T> : null}
@@ -199,7 +216,7 @@ export function ConversationScreen({
         <Pressable disabled={!!sendingDraftId} onPress={() => void sendDraft(item)}><T weight="semibold" style={styles.hotelLink}>Gửi với tư cách Chủ khách sạn</T></Pressable>
         <Pressable disabled={!!sendingDraftId} onPress={() => void dismissDraft(item)}><T style={styles.hotelLink}>Bỏ đề xuất, tự trả lời bên dưới</T></Pressable>
       </Card>) : null}
-      {draftError ? <T style={styles.error}>{draftError}</T> : null}
+      {draftError ? <T accessibilityRole="alert" style={styles.error}>{draftError}</T> : null}
 
       {history.isPending ? (
         <ActivityIndicator color={colors.primary} />
@@ -229,6 +246,7 @@ export function ConversationScreen({
                   style={[
                     styles.bubble,
                     mine ? styles.bubbleMine : styles.bubbleOther,
+                    customer && (mine ? styles.customerMine : styles.customerOther),
                   ]}
                 >
                   {message.isAiGenerated ? (
@@ -271,7 +289,9 @@ export function ConversationScreen({
           onChangeText={setDraft}
           placeholder="Nhập tin nhắn..."
           placeholderTextColor={colors.muted}
-          style={styles.input}
+          onFocus={composerFocus.onFocus}
+          onBlur={composerFocus.onBlur}
+          style={[styles.input, customer && styles.customerInput, customer && composerFocus.ring]}
           value={draft}
         />
         <Pressable
@@ -302,11 +322,17 @@ export function ConversationScreen({
           </T>
         </Pressable>
       ) : null}
-    </TravelerScaffold>
+    </Frame>
   );
 }
 
 const styles = StyleSheet.create({
+  aiNotice: { backgroundColor: semantic.ai.surface, borderWidth: 1, borderColor: color.border },
+  ownerContent: { maxWidth: 800, alignSelf: "center" },
+  conversationHeader: { borderWidth: 1, borderColor: color.border, backgroundColor: color.surfaceSubtle },
+  customerMine: { borderBottomRightRadius: radius.sm },
+  customerOther: { borderWidth: 1, borderColor: color.border, borderBottomLeftRadius: radius.sm },
+  customerInput: { borderColor: color.borderControl, fontFamily: typography.family.regular, paddingHorizontal: space.md },
   messages: { gap: 10 },
   messageRow: { width: "100%", flexDirection: "row" },
   messageRowMine: { justifyContent: "flex-end" },

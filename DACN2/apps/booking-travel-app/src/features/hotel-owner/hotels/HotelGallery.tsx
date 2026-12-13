@@ -1,6 +1,7 @@
 import { color } from '@/theme';
 import { useRef, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '@/components/feedback';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { OwnerButton } from '../components/owner-ui';
 import { ownerColors } from '../styles/tokens';
@@ -23,7 +24,7 @@ export function HotelGallery({ images, onExpired }: { images: HotelImage[]; onEx
       </ScrollView>
       <OwnerButton label={`Xem tất cả ${ordered.length} ảnh`} secondary onPress={() => setSelected(0)} />
     </>}
-    <Modal visible={active !== null} transparent animationType="fade" onRequestClose={() => setSelected(null)}>
+    <Modal accessibilityLabel="Ảnh khách sạn" visible={active !== null} transparent animationType="fade" onRequestClose={() => setSelected(null)}>
       <View style={styles.viewer}>
         <Text style={styles.counter}>{active ? `Ảnh ${(selected ?? 0) + 1}/${ordered.length}${active.isCover ? ' · Ảnh bìa' : ''}` : ''}</Text>
         {active ? <Image key={active.id} source={{ uri: absoluteMediaUrl(active.url) }} style={styles.full} resizeMode="contain" onError={refreshOnce} /> : null}

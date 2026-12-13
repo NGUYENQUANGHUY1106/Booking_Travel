@@ -1,7 +1,9 @@
+import { ControlPressable } from "@/components/control";
+import { breakpoint, color, interaction, radius, semantic, space, typography } from "@/theme";
 import { isAxiosError } from "axios";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { useTravelerStore } from "@/features/traveler/store";
 import { AdminText } from "../dashboard/components";
@@ -13,7 +15,6 @@ import {
   AdminSkeleton,
   openAdminDetail,
 } from "../shared/ui";
-import { ADMIN_COLORS } from "../theme";
 import type { UserStatus } from "@/features/auth/types";
 import type { AccountAction, AdminUser, ManagedRole } from "./api";
 import { AccountActionDialog } from "./AccountActionDialog";
@@ -30,13 +31,13 @@ const STATUS_LABELS: Record<UserStatus, string> = {
   PENDING_VERIFICATION: "Chưa xác minh",
   DISABLED: "Vô hiệu hóa",
 };
-const STATUS_COLORS: Record<UserStatus, string> = {
-  ACTIVE: "#15803D",
-  LOCKED: "#B45309",
-  SUSPENDED: "#B91C1C",
-  PENDING_VERIFICATION: "#B45309",
-  DISABLED: "#4B5563",
-};
+const STATUS_TONES = {
+  ACTIVE: semantic.success,
+  LOCKED: semantic.warning,
+  SUSPENDED: semantic.danger,
+  PENDING_VERIFICATION: semantic.warning,
+  DISABLED: { text: color.muted, surface: color.surfaceSubtle },
+} satisfies Record<UserStatus, { text: string; surface: string }>;
 const STATUS_OPTIONS: { label: string; value?: UserStatus }[] = [
   { label: "Tất cả" },
   { label: "Đang hoạt động", value: "ACTIVE" },
@@ -82,10 +83,10 @@ function useExitOnUnauthorized(error: unknown) {
 
 function StatusBadge({ status }: { status: UserStatus }) {
   return (
-    <View style={[styles.badge, { borderColor: STATUS_COLORS[status] }]}>
+    <View style={[styles.badge, { backgroundColor: STATUS_TONES[status].surface }]}>
       <AdminText
         weight="semibold"
-        style={{ color: STATUS_COLORS[status], fontSize: 12 }}
+        style={{ color: STATUS_TONES[status].text, fontSize: 12 }}
       >
         {STATUS_LABELS[status]}
       </AdminText>
@@ -103,37 +104,37 @@ function FilterChip({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <ControlPressable
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
+      aria-pressed={active}
       onPress={onPress}
       style={[styles.chip, active && styles.chipActive]}
     >
       <AdminText
         weight="semibold"
-        style={{ color: active ? "#FFFFFF" : "#374151", fontSize: 12 }}
+        style={styles.chipLabel}
       >
         {label}
       </AdminText>
-    </Pressable>
+    </ControlPressable>
   );
 }
 
 function UserListItem({ user }: { user: AdminUser }) {
-  const mobile = useWindowDimensions().width < 768;
+  const mobile = useWindowDimensions().width < breakpoint.tablet;
   return (
-    <Pressable
+    <ControlPressable
       accessibilityRole="button"
-      accessibilityLabel={`Xem chi tiết ${user.fullName}`}
       onPress={() => openAdminDetail("users", user.id)}
       style={({ pressed }) => [
         styles.userRow,
         mobile && styles.userRowMobile,
-        pressed && { opacity: 0.72 },
+        pressed && { opacity: interaction.pressedOpacity },
       ]}
     >
-      <View style={styles.avatar}>
-        <AdminText weight="semibold" style={{ color: "#1D4ED8" }}>
+      <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.avatar}>
+        <AdminText weight="semibold" style={{ color: color.primary }}>
           {user.fullName
             .trim()
             .split(/\s+/)
@@ -165,7 +166,7 @@ function UserListItem({ user }: { user: AdminUser }) {
           Xem chi tiết →
         </AdminText>
       </View>
-    </Pressable>
+    </ControlPressable>
   );
 }
 
@@ -175,6 +176,7 @@ export function UsersScreen() {
 }
 
 function RealUsersScreen() {
+  const compact = useWindowDimensions().width < breakpoint.tablet;
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<ManagedRole | undefined>();
@@ -324,6 +326,12 @@ function RealUsersScreen() {
       ) : (
         <>
           <AdminCard title={`Người dùng (${result.data.total})`}>
+            {!compact && result.data.items.length > 0 ? (
+              <View style={styles.userTableHeader}>
+                <AdminText style={styles.userColumn}>Tài khoản và liên hệ</AdminText>
+                <AdminText style={styles.userStatusColumn}>Vai trò và trạng thái</AdminText>
+              </View>
+            ) : null}
             {result.data.items.length ? (
               result.data.items.map((user) => (
                 <UserListItem key={user.id} user={user} />
@@ -582,8 +590,11 @@ function RealUserDetailScreen({ id }: { id: string }) {
 }
 
 const styles = StyleSheet.create({
-  secondary: { fontSize: 12, lineHeight: 18, color: "#4B5563" },
-  error: { color: "#B91C1C", fontSize: 13, lineHeight: 20 },
+  userTableHeader: { flexDirection: "row", gap: space.md, alignItems: "center", padding: space.sm, backgroundColor: color.surfaceSubtle, borderRadius: radius.md },
+  userColumn: { flex: 1, ...typography.caption, color: color.muted },
+  userStatusColumn: { width: 148, textAlign: "right", ...typography.caption, color: color.muted },
+  secondary: { fontSize: 12, lineHeight: 18, color: color.muted },
+  error: { color: color.danger, fontSize: 13, lineHeight: 20 },
   controls: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   filterPanel: { gap: 10, paddingTop: 8 },
   chips: {
@@ -595,12 +606,13 @@ const styles = StyleSheet.create({
   chip: {
     minHeight: 44,
     paddingHorizontal: 12,
-    borderRadius: 10,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: ADMIN_COLORS.border,
+    borderColor: color.borderControl,
     justifyContent: "center",
   },
-  chipActive: { backgroundColor: "#305CAD", borderColor: "#305CAD" },
+  chipActive: { backgroundColor: interaction.selected.background, borderColor: interaction.selected.border },
+  chipLabel: { ...typography.caption, color: color.primary },
   userRow: {
     minHeight: 72,
     flexDirection: "row",
@@ -608,19 +620,19 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: color.border,
   },
   userRowMobile: { alignItems: "flex-start", flexWrap: "wrap" },
   avatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#DBEAFE",
+    backgroundColor: color.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  userBody: { flex: 1, minWidth: 150, gap: 3 },
-  userMeta: { alignItems: "flex-end", gap: 4 },
+  userBody: { flex: 1, minWidth: 0, gap: space.xs },
+  userMeta: { minWidth: 148, alignItems: "flex-end", gap: space.xs },
   userMetaMobile: {
     width: "100%",
     flexDirection: "row",
@@ -628,15 +640,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     flexWrap: "wrap",
   },
-  name: { fontSize: 14, lineHeight: 20, color: "#111827" },
+  name: { fontSize: 14, lineHeight: 20, color: color.foreground },
   badge: {
     minHeight: 28,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 8,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.sm,
     justifyContent: "center",
   },
-  viewLink: { fontSize: 12, color: "#1D4ED8" },
+  viewLink: { fontSize: 12, color: color.primary },
   empty: {
     minHeight: 120,
     alignItems: "center",
@@ -655,6 +666,6 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: color.border,
   },
 });

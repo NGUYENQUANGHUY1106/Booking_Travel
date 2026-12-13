@@ -1,6 +1,8 @@
+import { color, space, typography } from "@/theme";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Modal, View } from "react-native";
+import { Modal } from '@/components/feedback';
+import { StyleSheet, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/services/api-client";
 import { bookingApiError } from "@/features/traveler/booking-quote-api";
@@ -152,6 +154,15 @@ const REFUND_STATUS: Record<string, string> = {
   REJECTED: "Từ chối",
   COMPLETED: "Đã hoàn",
 };
+type TransactionTone = "success" | "warning" | "danger" | "info";
+const paymentTone: Partial<Record<string, TransactionTone>> = {
+  SUCCESS: "success", PAID: "success", PENDING: "warning", FAILED: "danger",
+  PARTIALLY_REFUNDED: "info", REFUNDED: "info",
+};
+const refundTone: Partial<Record<string, TransactionTone>> = {
+  COMPLETED: "success", PENDING_REVIEW: "warning", PROCESSING: "info",
+  APPROVED: "info", FAILED: "danger", REJECTED: "danger",
+};
 const PAYMENT_FILTERS = [
   "ALL",
   "PENDING",
@@ -272,31 +283,32 @@ export function PaymentsScreen() {
       <AdminCard title="Tổng hợp giao dịch">
         {summary.isLoading ? <AdminText>Đang tải tổng hợp...</AdminText> : null}
         {summary.isError ? <AdminButton label="Thử lại" onPress={() => void summary.refetch()} /> : null}
-        {summary.data?.map((item) => <View key={item.currency}>
-          <AdminText>Giá trị booking đã xác nhận: {money(item.confirmedBookingValue, item.currency)}</AdminText>
-          <AdminText>Khách đã trả trực tiếp khách sạn: {money(item.collectedAtProperty, item.currency)}</AdminText>
-          <AdminText>Đã thu online: {money(item.collectedOnline, item.currency)}</AdminText>
-          <AdminText>Đã hoàn: {money(item.refunded, item.currency)}</AdminText>
-          <AdminText weight="semibold">Giá trị giao dịch ròng: {money(item.netTransactionValue, item.currency)}</AdminText>
-          <AdminText>Tiền khách trả trực tiếp khách sạn không phải doanh thu nền tảng.</AdminText>
-        </View>)}
+        {summary.data?.map((item) => (
+          <View key={item.currency}>
+            <AdminRow title="Giá trị booking đã xác nhận" status={money(item.confirmedBookingValue, item.currency)} />
+            <AdminRow title="Khách trả trực tiếp khách sạn" status={money(item.collectedAtProperty, item.currency)} />
+            <AdminRow title="Đã thu online" status={money(item.collectedOnline, item.currency)} />
+            <AdminRow title="Đã hoàn" status={money(item.refunded, item.currency)} />
+            <AdminRow title="Giá trị giao dịch ròng" status={money(item.netTransactionValue, item.currency)} />
+            <AdminText style={styles.note}>Tiền khách trả trực tiếp khách sạn được ghi riêng với doanh thu nền tảng.</AdminText>
+          </View>
+        ))}
       </AdminCard>
-      <AdminCard title="Giao dịch · Hoàn tiền · Tra soát">
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {[
-            ["payments", "Giao dịch"],
-            ["refunds", "Hoàn tiền"],
-            ["reconciliation", "Cần tra soát"],
-          ].map(([value, label]) => (
-            <AdminButton
-              key={value}
-              label={label}
-              variant={tab === value ? "primary" : "outline"}
-              onPress={() => switchTab(value)}
-            />
-          ))}
-        </View>
-      </AdminCard>
+      <View accessibilityLabel="Giao dịch, hoàn tiền và tra soát" style={styles.controls}>
+        {[
+          ["payments", "Giao dịch"],
+          ["refunds", "Hoàn tiền"],
+          ["reconciliation", "Cần tra soát"],
+        ].map(([value, label]) => (
+          <AdminButton
+            key={value}
+            label={label}
+            selected={tab === value}
+            variant={tab === value ? "primary" : "outline"}
+            onPress={() => switchTab(value)}
+          />
+        ))}
+      </View>
       <AdminCard title="Tìm kiếm và lọc">
         <AdminInput
           label="Mã booking, giao dịch, tham chiếu hoặc khách sạn"
@@ -304,7 +316,7 @@ export function PaymentsScreen() {
           onChangeText={setSearchDraft}
           placeholder="Nhập từ khóa"
         />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={styles.controls}>
           <AdminInput
             label="Cổng thanh toán"
             value={providerDraft}
@@ -324,7 +336,7 @@ export function PaymentsScreen() {
             placeholder="YYYY-MM-DD"
           />
         </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={styles.controls}>
           <AdminButton label="Tìm kiếm" onPress={apply} />
           <AdminButton
             label={filter.sort === "newest" ? "Mới gửi nhất" : "Cũ nhất"}
@@ -337,7 +349,7 @@ export function PaymentsScreen() {
             }
           />
         </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={styles.controls}>
           {(tab === "refunds" ? REFUND_FILTERS : PAYMENT_FILTERS).map(
             (status) => (
               <AdminButton
@@ -349,6 +361,7 @@ export function PaymentsScreen() {
                       ? REFUND_STATUS[status]
                       : PAYMENT_STATUS[status]
                 }
+                selected={filter.status === status}
                 variant={filter.status === status ? "primary" : "outline"}
                 onPress={() => setStatus(status)}
               />
@@ -376,6 +389,7 @@ export function PaymentsScreen() {
                 title={`${item.bookingCode} · ${item.hotelName}`}
                 subtitle={`${item.id} · ${money(item.amount, item.currency)} · ${item.provider} · ${date(item.createdAt)}`}
                 status={REFUND_STATUS[item.status] ?? item.status}
+                tone={refundTone[item.status]}
                 onPress={() => openAdminDetail("refunds", item.id)}
               />
             ))
@@ -389,13 +403,14 @@ export function PaymentsScreen() {
                     ? "Cần tra soát"
                     : (PAYMENT_STATUS[item.status] ?? item.status)
                 }
+                tone={item.reconciliationRequired ? "warning" : paymentTone[item.status]}
                 onPress={() => openAdminDetail("payments", item.id)}
               />
             ))}
         {!result.isLoading && !result.error && total === 0 ? (
           <AdminText>Không có dữ liệu phù hợp bộ lọc.</AdminText>
         ) : null}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={styles.controls}>
           <AdminButton
             label="Trước"
             variant="outline"
@@ -719,7 +734,7 @@ export function RefundDetailScreen({ id }: { id: string }) {
                 onChangeText={setReason}
                 placeholder="Ghi kết quả đối chiếu"
               />
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              <View style={styles.controls}>
                 <AdminButton
                   label="Duyệt hoàn"
                   disabled={
@@ -802,7 +817,7 @@ export function RefundDetailScreen({ id }: { id: string }) {
             variant="outline"
             onPress={() => router.replace("/admin/payments?tab=refunds")}
           />
-          <Modal
+          <Modal accessibilityLabel="Xác nhận quyết định"
             visible={!!confirmation}
             transparent
             animationType="fade"
@@ -850,3 +865,8 @@ export function RefundDetailScreen({ id }: { id: string }) {
     </AdminPage>
   );
 }
+
+const styles = StyleSheet.create({
+  controls: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+  note: { ...typography.caption, color: color.muted, marginTop: space.sm },
+});

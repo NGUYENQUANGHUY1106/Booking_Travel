@@ -51,7 +51,7 @@ export default function HotelOwnerTabsLayout() {
             }}
           />
         ))}
-        <Tabs.Screen name="pricing" options={{ href: null }} />
+        <Tabs.Screen name="pricing" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }} />
     </Tabs>
   );
 }

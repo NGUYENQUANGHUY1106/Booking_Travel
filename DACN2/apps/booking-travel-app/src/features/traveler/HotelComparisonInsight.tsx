@@ -1,3 +1,4 @@
+import { color, radius, semantic, space, typography } from "@/theme";
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
@@ -41,9 +42,9 @@ export function HotelComparisonInsight({ hotelIds, stay, refreshComparison }: {
 
   return (
     <Card>
-      <T weight="bold">AI phân tích khách sạn</T>
+      <T accessibilityRole="header" weight="semibold" style={typography.heading}>AI phân tích khách sạn</T>
       <T style={{ color: colors.muted }}>Chọn tiêu chí ưu tiên nếu bạn muốn xem lựa chọn phù hợp.</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {(Object.keys(priorities) as Priority[]).map((value) => (
           <Chip
             key={value}
@@ -73,7 +74,7 @@ export function HotelComparisonInsight({ hotelIds, stay, refreshComparison }: {
       ) : null}
       {result ? (
         <>
-          <T style={{ color: colors.muted }}>
+          <T style={{ ...typography.caption, color: color.ai, backgroundColor: semantic.ai.surface, padding: space.sm, borderRadius: radius.md }}>
             {result.source === 'GEMINI' ? `Gemini · ${result.model}` : 'Tóm tắt từ dữ liệu khách sạn'}
           </T>
           {result.unavailableIds.length ? (
@@ -87,7 +88,7 @@ export function HotelComparisonInsight({ hotelIds, stay, refreshComparison }: {
             </T>
           ) : null}
           {result.sections.map((section) => (
-            <View key={section.criterion} style={{ gap: 4 }}>
+            <View key={section.criterion} style={{ gap: space.xs, borderTopWidth: 1, borderTopColor: color.border, paddingTop: space.md }}>
               <T weight="semibold">{section.title}</T>
               {section.summary ? <T style={{ color: colors.muted }}>{section.summary}</T> : null}
               {result.hotels.map((hotel, index) => (

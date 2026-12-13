@@ -2,7 +2,7 @@ import { Breadcrumb } from '@/components/layout-navigation';
 import { ControlPressable, ValidationMessage, controlStyles } from '@/components/control';
 import { Asset } from 'expo-asset';
 import { router, usePathname, type Href } from 'expo-router';
-import type { PropsWithChildren, ReactNode } from 'react';
+import { useId, type PropsWithChildren, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, type TextProps, type ViewStyle, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgUri } from 'react-native-svg';
@@ -47,26 +47,27 @@ export function goBack() {
   else router.replace('/user' as Href);
 }
 
-export function TravelerScaffold({ title, children, footer, back = false, scroll = true, background = colors.background, headerRight, wide = false }: PropsWithChildren<{ title?: string; footer?: ReactNode; back?: boolean; scroll?: boolean; background?: string; headerRight?: ReactNode; wide?: boolean }>) {
+export function TravelerScaffold({ title, children, footer, back = false, scroll = true, background = colors.background, headerRight, wide = false, editorial = false }: PropsWithChildren<{ title?: string; footer?: ReactNode; back?: boolean; scroll?: boolean; background?: string; headerRight?: ReactNode; wide?: boolean; editorial?: boolean }>) {
   const t = useTravelerLanguage();
   const { width } = useWindowDimensions();
   const pathname = usePathname();
   const desktop = Platform.OS === 'web' && width >= breakpoint.desktop && pathname.startsWith('/user');
+  const editorialPage = editorial && pathname.startsWith('/user');
   const pageWidth = desktop && (wide ? styles.discoveryWidth : styles.readingWidth);
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, { backgroundColor: background }]}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         {title ? <View style={styles.headerSurface}>
-          <View style={[styles.header, pageWidth]}>
+          <View style={[styles.header, pageWidth, editorialPage && styles.editorialHeader]}>
           {back ? <ControlPressable accessibilityRole="button" accessibilityLabel={t("Quay lại")} onPress={goBack} style={styles.back}><T style={styles.backText}>‹</T></ControlPressable> : null}
           <View style={styles.headerCopy}>
             {desktop && back ? <Breadcrumb label={t("Trang chủ")} href="/user" /> : null}
-            <T accessibilityRole="header" weight="semibold" style={styles.headerTitle}>{t(title)}</T>
+            <T accessibilityRole="header" weight="semibold" style={[styles.headerTitle, editorialPage && styles.editorialTitle]}>{t(title)}</T>
           </View>
           {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
           </View>
         </View> : null}
-        {scroll ? <ScrollView contentContainerStyle={[styles.content, pageWidth]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView> : <View style={[styles.content, styles.flex, pageWidth]}>{children}</View>}
+        {scroll ? <ScrollView contentContainerStyle={[styles.content, pageWidth, editorialPage && styles.editorialContent]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView> : <View style={[styles.content, styles.flex, pageWidth, editorialPage && styles.editorialContent]}>{children}</View>}
         {footer ? <View style={styles.footerSurface}><View style={[styles.footer, pageWidth]}>{footer}</View></View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -93,12 +94,13 @@ export function Chip({ label, selected, onPress, small = false }: { label: strin
 }
 
 export function Field({ label, multiline, error, style, onFocus, onBlur, ...inputProps }: TextInputProps & { label: string; error?: string }) {
+  const errorId = useId();
   const focus = useControlFocus();
   const t = useTravelerLanguage();
   return <View style={styles.fieldWrap}>
     <T weight="semibold" style={styles.fieldLabel}>{t(label)}</T>
-    <TextInput {...inputProps} onFocus={(event) => { focus.onFocus(); onFocus?.(event); }} onBlur={(event) => { focus.onBlur(); onBlur?.(event); }} placeholder={inputProps.placeholder ? t(inputProps.placeholder) : undefined} accessibilityLabel={t(label)} autoCapitalize={inputProps.autoCapitalize ?? 'none'} multiline={multiline} placeholderTextColor={colors.muted} style={[styles.input, multiline && { height: 96, textAlignVertical: 'top' }, error && { borderColor: color.danger }, style, focus.ring]} />
-    {error ? <ValidationMessage>{error}</ValidationMessage> : null}
+    <TextInput aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined} {...inputProps} onFocus={(event) => { focus.onFocus(); onFocus?.(event); }} onBlur={(event) => { focus.onBlur(); onBlur?.(event); }} placeholder={inputProps.placeholder ? t(inputProps.placeholder) : undefined} accessibilityLabel={t(label)} autoCapitalize={inputProps.autoCapitalize ?? 'none'} multiline={multiline} placeholderTextColor={colors.muted} style={[styles.input, multiline && { height: 96, textAlignVertical: 'top' }, error && { borderColor: color.danger }, style, focus.ring]} />
+    {error ? <ValidationMessage nativeID={errorId}>{error}</ValidationMessage> : null}
   </View>;
 }
 
@@ -151,6 +153,9 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1, minWidth: 0 },
   header: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', minHeight: 60, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white },
   headerTitle: typography.heading,
+  editorialHeader: { paddingVertical: space.md },
+  editorialTitle: { ...typography.title, fontFamily: typography.family.display, color: color.primary },
+  editorialContent: { paddingTop: space.xl, gap: space.lg },
   back: { width: touchTarget.standard, minHeight: touchTarget.standard, justifyContent: 'center', marginRight: space.xs }, backText: { fontSize: 32, lineHeight: 34 }, headerRight: { marginLeft: 8 },
   content: { flexGrow: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', padding: 16, paddingBottom: 28, gap: 16 },
   footer: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', backgroundColor: colors.white, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 },
@@ -167,12 +172,12 @@ const styles = StyleSheet.create({
   input: controlStyles.input,
   sectionControl: { justifyContent: 'center', minHeight: touchTarget.compact, paddingHorizontal: space.xs },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  sectionTitle: { fontSize: 20, lineHeight: 28, color: colors.navy }, sectionAction: { color: colors.primaryDark, fontSize: 13 },
+  sectionTitle: { flexShrink: 1, minWidth: 0, fontSize: 20, lineHeight: 28, color: colors.navy }, sectionAction: { color: colors.primaryDark, fontSize: 13 },
   hotelCard: { width: '100%', alignSelf: 'stretch', backgroundColor: colors.white, borderRadius: 16, overflow: 'hidden', ...shadow.raised },
   hotelImage: { width: '100%', aspectRatio: 340 / 228, borderRadius: radius.lg }, hotelImageCompact: { height: 180, aspectRatio: undefined }, hotelDetails: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, gap: 6 },
   hotelName: { fontSize: 18, lineHeight: 26 }, hotelMeta: { color: colors.gray, fontSize: 13, lineHeight: 18 }, hotelRating: { color: color.secondary, fontSize: 14, lineHeight: 20 },
   hotelPrice: { color: colors.primaryDark, fontSize: 18, lineHeight: 24 }, hotelOffer: { color: colors.orange, fontSize: 12, lineHeight: 18 },
   hotelActions: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 14 },
   empty: { backgroundColor: color.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: color.border, padding: space.xxl, alignItems: 'center', gap: 12 }, emptyTitle: { ...typography.heading, textAlign: 'center' }, emptyDetail: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
-  row: { minHeight: 52, paddingHorizontal: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, rowLabel: { fontSize: 14 }, rowValue: { fontSize: 14, color: colors.muted },
+  row: { minHeight: 52, paddingHorizontal: 14, paddingVertical: space.sm, gap: space.sm, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, rowLabel: { flex: 1, minWidth: 0, fontSize: 14 }, rowValue: { maxWidth: "50%", flexShrink: 1, fontSize: 14, color: colors.muted, textAlign: "right" },
 });

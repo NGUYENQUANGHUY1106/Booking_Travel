@@ -1,3 +1,4 @@
+import { color, space, typography } from "@/theme";
 import { useRef, useState } from "react";
 import { View } from "react-native";
 import { useMutation } from "@tanstack/react-query";
@@ -59,8 +60,8 @@ export function TravelPlannerCard({ bookingId }: { bookingId: string }) {
   const dates = [...new Set(result?.slots.map((slot) => slot.date))];
 
   return (
-    <Card>
-      <T weight="semibold">Lịch trình chuyến đi</T>
+    <Card style={{ borderWidth: 1, borderColor: color.border }}>
+      <T accessibilityRole="header" style={{ ...typography.heading, fontFamily: typography.family.display }}>Lịch trình chuyến đi</T>
       {!open ? (
         <Button
           secondary
@@ -69,7 +70,7 @@ export function TravelPlannerCard({ bookingId }: { bookingId: string }) {
         />
       ) : (
         <>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             {INTERESTS.map((item) => (
               <Chip
                 key={item.id}
@@ -105,7 +106,7 @@ export function TravelPlannerCard({ bookingId }: { bookingId: string }) {
             }}
           />
           {plan.isError ? (
-            <T accessibilityRole="alert">{bookingErrorMessage(plan.error)}</T>
+            <T accessibilityRole="alert" style={{ color: color.danger }}>{bookingErrorMessage(plan.error)}</T>
           ) : null}
           {result ? (
             <>
@@ -113,8 +114,8 @@ export function TravelPlannerCard({ bookingId }: { bookingId: string }) {
                 {result.hotelName} · {dateLabel(result.checkIn)} –{" "}
                 {dateLabel(result.checkOut)}
               </T>
-              <T>
-                {result.generatedBy === "GEMINI"
+              <T style={{ ...typography.caption, color: color.ai }}>
+                Nguồn lịch trình · {result.generatedBy === "GEMINI"
                   ? "Gợi ý từ Gemini"
                   : "Lịch trình cơ bản"}{" "}
                 · Giờ địa phương
@@ -132,7 +133,7 @@ export function TravelPlannerCard({ bookingId }: { bookingId: string }) {
                 const slots = result.slots.filter((slot) => slot.date === date);
                 const weather = slots[0]?.weather;
                 return (
-                  <View key={date} style={{ gap: 4, paddingVertical: 4 }}>
+                  <View key={date} style={{ gap: space.xs, paddingVertical: space.sm, paddingLeft: space.md, borderLeftWidth: 2, borderLeftColor: color.accent }}>
                     <T weight="semibold">
                       {dateLabel(date)}
                       {weather ? ` · ${weatherLabel(weather.code)}` : ""}

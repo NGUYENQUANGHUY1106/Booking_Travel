@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "unslop": {
+      "source": "heydamir/unslop",
+      "sourceType": "github",
+      "skillPath": "skills/unslop/SKILL.md",
+      "computedHash": "c2e7492d02be57d508d894995007c4f598de6fe9657bbdc7219b1a77fc602e50"
+    }
+  }
+}

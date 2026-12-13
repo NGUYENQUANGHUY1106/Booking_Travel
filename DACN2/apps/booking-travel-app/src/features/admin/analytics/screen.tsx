@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { ValidationMessage } from "@/components/control";
+import { breakpoint, color, radius, semantic, space, typography } from "@/theme";
 import { useTravelerStore } from "@/features/traveler/store";
 import { apiClient } from "@/services/api-client";
 import { AdminText } from "../dashboard/components";
@@ -75,6 +77,7 @@ function addDays(day: string, amount: number) {
 }
 
 export function AnalyticsScreen() {
+  const compact = useWindowDimensions().width < breakpoint.tablet;
   const session = useTravelerStore((state) => state.session);
   const today = dateInVietnam();
   const [draftFrom, setDraftFrom] = useState(addDays(today, -29));
@@ -125,19 +128,14 @@ export function AnalyticsScreen() {
   };
   const totals = report.data?.totals;
   const chart = report.data?.series ?? [];
-  const max = Math.max(
-    1,
-    ...chart.map((row) =>
-      Number(row.netCollected) > 0 ? Number(row.netCollected) : 0,
-    ),
-  );
+  const max = Math.max(1, ...chart.map((row) => Math.abs(Number(row.netCollected))));
   return (
     <AdminPage
       title="Phân tích hệ thống"
-      subtitle="Số liệu từ tài khoản, booking và giao dịch thực; tiền VND theo ngày phát sinh."
+      subtitle="Tài khoản, đặt phòng và giao dịch VND theo ngày phát sinh."
     >
       <AdminCard title="Khoảng báo cáo">
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        <View style={styles.controls}>
           <AdminInput
             label="Từ ngày"
             value={draftFrom}
@@ -152,13 +150,14 @@ export function AnalyticsScreen() {
           />
         </View>
         {inputError ? (
-          <AdminText style={{ color: "#B91C1C" }}>{inputError}</AdminText>
+          <ValidationMessage>{inputError}</ValidationMessage>
         ) : null}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={styles.controls}>
           {(["DAY", "WEEK", "MONTH"] as const).map((item) => (
             <AdminButton
               key={item}
               label={{ DAY: "Ngày", WEEK: "Tuần", MONTH: "Tháng" }[item]}
+              selected={granularity === item}
               variant={granularity === item ? "primary" : "outline"}
               onPress={() => setGranularity(item)}
             />
@@ -198,7 +197,8 @@ export function AnalyticsScreen() {
         </AdminCard>
       ) : totals ? (
         <>
-          <AdminCard title="Tổng quan kỳ đã chọn">
+          <View style={[styles.summary, compact && styles.summaryStack]}>
+          <AdminCard title="Tổng quan kỳ đã chọn" style={styles.summaryColumn}>
             <AdminRow
               title="Tài khoản mới"
               subtitle="Theo ngày tạo tài khoản"
@@ -224,7 +224,7 @@ export function AnalyticsScreen() {
               }
             />
           </AdminCard>
-          <AdminCard title="Dòng tiền booking">
+          <AdminCard title="Dòng tiền booking" style={styles.summaryColumn}>
             <AdminRow
               title="Khách sạn xác nhận đã thu tại quầy"
               subtitle="Tiền do khách sạn thu, không phải tiền nền tảng giữ"
@@ -248,6 +248,7 @@ export function AnalyticsScreen() {
               status={money(totals.netCollected)}
             />
           </AdminCard>
+          </View>
           <AdminCard title="Khách sạn tại thời điểm xem">
             <AdminRow
               title="Đang hoạt động"
@@ -272,36 +273,31 @@ export function AnalyticsScreen() {
           </AdminCard>
           <AdminCard title="Dòng tiền ròng theo kỳ">
             {chart.some((row) => Number(row.netCollected) !== 0) ? (
-              chart.map((row) => (
-                <View key={row.key} style={{ marginVertical: 7 }}>
-                  <AdminText>
-                    {row.key}
-                    {row.inProgress ? " · Đang diễn ra" : ""} ·{" "}
-                    {money(row.netCollected)}
-                  </AdminText>
-                  <View
-                    style={{
-                      height: 10,
-                      borderRadius: 5,
-                      backgroundColor: "#E5E7EB",
-                      marginTop: 4,
-                    }}
-                  >
-                    <View
-                      style={{
-                        width: `${Math.max(0, (Number(row.netCollected) / max) * 100)}%`,
-                        height: 10,
-                        borderRadius: 5,
-                        backgroundColor: "#2563EB",
-                      }}
-                    />
-                  </View>
-                </View>
-              ))
+              <>
+                <AdminText style={styles.note}>VND theo kỳ. Thanh bên trái mốc 0 là dòng tiền âm.</AdminText>
+                {chart.map((row) => {
+                  const amount = Number(row.netCollected);
+                  const magnitude = `${Math.abs(amount) / max * 100}%` as const;
+                  return (
+                    <View key={row.key} style={styles.chartRow}>
+                      <View style={styles.chartLabel}>
+                        <AdminText>{row.key}{row.inProgress ? " · Đang diễn ra" : ""}</AdminText>
+                        <AdminText weight="semibold" style={[styles.amount, amount < 0 && styles.negative]}>{money(row.netCollected)}</AdminText>
+                      </View>
+                      <View accessible={false} style={styles.chartTrack}>
+                        <View style={styles.chartLeft}>
+                          {amount < 0 ? <View style={[styles.chartBar, styles.chartNegative, { width: magnitude }]} /> : null}
+                        </View>
+                        <View style={styles.chartRight}>
+                          {amount > 0 ? <View style={[styles.chartBar, { width: magnitude }]} /> : null}
+                        </View>
+                      </View>
+                    </View>
+                  );
+                })}
+              </>
             ) : (
-              <AdminText>
-                Chưa có dữ liệu giao dịch trong kỳ.
-              </AdminText>
+              <AdminText>Chưa có dữ liệu giao dịch trong kỳ.</AdminText>
             )}
           </AdminCard>
           <AdminCard title="Lượt tìm kiếm">
@@ -326,3 +322,20 @@ export function AnalyticsScreen() {
     </AdminPage>
   );
 }
+
+const styles = StyleSheet.create({
+  controls: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: space.md },
+  summary: { flexDirection: "row", gap: space.lg, alignItems: "stretch" },
+  summaryStack: { flexDirection: "column" },
+  summaryColumn: { flex: 1 },
+  note: { ...typography.caption, color: color.muted },
+  chartRow: { gap: space.xs, borderBottomWidth: 1, borderBottomColor: color.border, paddingBottom: space.sm },
+  chartLabel: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: space.sm },
+  amount: { color: color.primary, fontVariant: ["tabular-nums"] },
+  negative: { color: color.danger },
+  chartTrack: { flexDirection: "row", backgroundColor: color.surfaceSubtle, borderRadius: radius.sm },
+  chartLeft: { flex: 1, alignItems: "flex-end", borderRightWidth: 1, borderRightColor: color.borderControl },
+  chartRight: { flex: 1 },
+  chartBar: { height: 8, borderRadius: radius.sm, backgroundColor: color.primary },
+  chartNegative: { backgroundColor: semantic.danger.solid },
+});

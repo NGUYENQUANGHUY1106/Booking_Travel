@@ -1,7 +1,9 @@
+import { color, space, typography } from "@/theme";
 import { ReviewSummaryCard } from "@/features/ai-review-summary/ReviewSummaryCard";
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Image, View } from "react-native";
+import { ActivityIndicator } from '@/components/feedback';
+import { Image, View } from "react-native";
 import {
   useInfiniteQuery,
   useMutation,
@@ -133,7 +135,7 @@ const REVIEW_ACTION_LABELS: Record<ReviewModerationAction, string> = {
 
 function ModerationNavigation({ kind }: { kind: "REVIEW" | "REPORT" }) {
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
       <AdminButton
         label="Kiểm duyệt đánh giá"
         variant={kind === "REVIEW" ? "primary" : "outline"}
@@ -258,10 +260,10 @@ function AdminReviewsScreen() {
             {review.author.fullName} · {review.rating}/10 ·{" "}
             {new Date(review.createdAt).toLocaleString("vi-VN")}
           </AdminText>
-          <AdminText>{review.isVisible ? "Đang công khai" : "Đã ẩn"}</AdminText>
+          <AdminText weight="semibold" style={{ ...typography.caption, color: review.isVisible ? color.success : color.warning }}>{review.isVisible ? "Đang công khai" : "Đã ẩn"}</AdminText>
           <AdminText>{review.content}</AdminText>
           {review.isVisible && review.images.length > 0 ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {review.images.map((url) => (
                 <Image
                   key={url}
@@ -273,7 +275,7 @@ function AdminReviewsScreen() {
               ))}
             </View>
           ) : null}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             <AdminButton
               label={
                 review.isVisible
@@ -363,7 +365,7 @@ function ModerationQueue() {
   return (
     <AdminPage
       title="Quản lý báo cáo"
-      subtitle="Báo cáo và quyết định thực tế được lưu để truy vết."
+      subtitle="Theo dõi báo cáo và quyết định đã ghi vào nhật ký."
     >
       <ModerationNavigation kind="REPORT" />
       {session?.mode !== "api" || session.role !== "ADMIN" ? (
@@ -382,12 +384,13 @@ function ModerationQueue() {
               }}
               placeholder="Nhập từ khóa"
             />
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {[undefined, "OPEN", "IN_REVIEW", "RESOLVED", "REJECTED"].map(
                 (value) => (
                   <AdminButton
                     key={value ?? "ALL"}
                     label={value ? labels[value] : "Tất cả"}
+                    selected={status === value}
                     variant={status === value ? "primary" : "outline"}
                     onPress={() => {
                       setStatus(value as Status | undefined);
@@ -397,11 +400,12 @@ function ModerationQueue() {
                 ),
               )}
             </View>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {[undefined, "HOTEL", "REVIEW", "REPLY"].map((value) => (
                 <AdminButton
                   key={value ?? "ALL"}
                   label={value ? labels[value] : "Mọi loại"}
+                  selected={targetType === value}
                   variant={targetType === value ? "primary" : "outline"}
                   onPress={() => {
                     setTargetType(value as TargetType | undefined);
@@ -432,6 +436,7 @@ function ModerationQueue() {
                     title={`${labels[item.targetType]} · ${item.targetName}`}
                     subtitle={`${item.id} · ${labels[item.reason] ?? item.reason} · ${new Date(item.createdAt).toLocaleString("vi-VN")} · ${item.assigneeId ? `Admin ${item.assigneeId}` : "Chưa nhận"}`}
                     status={labels[item.status]}
+                    tone={item.status === "RESOLVED" ? "success" : item.status === "REJECTED" ? "danger" : item.status === "OPEN" ? "warning" : "info"}
                     onPress={() =>
                       openAdminDetail(
                         "reports",
@@ -443,7 +448,7 @@ function ModerationQueue() {
               ) : (
                 <AdminText>Không có báo cáo phù hợp.</AdminText>
               )}
-              <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+              <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
                 <AdminButton
                   label="Trước"
                   variant="outline"
@@ -667,7 +672,7 @@ function ModerationReportDetail({ id }: { id: string }) {
           {row.status === "IN_REVIEW" &&
           row.assigneeId === (session.mode === "api" ? session.userId : "") ? (
             <AdminCard title="Ra quyết định">
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                 {row.targetType !== "HOTEL" &&
                 row.target?.isVisible !== false ? (
                   <AdminButton
@@ -743,7 +748,7 @@ function ModerationReportDetail({ id }: { id: string }) {
                 onChangeText={setDecisionReason}
                 placeholder="Ghi lý do và bằng chứng đã đối chiếu"
               />
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                 <AdminButton
                   label="Hủy"
                   variant="outline"

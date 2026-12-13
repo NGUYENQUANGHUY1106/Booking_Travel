@@ -7,6 +7,7 @@ import { downloadBookingInvoicePdf, useBookingInvoice } from "./invoice-api";
 import { useTravelerStore } from "./store";
 import { colors } from "./theme";
 import { Button, Card, T, TravelerScaffold } from "./ui";
+import { BookingLine, BookingNotice, bookingStyles } from "./booking-ui";
 
 function money(amount: string, currency: string) {
   return new Intl.NumberFormat("vi-VN", { style: "currency", currency }).format(
@@ -91,7 +92,7 @@ export function BookingInvoiceScreen() {
   };
 
   return (
-    <TravelerScaffold title="Hóa đơn / Biên nhận" back>
+    <TravelerScaffold editorial title="Hóa đơn / Biên nhận" back>
       {!bookingId ? (
         <Card>
           <T accessibilityRole="alert">
@@ -99,13 +100,7 @@ export function BookingInvoiceScreen() {
           </T>
         </Card>
       ) : null}
-      {invoice.isLoading ? (
-        <Card>
-          <T accessibilityRole="alert">
-            Đang tạo chứng từ từ dữ liệu máy chủ...
-          </T>
-        </Card>
-      ) : null}
+      {invoice.isLoading ? <BookingNotice title="Đang tải chứng từ" loading /> : null}
       {invoice.error ? (
         <Card>
           <T accessibilityRole="alert" style={{ color: colors.error }}>
@@ -114,10 +109,10 @@ export function BookingInvoiceScreen() {
           <Button label="Thử lại" onPress={() => void invoice.refetch()} />
         </Card>
       ) : null}
-      {invoice.data ? (
+      {invoice.data && !invoice.isError ? (
         <>
-          <Card style={{ borderWidth: 1, borderColor: colors.line }}>
-            <T weight="semibold" style={{ fontSize: 18 }}>
+          <Card style={bookingStyles.panel}>
+            <T weight="semibold" style={bookingStyles.heading}>
               {invoice.data.documentType === "PAYMENT_RECEIPT"
                 ? "Biên nhận thanh toán"
                 : "Tóm tắt booking"}
@@ -128,8 +123,8 @@ export function BookingInvoiceScreen() {
               {new Date(invoice.data.issuedAt).toLocaleString("vi-VN")}
             </T>
           </Card>
-          <Card>
-            <T weight="semibold" style={{ fontSize: 17 }}>
+          <Card style={bookingStyles.panel}>
+            <T weight="display" style={bookingStyles.editorialTitle}>
               {invoice.data.snapshot.hotel.name}
             </T>
             {invoice.data.snapshot.hotel.address ? (
@@ -183,15 +178,7 @@ export function BookingInvoiceScreen() {
                 nhận thanh toán.
               </T>
             )}
-            <T
-              weight="bold"
-              style={{ color: colors.primaryDark, fontSize: 22 }}
-            >
-              {money(
-                invoice.data.snapshot.booking.totalAmount,
-                invoice.data.snapshot.booking.currency,
-              )}
-            </T>
+            <BookingLine label="Tổng tiền" value={money(invoice.data.snapshot.booking.totalAmount, invoice.data.snapshot.booking.currency)} total />
           </Card>
           <Button
             label={Platform.OS === "web" ? "Tải chứng từ PDF" : "Mở file PDF"}

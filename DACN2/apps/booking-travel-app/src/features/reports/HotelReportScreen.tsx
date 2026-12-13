@@ -55,7 +55,7 @@ export function HotelReportScreen({
 
   if (report.data)
     return (
-      <TravelerScaffold title="Đã gửi báo cáo" back>
+      <TravelerScaffold editorial title="Đã gửi báo cáo" back>
         <Card>
           <T weight="semibold">Báo cáo đã chuyển thẳng đến Admin tổng.</T>
           <T>Mã báo cáo: {report.data.id}</T>
@@ -73,7 +73,7 @@ export function HotelReportScreen({
 
   if (session?.mode !== "api")
     return (
-      <TravelerScaffold title="Báo cáo khách sạn" back>
+      <TravelerScaffold editorial title="Báo cáo khách sạn" back>
         <Card>
           <T>Bạn cần đăng nhập tài khoản thật để gửi báo cáo.</T>
         </Card>
@@ -83,7 +83,7 @@ export function HotelReportScreen({
 
   if (!bookingId)
     return (
-      <TravelerScaffold title="Báo cáo khách sạn" back>
+      <TravelerScaffold editorial title="Báo cáo khách sạn" back>
         <Card>
           <T>Chọn một kỳ lưu trú đã hoàn thành để gửi báo cáo.</T>
         </Card>
@@ -92,7 +92,7 @@ export function HotelReportScreen({
     );
 
   return (
-    <TravelerScaffold
+    <TravelerScaffold editorial
       title="Báo cáo khách sạn"
       back
       footer={

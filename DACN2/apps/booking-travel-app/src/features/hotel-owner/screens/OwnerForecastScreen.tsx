@@ -1,7 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect, router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { StyleSheet, Text, View } from 'react-native';
+import { ControlPressable } from '@/components/control';
+import { chart, color, radius, semantic, space, touchTarget, typography } from '@/theme';
 import { apiClient } from '@/services/api-client';
 import { useTravelerStore } from '@/features/traveler/store';
 import { DashboardSheet, HotelPicker } from '../dashboard/DashboardFilters';
@@ -22,7 +25,7 @@ function OccupancyChart({ data }: { data: OwnerForecast }) {
       <View style={styles.track}><View style={[styles.bookedBar, { width: `${point.capacity ? Math.min(100, 100 * point.bookedNights / point.capacity) : 0}%` }]} /><View style={[styles.forecastBar, { width: `${point.occupancyPercent ?? 0}%` }]} /></View>
       <Text style={styles.value}>{percent(point.occupancyPercent)}</Text>
     </View>)}
-    <Text style={styles.note}>Xanh đậm: đã đặt · Xanh nhạt: dự báo. Khoảng thấp–cao chưa khả dụng vì chưa có backtest hợp lệ.</Text>
+    <Text style={styles.note}>Navy biểu thị phần đã đặt. Phần còn lại trên thanh là dự báo. Khoảng thấp–cao cần kết quả kiểm định.</Text>
   </InfoCard>;
 }
 
@@ -73,13 +76,13 @@ export function OwnerForecastScreen({ initialHotelId, initialRoomId }: { initial
   const hotelName = query.data?.scope.hotelName ?? hotels.data?.pages.flatMap((page) => page.items).find((item) => item.id === filter.hotelId)?.name;
   return <OwnerScaffold title="Dự báo công suất & doanh thu" onRefresh={() => void query.refetch()} refreshing={query.isFetching && Boolean(query.data)}>
     <OwnerButton secondary label="‹ Quay lại" onPress={() => router.back()} />
-    <Pressable accessibilityRole="button" onPress={() => setSheet('hotels')} style={styles.picker}><Text style={styles.heading}>{hotelName ?? (filter.hotelId ? 'Khách sạn đã chọn' : 'Tất cả khách sạn')} ⌄</Text></Pressable>
-    {query.data?.scope.hotelId && query.data?.points.length ? <Pressable accessibilityRole="button" onPress={() => setSheet('rooms')} style={styles.picker}><Text style={styles.heading}>{filter.roomId ?? 'Tất cả hạng phòng'} ⌄</Text></Pressable> : null}
-    <InfoCard><SectionTitle>Kỳ dự báo · giờ Việt Nam</SectionTitle><View style={styles.periods}>{([7, 14, 30] as const).map((days) => <Pressable key={days} style={[styles.period, filter.dateTo === forecastPeriod(days).dateTo && styles.selected]} onPress={() => setFilter((old) => ({ ...old, ...forecastPeriod(days) }))}><Text style={styles.heading}>{days} ngày</Text></Pressable>)}</View><Text style={styles.muted}>{filter.dateFrom} – {filter.dateTo}</Text></InfoCard>
+    <ControlPressable accessibilityRole="button" onPress={() => setSheet('hotels')} style={styles.picker}><Text style={styles.heading}>{hotelName ?? (filter.hotelId ? 'Khách sạn đã chọn' : 'Tất cả khách sạn')} ⌄</Text></ControlPressable>
+    {query.data?.scope.hotelId && query.data?.points.length ? <ControlPressable accessibilityRole="button" onPress={() => setSheet('rooms')} style={styles.picker}><Text style={styles.heading}>{filter.roomId ? actual.data?.roomOptions.find((room) => room.id === filter.roomId)?.name ?? 'Hạng phòng đã chọn' : 'Tất cả hạng phòng'} ⌄</Text></ControlPressable> : null}
+    <InfoCard><SectionTitle>Kỳ dự báo · giờ Việt Nam</SectionTitle><View style={styles.periods}>{([7, 14, 30] as const).map((days) => <ControlPressable key={days} accessibilityRole="button" aria-pressed={filter.dateTo === forecastPeriod(days).dateTo} accessibilityState={{ selected: filter.dateTo === forecastPeriod(days).dateTo }} style={[styles.period, filter.dateTo === forecastPeriod(days).dateTo && styles.selected]} onPress={() => setFilter((old) => ({ ...old, ...forecastPeriod(days) }))}><Text style={styles.heading}>{days} ngày</Text></ControlPressable>)}</View><Text style={styles.muted}>{filter.dateFrom} – {filter.dateTo}</Text></InfoCard>
     {query.isPending ? <ActivityIndicator size="large" color={ownerColors.primary} accessibilityLabel="Đang tải dự báo" /> : null}
     {query.isError ? <InfoCard><Text accessibilityRole="alert" style={styles.error}>{status === 404 ? 'Khách sạn hoặc hạng phòng không thuộc tài khoản này.' : 'Không thể tải dự báo. Kiểm tra kết nối và thử lại.'}</Text><OwnerButton label="Thử lại" onPress={() => void query.refetch()} /></InfoCard> : null}
     {query.data ? <>
-      <InfoCard><SectionTitle>{query.data.status === 'INSUFFICIENT_DATA' ? 'Chưa đủ dữ liệu' : 'Ước lượng sơ bộ'}</SectionTitle><Text style={styles.muted}>Cập nhật lúc {formatDateTime(query.data.generatedAt)} · Dữ liệu tới {formatDateTime(query.data.dataAsOf)}</Text><Text style={styles.muted}>Hết hiệu lực lúc {formatDateTime(query.data.expiresAt)} · Mẫu lịch sử: {query.data.historicalValidDays} ngày</Text><Text style={styles.note}>Chưa kiểm định độ chính xác; khoảng thấp–cao chưa khả dụng.</Text>{refreshError ? <Text accessibilityRole="alert" style={styles.error}>Không thể làm mới dự báo. Vui lòng thử lại.</Text> : null}<OwnerButton secondary label={refreshing ? 'Đang làm mới...' : 'Làm mới dự báo'} disabled={refreshing} onPress={() => void refresh()} /></InfoCard>
+      <InfoCard><Text style={[styles.forecastStatus, query.data.status === 'INSUFFICIENT_DATA' && styles.insufficient]}>{query.data.status === 'INSUFFICIENT_DATA' ? 'Chưa đủ dữ liệu' : 'Ước lượng sơ bộ'}</Text><Text style={styles.muted}>Cập nhật lúc {formatDateTime(query.data.generatedAt)} · Dữ liệu tới {formatDateTime(query.data.dataAsOf)}</Text><Text style={styles.muted}>Hết hiệu lực lúc {formatDateTime(query.data.expiresAt)} · Mẫu lịch sử: {query.data.historicalValidDays} ngày</Text><Text style={styles.note}>Phiên bản phương pháp {query.data.version} · Độ chính xác chưa kiểm định · Chưa có khoảng dự báo.</Text>{refreshError ? <Text accessibilityRole="alert" style={styles.error}>Không thể làm mới dự báo. Vui lòng thử lại.</Text> : null}<OwnerButton secondary label={refreshing ? 'Đang làm mới...' : 'Làm mới dự báo'} disabled={refreshing} onPress={() => void refresh()} /></InfoCard>
       <InfoCard><SectionTitle>Tổng hợp kỳ dự báo</SectionTitle><Text style={styles.heading}>Công suất ước lượng: {percent(query.data.summary.occupancyPercent)}</Text><Text style={styles.muted}>Đã đặt {query.data.summary.bookedRoomNights} / có thể bán {query.data.summary.sellableRoomNights} đêm phòng</Text><Text style={styles.heading}>Giá trị lưu trú dự kiến: {money(query.data.summary.stayValue)}</Text><Text style={styles.note}>Theo đêm ở, từ giá booking đã chốt và giá hiệu lực cho phần dự kiến thêm. Không so trực tiếp với tiền đã thu.</Text><Text style={styles.heading}>Tiền có thể thu: {money(query.data.summary.cashForecast)}</Text><Text style={styles.note}>Từ booking trả tại khách sạn chưa thu; ước tính theo tỷ lệ đã thu trong lịch sử. Không phải khoản đã thu.</Text></InfoCard>
       <InfoCard><SectionTitle>Yếu tố được dùng</SectionTitle><Text style={styles.muted}>Có {query.data.historicalValidDays} ngày lịch sử có phòng bán · {query.data.summary.bookedRoomNights} đêm phòng đã đặt trong kỳ</Text><Text style={styles.muted}>Tỷ lệ hủy quan sát: {query.data.cancellationRate === null ? 'Chưa đủ mẫu' : percent(100 * query.data.cancellationRate)}</Text><Text style={styles.muted}>Tỷ lệ đã thu tại khách sạn: {query.data.paymentCollectionRate === null ? 'Chưa đủ mẫu' : percent(100 * query.data.paymentCollectionRate)} · {query.data.paymentSampleSize} lượt lưu trú</Text></InfoCard>
       <OccupancyChart data={query.data} /><CashChart data={query.data} />
@@ -93,19 +96,21 @@ export function OwnerForecastScreen({ initialHotelId, initialRoomId }: { initial
 }
 
 const styles = StyleSheet.create({
+  forecastStatus: { alignSelf: "flex-start", ...typography.caption, fontFamily: typography.family.semibold, color: color.info, backgroundColor: semantic.info.surface, padding: space.sm, borderRadius: radius.md },
+  insufficient: { color: color.warning, backgroundColor: semantic.warning.surface },
   muted: { color: ownerColors.muted, fontSize: 14, lineHeight: 21 },
   note: { color: ownerColors.muted, fontSize: 12, lineHeight: 19, marginTop: 5 },
-  heading: { color: ownerColors.text, fontSize: 16, fontWeight: '700', marginVertical: 4 },
-  picker: { backgroundColor: ownerColors.surface, padding: 14, borderRadius: 12 },
+  heading: { color: color.primary, ...typography.body, fontFamily: typography.family.semibold, marginVertical: space.xs },
+  picker: { minHeight: touchTarget.standard, justifyContent: 'center', backgroundColor: color.surface, padding: space.md, borderRadius: radius.md, borderColor: color.borderControl, borderWidth: 1 },
   periods: { flexDirection: 'row', gap: 8, marginVertical: 12 },
-  period: { flex: 1, alignItems: 'center', padding: 10, backgroundColor: ownerColors.primarySoft, borderRadius: 9 },
-  selected: { borderColor: ownerColors.primary, borderWidth: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
+  period: { flex: 1, minHeight: touchTarget.standard, alignItems: 'center', justifyContent: 'center', padding: space.sm, backgroundColor: color.surfaceSubtle, borderRadius: radius.md, borderColor: color.border, borderWidth: 1 },
+  selected: { borderColor: color.primary, backgroundColor: color.primarySoft },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 36, borderTopWidth: 1, borderTopColor: color.border },
   date: { width: 38, color: ownerColors.muted, fontSize: 12 },
-  value: { width: 110, textAlign: 'right', color: ownerColors.text, fontSize: 12 },
-  track: { flex: 1, height: 10, backgroundColor: ownerColors.primarySoft, borderRadius: 5, overflow: 'hidden' },
-  forecastBar: { height: 10, backgroundColor: '#93C5FD', position: 'absolute', left: 0, top: 0 },
-  bookedBar: { height: 10, backgroundColor: ownerColors.primary, position: 'absolute', left: 0, top: 0, zIndex: 1 },
-  cashBar: { height: 10, backgroundColor: ownerColors.primary },
+  value: { minWidth: 88, maxWidth: '44%', flexShrink: 1, textAlign: 'right', color: color.primary, ...typography.caption, fontFamily: typography.family.semibold, fontVariant: ['tabular-nums'] },
+  track: { flex: 1, height: 8, backgroundColor: chart.grid, borderRadius: radius.sm, overflow: 'hidden' },
+  forecastBar: { height: 8, backgroundColor: chart.comparison, position: 'absolute', left: 0, top: 0 },
+  bookedBar: { height: 8, backgroundColor: ownerColors.primary, position: 'absolute', left: 0, top: 0, zIndex: 1 },
+  cashBar: { height: 8, backgroundColor: ownerColors.primary },
   error: { color: ownerColors.danger },
 });

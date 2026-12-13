@@ -3,7 +3,8 @@ import { isAxiosError } from 'axios';
 import * as DocumentPicker from 'expo-document-picker';
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { OwnerButton, OwnerScaffold } from '@/features/hotel-owner/components';
 import { ownerColors } from '@/features/hotel-owner/styles/tokens';

@@ -1,8 +1,10 @@
+import { ControlPressable } from '@/components/control';
 import { router } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator } from '@/components/feedback';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { InfoCard, OwnerScaffold } from '../components/owner-ui';
 import { invalidateOwnerDashboard } from '../dashboard/model';
@@ -82,7 +84,7 @@ function AmenitiesForm({ hotel, userId }: { hotel: OwnerHotelProfile; userId: st
     {catalog.data ? <WizardField label="Tìm tiện ích" value={search} onChange={setSearch} placeholder="Tên hoặc mã tiện ích" /> : null}
     {catalog.data ? <Text style={styles.muted}>{selected.length} tiện ích đã chọn</Text> : null}
     {catalog.data && !visibleAmenities.length ? <Text style={styles.muted}>Không tìm thấy tiện ích phù hợp.</Text> : null}
-    <View style={styles.amenities}>{visibleAmenities.map((item: Amenity) => <Pressable key={item.id} accessibilityRole="checkbox" accessibilityState={{ checked: selected.includes(item.id), disabled: !editable || (!item.active && !selected.includes(item.id)) }} onPress={() => toggle(item.id)} disabled={!editable || (!item.active && !selected.includes(item.id))} style={[styles.amenity, selected.includes(item.id) && styles.amenitySelected]}><Text style={styles.amenityText}>{selected.includes(item.id) ? '✓ ' : ''}{item.name}{!item.active ? ' · Ngừng cung cấp' : ''}</Text></Pressable>)}</View>
+    <View style={styles.amenities}>{visibleAmenities.map((item: Amenity) => <ControlPressable key={item.id} accessibilityRole="checkbox" accessibilityState={{ checked: selected.includes(item.id), disabled: !editable || (!item.active && !selected.includes(item.id)) }} onPress={() => toggle(item.id)} disabled={!editable || (!item.active && !selected.includes(item.id))} style={[styles.amenity, selected.includes(item.id) && styles.amenitySelected]}><Text style={styles.amenityText}>{selected.includes(item.id) ? '✓ ' : ''}{item.name}{!item.active ? ' · Ngừng cung cấp' : ''}</Text></ControlPressable>)}</View>
     {unknownSelected.map((id) => <Pressable key={id} accessibilityRole="button" disabled={!editable} onPress={() => toggle(id)} style={styles.amenity}><Text style={styles.amenityText}>Tiện ích cũ: {id} · Chạm để bỏ</Text></Pressable>)}
     <InfoCard><Text style={styles.title}>Liên hệ và giờ nhận/trả</Text><Text style={styles.muted}>Cần ít nhất một kênh liên hệ và đủ hai giờ trước khi gửi duyệt.</Text></InfoCard>
     <WizardField label="Email liên hệ" value={contactEmail} onChange={(value) => change(setContactEmail, value)} keyboardType="email-address" placeholder="name@example.com" />
