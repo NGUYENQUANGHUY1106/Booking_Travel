@@ -25,6 +25,13 @@ Thumbs.db
 # Local infrastructure data
 .docker-data/
 .local-media/
+*.pgdump*
+*.dump
+*.backup
+*.sql.gz
+*.gguf
+.ollama/
+*.media-manifest.json
 
 # TypeScript
 *.tsbuildinfo

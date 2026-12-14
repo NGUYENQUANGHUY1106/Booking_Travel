@@ -15,10 +15,7 @@ type AdminSocket = Omit<Socket, 'data'> & {
 
 // FraudFlagEvent is the durable transaction log. Each API process relays committed
 // events to its own connected clients; reconnect always refreshes from the API.
-@WebSocketGateway({
-  namespace: '/fraud',
-  cors: { origin: true, credentials: true },
-})
+@WebSocketGateway({ namespace: '/fraud' })
 export class FraudGateway implements OnGatewayInit, OnModuleDestroy {
   @WebSocketServer() private server!: Namespace;
   private readonly logger = new Logger(FraudGateway.name);

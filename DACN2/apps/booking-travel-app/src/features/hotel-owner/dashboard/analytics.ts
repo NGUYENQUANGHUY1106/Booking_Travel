@@ -47,11 +47,12 @@ export function analyticsPeriod(granularity: AnalyticsGranularity, now = new Dat
   return { dateFrom: date.toISOString().slice(0, 10), dateTo, granularity, timeZone: DASHBOARD_TIME_ZONE };
 }
 
-export function useOwnerAnalytics(userId: string, sessionId: string, filter: AnalyticsFilter, enabled: boolean) {
+export function useOwnerAnalytics(userId: string, sessionId: string, filter: AnalyticsFilter, enabled: boolean, refetchInterval?: number) {
   return useQuery({
     queryKey: [OWNER_DASHBOARD_KEY, userId, sessionId, 'HOTEL_OWNER', 'analytics', filter.hotelId ?? 'all', filter.roomId ?? 'all', filter.dateFrom, filter.dateTo, filter.granularity, filter.timeZone],
     queryFn: async ({ signal }) => (await apiClient.get<OwnerAnalytics>('/owner/analytics', { params: filter, signal })).data,
     enabled,
+    refetchInterval,
     staleTime: 15_000,
     refetchOnMount: 'always',
     refetchOnReconnect: true,

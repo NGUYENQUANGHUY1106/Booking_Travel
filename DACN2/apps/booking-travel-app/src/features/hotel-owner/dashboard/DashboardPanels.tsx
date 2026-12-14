@@ -43,7 +43,7 @@ export function DashboardMetrics({ data, onRevenue }: { data: OwnerDashboard; on
   const filter = today
     ? { ...analyticsPeriod('MONTH'), hotelId: data.scope.hotel?.id }
     : { hotelId: data.scope.hotel?.id, dateFrom: data.scope.dateFrom, dateTo: data.scope.dateTo, granularity: 'DAY' as const, timeZone: 'Asia/Ho_Chi_Minh' as const };
-  const analytics = useOwnerAnalytics(userId, sessionId, filter, session?.mode === 'api' && session.role === 'HOTEL_OWNER');
+  const analytics = useOwnerAnalytics(userId, sessionId, filter, session?.mode === 'api' && session.role === 'HOTEL_OWNER', 30_000);
   const diff = data.bookings.difference;
   const number = new Intl.NumberFormat('vi-VN');
   return (
@@ -55,9 +55,9 @@ export function DashboardMetrics({ data, onRevenue }: { data: OwnerDashboard; on
       />
       <Kpi label="Lấp đầy" value={analytics.data ? percent(analytics.data.summary.occupancyPercent) : '—'} note={`Đêm đã bán / đêm có thể bán · ${today ? 'tháng này' : 'kỳ đã chọn'}`} />
       <Kpi
-        label={today ? 'Đã thu tháng này' : 'Đã thu trong kỳ'}
-        value={analytics.data ? money(analytics.data.summary.collected) : '—'}
-        note="Tổng tiền booking đã thu, gồm tại quầy và online"
+        label={today ? 'Doanh thu đặt phòng tháng này' : 'Doanh thu đặt phòng trong kỳ'}
+        value={analytics.data ? money(analytics.data.summary.bookedValue) : '—'}
+        note={analytics.data ? 'Theo ngày đặt · Đã thu: ' + money(analytics.data.summary.collected) : 'Theo ngày đặt · Chỉ tính đơn đã xác nhận'}
         onPress={onRevenue}
       />
 

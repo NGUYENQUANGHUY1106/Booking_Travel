@@ -21,6 +21,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { storageClientOptions } from './s3-client';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../database/prisma.service';
@@ -46,14 +47,16 @@ export class PrivateMediaService {
   ) {
     const endpoint = config.get<string>('storage.endpoint');
     this.bucket = config.get<string>('storage.bucket');
-    const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-    const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+    const accessKeyId =
+      config.get<string>('storage.accessKeyId') ?? process.env.R2_ACCESS_KEY_ID;
+    const secretAccessKey =
+      config.get<string>('storage.secretAccessKey') ??
+      process.env.R2_SECRET_ACCESS_KEY;
     this.client =
       endpoint && this.bucket && accessKeyId && secretAccessKey
         ? new S3Client({
             endpoint,
-            region: 'auto',
-            forcePathStyle: true,
+            ...storageClientOptions(config.get<string>('storage.region')),
             credentials: { accessKeyId, secretAccessKey },
           })
         : null;

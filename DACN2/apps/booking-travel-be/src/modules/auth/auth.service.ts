@@ -8,6 +8,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -36,6 +37,7 @@ import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { OtpEmailProvider } from './otp-email-provider';
 
 const PASSWORD_HASH_ROUNDS = 12;
 const DUMMY_PASSWORD_HASH =
@@ -74,6 +76,8 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly jwt: JwtService,
+    @Optional()
+    private readonly otpEmail: OtpEmailProvider = new OtpEmailProvider(),
   ) {}
 
   async register(input: RegisterDto) {
@@ -106,6 +110,7 @@ export class AuthService {
     const otpContext = this.createOtpContext(now);
     const channel = email ? VerificationChannel.EMAIL : VerificationChannel.SMS;
     const target = email ?? phone!;
+    this.otpEmail.requireAvailable(channel, target);
     const passwordHash = await hash(input.password, PASSWORD_HASH_ROUNDS);
 
     try {
@@ -172,6 +177,13 @@ export class AuthService {
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
 
+      const deliveryStatus = await this.deliverOtp(
+        result.verification.sessionId,
+        channel,
+        target,
+        otpContext.otp,
+        VerificationPurpose.REGISTRATION,
+      );
       this.logDevelopmentOtp(result.verification.sessionId, otpContext.otp);
 
       return {
@@ -183,7 +195,7 @@ export class AuthService {
           target: this.maskTarget(target, channel),
           expiresAt: result.verification.expiresAt,
           resendAvailableAt: result.verification.resendAvailableAt,
-          deliveryStatus: result.verification.deliveryStatus,
+          deliveryStatus,
         },
         ...(this.config.get<boolean>('auth.exposeDevelopmentOtp')
           ? { developmentOtp: otpContext.otp }
@@ -428,6 +440,7 @@ export class AuthService {
     const channel = isEmail
       ? VerificationChannel.EMAIL
       : VerificationChannel.SMS;
+    this.otpEmail.requireAvailable(channel);
     let normalizedIdentifier: string | undefined;
 
     try {
@@ -455,10 +468,41 @@ export class AuthService {
       : Boolean(user?.phoneVerifiedAt);
     let resetCreated = false;
 
-    if (user && channelIsVerified && normalizedIdentifier) {
+    if (
+      user &&
+      channelIsVerified &&
+      normalizedIdentifier &&
+      this.otpEmail.allows(channel, normalizedIdentifier)
+    ) {
       try {
-        await this.prisma.$transaction(
+        resetCreated = await this.prisma.$transaction(
           async (transaction) => {
+            if (this.otpEmail.enabled) {
+              const previous = await transaction.verificationCode.findFirst({
+                where: {
+                  userId: user.id,
+                  purpose: VerificationPurpose.PASSWORD_RESET,
+                },
+                orderBy: { createdAt: 'desc' },
+                select: { resendAvailableAt: true },
+              });
+              if (previous && previous.resendAvailableAt > now) return false;
+              const sentToday = await transaction.verificationCode.count({
+                where: {
+                  userId: user.id,
+                  purpose: VerificationPurpose.PASSWORD_RESET,
+                  createdAt: { gte: new Date(now.getTime() - 86_400_000) },
+                },
+              });
+              if (
+                sentToday >=
+                this.getPositiveInteger(
+                  'auth.otpMaxSends',
+                  DEFAULT_OTP_MAX_SENDS,
+                )
+              )
+                return false;
+            }
             await transaction.verificationCode.updateMany({
               where: {
                 userId: user.id,
@@ -484,16 +528,23 @@ export class AuthService {
                 deliveryStatus: VerificationDeliveryStatus.QUEUED,
               },
             });
+            return true;
           },
           { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         );
-        resetCreated = true;
       } catch (error: unknown) {
         if (!this.isConcurrentTransactionError(error)) throw error;
       }
     }
 
     if (resetCreated && normalizedIdentifier) {
+      await this.deliverOtp(
+        otpContext.verificationSessionId,
+        channel,
+        normalizedIdentifier,
+        otpContext.otp,
+        VerificationPurpose.PASSWORD_RESET,
+      );
       this.logDevelopmentPasswordResetOtp(normalizedIdentifier, otpContext.otp);
     }
 
@@ -849,6 +900,7 @@ export class AuthService {
               HttpStatus.TOO_MANY_REQUESTS,
             );
           }
+          this.otpEmail.requireAvailable(current.channel, current.target);
           if (current.sendCount >= maxSends) {
             throw new HttpException(
               {
@@ -905,6 +957,13 @@ export class AuthService {
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
 
+      const deliveryStatus = await this.deliverOtp(
+        verification.sessionId,
+        verification.channel,
+        verification.target,
+        otpContext.otp,
+        VerificationPurpose.REGISTRATION,
+      );
       this.logDevelopmentOtp(verification.sessionId, otpContext.otp);
 
       return {
@@ -915,7 +974,7 @@ export class AuthService {
           target: this.maskTarget(verification.target, verification.channel),
           expiresAt: verification.expiresAt,
           resendAvailableAt: verification.resendAvailableAt,
-          deliveryStatus: verification.deliveryStatus,
+          deliveryStatus,
           sendCount: verification.sendCount,
         },
         ...(this.config.get<boolean>('auth.exposeDevelopmentOtp')
@@ -925,6 +984,31 @@ export class AuthService {
     } catch (error: unknown) {
       this.rethrowConcurrentVerificationError(error);
     }
+  }
+
+  private async deliverOtp(
+    sessionId: string,
+    channel: VerificationChannel,
+    target: string,
+    otp: string,
+    purpose: VerificationPurpose,
+  ) {
+    if (!this.otpEmail.enabled) return VerificationDeliveryStatus.QUEUED;
+    const sent =
+      channel === VerificationChannel.EMAIL &&
+      (await this.otpEmail.send(target, otp, sessionId, purpose));
+    const deliveryStatus = sent
+      ? VerificationDeliveryStatus.SENT
+      : VerificationDeliveryStatus.FAILED;
+    await this.prisma.verificationCode
+      .update({
+        where: { sessionId },
+        data: { deliveryStatus },
+      })
+      .catch(() =>
+        this.logger.warn({ event: 'otp.delivery_status.unavailable' }),
+      );
+    return deliveryStatus;
   }
 
   private normalizePhone(value: string): string {

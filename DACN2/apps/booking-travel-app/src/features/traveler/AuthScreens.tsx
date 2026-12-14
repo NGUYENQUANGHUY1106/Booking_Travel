@@ -66,10 +66,11 @@ interface AuthScreenProps {
   id: AuthScreenId;
   resetSessionId?: string;
   verificationEmail?: string;
+  otpDelivery?: string;
   verificationSessionId?: string;
 }
 
-export function AuthScreen({ id, resetSessionId, verificationEmail, verificationSessionId }: AuthScreenProps) {
+export function AuthScreen({ id, resetSessionId, verificationEmail, verificationSessionId, otpDelivery }: AuthScreenProps) {
   const { returnTo, bookingId, reviewAction, hotelId, reviewId } = useLocalSearchParams<{
     returnTo?: string;
     bookingId?: string;
@@ -77,7 +78,7 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
     reviewId?: string;
     hotelId?: string;
   }>();
-  const adminDemoEnabled = isAdminDemoEnabled(process.env.EXPO_PUBLIC_ENABLE_ADMIN_DEMO);
+  const adminDemoEnabled = __DEV__ && isAdminDemoEnabled(process.env.EXPO_PUBLIC_ENABLE_ADMIN_DEMO);
   const login = useTravelerStore((state) => state.login);
   const loginWithApiSession = useTravelerStore((state) => state.loginWithApiSession);
   const profile = useTravelerStore((state) => state.profile);
@@ -172,6 +173,7 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
       authRoute('otp', {
         email: normalizedEmail,
         verificationSessionId: response.verification.verificationSessionId,
+        otpDelivery: response.verification.deliveryStatus,
         ...(registerAsOwner ? { returnTo: '/owner-application' } : {}),
       });
     } catch (requestError) {
@@ -215,7 +217,13 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
       const response = await authApi.resendVerification(currentVerificationSessionId);
       setActiveVerificationSessionId(response.verification.verificationSessionId);
       setCode('');
-      setNotice('Đã tạo mã OTP mới. Hãy xem terminal backend trong môi trường local.');
+      if (response.verification.deliveryStatus === 'FAILED') {
+        setError('Chưa xác nhận được email đã gửi. Hãy kiểm tra hộp thư hoặc thử gửi lại sau.');
+      } else {
+        setNotice(response.verification.deliveryStatus === 'SENT'
+          ? 'Đã gửi mã mới. Hãy kiểm tra hộp thư của bạn.'
+          : 'Đã tạo mã mới. Hãy xem terminal backend nếu bạn đang kiểm thử local.');
+      }
     } catch (requestError) {
       setError(getAuthErrorMessage(requestError, 'Không thể gửi lại OTP lúc này.'));
     } finally {
@@ -317,7 +325,7 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
     const description = {
       login: 'Dùng email hoặc số điện thoại đã đăng ký để tiếp tục.',
       register: 'Tạo tài khoản và xác thực email để bắt đầu.',
-      forgot: 'Nhập email đã đăng ký. Trong môi trường local, mã OTP được in tại terminal backend.',
+      forgot: 'Nhập email đã đăng ký để yêu cầu mã đặt lại mật khẩu.',
       reset: 'Nhập mã OTP dành cho ' + (verificationEmail ?? 'email của bạn') + ' và tạo mật khẩu mới.',
     }[id];
     const busy = loginBusy || registerBusy || forgotBusy || resetBusy;
@@ -411,7 +419,9 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
 
   if (id === 'otp')
     return (
-      <AuthFrame title={TITLES[id]} photo description={'Mã OTP đã được tạo cho ' + (verificationEmail ?? 'email của bạn') + '. Trong môi trường local, mã được in tại terminal backend.'}>
+      <AuthFrame title={TITLES[id]} photo description={otpDelivery === 'FAILED'
+        ? 'Chưa xác nhận được email đã gửi. Hãy kiểm tra hộp thư hoặc thử gửi lại sau.'
+        : 'Nhập mã OTP xác minh cho ' + (verificationEmail ?? 'email của bạn') + '.'}>
         <Field autoComplete="one-time-code" error={fieldError('code')} keyboardType="number-pad" label="Mã xác thực" maxLength={6} onChangeText={setCode} placeholder="Nhập 6 chữ số" value={code} />
         {feedback && !feedback.field ? <ValidationMessage accessibilityRole="alert">{feedback.message}</ValidationMessage> : null}
         {notice ? <View style={styles.notice}><T accessibilityLiveRegion="polite" style={styles.noticeText}>{notice}</T></View> : null}

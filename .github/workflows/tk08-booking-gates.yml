@@ -5,9 +5,14 @@ on:
     paths:
       - 'DACN2/**'
       - '.github/workflows/tk08-booking-gates.yml'
+      - 'render.yaml'
   push:
     branches:
+      - 'develop'
       - 'test/TK-08-kiem-thu-va-phat-hanh-mvp-dat-phong'
+
+permissions:
+  contents: read
 
 jobs:
   booking-gates:
@@ -21,12 +26,18 @@ jobs:
           fetch-depth: 0
       - name: Scan branch changes for committed secrets
         working-directory: .
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
         run: |
           curl -fsSL -o /tmp/tk08-gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/tk08-gitleaks.tar.gz' | sha256sum -c -
           tar -xzf /tmp/tk08-gitleaks.tar.gz -C /tmp gitleaks
           git fetch origin develop:refs/remotes/origin/develop
-          /tmp/gitleaks git --no-banner --redact=100 --log-level error --log-opts="origin/develop..HEAD" .
+          base=origin/develop
+          if [ "$GITHUB_EVENT_NAME" = push ] && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            base=$PUSH_BEFORE
+          fi
+          /tmp/gitleaks git --no-banner --redact=100 --log-level error --log-opts="$base..HEAD" .
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -46,11 +57,14 @@ jobs:
         run: npm run typecheck
       - name: Backend unit tests
         run: npm run test --workspace @booking-travel/api -- --runInBand
+      - name: Media transfer contract tests
+        run: node --test scripts/deployment/transfer-media.test.cjs
       - name: Mobile logic tests
         run: |
           npm run test:traveler --workspace @booking-travel/mobile
           npm run test:owner-dashboard --workspace @booking-travel/mobile
           npm run test:admin --workspace @booking-travel/mobile
+          node --test apps/booking-travel-app/test/production-url.test.mjs
       - name: Clean migration, seed and HTTP/PostgreSQL integration
         run: node --env-file=.env scripts/tk08-db-gates.cjs
       - name: Backend build
@@ -59,11 +73,22 @@ jobs:
         run: |
           npm run prisma:migrate
           docker build -f apps/booking-travel-be/Dockerfile -t booking-travel-tk08-api .
-          docker run --rm --entrypoint node booking-travel-tk08-api -e "require('@prisma/client'); for (const name of ['prisma', '@prisma/config', 'deepmerge-ts', 'effect']) if (require('fs').existsSync('/app/node_modules/' + name)) process.exit(1)"
-          docker run --rm -d --name tk08-api-smoke --network host --env-file .env booking-travel-tk08-api
+          docker run --rm --entrypoint node booking-travel-tk08-api -e "const fs = require('node:fs'); require('@prisma/client'); for (const name of ['prisma', '@prisma/config', 'deepmerge-ts', 'effect']) if (fs.existsSync('/app/node_modules/' + name)) process.exit(1); for (const file of ['intent-model.json', 'knowledge-seed.json']) if (!fs.statSync('dist/src/modules/ai/travel-chat/' + file).size) process.exit(1)"
+          export CORS_ALLOWED_ORIGINS=https://booking-web.example.invalid
+          for key in JWT_ACCESS_SECRET JWT_REFRESH_SECRET OTP_HASH_SECRET BOOKING_QUOTE_SECRET BOOKING_QR_SECRET; do
+            export "$key=$(openssl rand -hex 32)"
+          done
+          docker run -d --name tk08-api-smoke --network host --env-file .env \
+            -e NODE_ENV=production -e PORT=3000 -e AUTH_EXPOSE_DEVELOPMENT_OTP=false \
+            -e PAYMENT_SIMULATOR_ENABLED=false -e CORS_ALLOWED_ORIGINS \
+            -e JWT_ACCESS_SECRET -e JWT_REFRESH_SECRET -e OTP_HASH_SECRET \
+            -e BOOKING_QUOTE_SECRET -e BOOKING_QR_SECRET booking-travel-tk08-api
           trap 'docker rm -f tk08-api-smoke >/dev/null 2>&1 || true' EXIT
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://localhost:3000/api/health | grep -q '"status":"ok"' && curl --fail --silent http://localhost:3000/api/health/database | grep -q '"status":"ok"'; then
+              docker stop --timeout 15 tk08-api-smoke
+              test "$(docker inspect --format '{{.State.ExitCode}}' tk08-api-smoke)" = 0
+              docker logs tk08-api-smoke 2>&1 | grep 'Shutdown complete (SIGTERM)'
               exit 0
             fi
             sleep 1
@@ -71,9 +96,10 @@ jobs:
           docker logs --tail 80 tk08-api-smoke
           exit 1
       - name: Web bundle smoke build
-        run: |
-          cd apps/booking-travel-app
-          node --env-file=../../.env ../../node_modules/expo/bin/cli export --platform web --output-dir /tmp/booking-travel-tk08-web
+        env:
+          EXPO_PUBLIC_API_BASE_URL: https://booking-api.example.invalid/api
+          EXPO_PUBLIC_SOCKET_URL: https://booking-api.example.invalid
+        run: npm run build:web -- --output-dir /tmp/booking-travel-tk08-web
       - name: Production dependency audit
         run: npm audit --omit=dev --audit-level=high
       - name: Stop test services

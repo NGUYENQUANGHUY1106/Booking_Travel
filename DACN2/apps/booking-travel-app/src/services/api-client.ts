@@ -1,10 +1,11 @@
 import { create, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { productionServiceUrl } from './production-url.cjs';
 
 const DEFAULT_API_BASE_URL = 'http://localhost:3000/api';
 
-export function resolveApiBaseUrl(configuredUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE_URL) {
+function resolveDevelopmentUrl(configuredUrl: string) {
   if (Platform.OS === 'web') return configuredUrl;
 
   const expoHost = Constants.expoConfig?.hostUri?.replace(/^https?:\/\//, '').split(':')[0];
@@ -14,6 +15,28 @@ export function resolveApiBaseUrl(configuredUrl = process.env.EXPO_PUBLIC_API_BA
   }
 
   return configuredUrl.replace(/(localhost|127\.0\.0\.1)/i, expoHost);
+}
+
+export function isBookingAiPreview() {
+  if (process.env.EXPO_PUBLIC_BOOKING_AI_DEMO !== 'true') return false;
+  return __DEV__ || (
+    Platform.OS === 'web' && typeof window !== 'undefined' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+  );
+}
+
+export function resolveApiBaseUrl() {
+  const configured = process.env.EXPO_PUBLIC_API_BASE_URL;
+  return __DEV__ || isBookingAiPreview()
+    ? resolveDevelopmentUrl(configured || DEFAULT_API_BASE_URL)
+    : productionServiceUrl(configured, 'api');
+}
+
+export function resolveSocketUrl() {
+  const configured = process.env.EXPO_PUBLIC_SOCKET_URL;
+  return __DEV__ || isBookingAiPreview()
+    ? resolveDevelopmentUrl(configured || 'http://localhost:3000').replace(/\/api\/?$|\/$/, '')
+    : productionServiceUrl(configured, 'socket');
 }
 
 export const apiClient = create({

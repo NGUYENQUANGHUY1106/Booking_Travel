@@ -33,6 +33,7 @@ export class HotelEmbeddingQueueService
   ) {}
 
   onModuleInit(): void {
+    if (process.env.AI_EMBEDDING_WORKER_MODE === 'dry-run') return;
     if (
       !this.provider.configured ||
       process.env.SKIP_DATABASE_CONNECT === 'true'

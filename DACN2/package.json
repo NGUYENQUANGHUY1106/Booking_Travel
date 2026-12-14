@@ -16,6 +16,7 @@
     "android": "npm run android --workspace @booking-travel/mobile",
     "ios": "npm run ios --workspace @booking-travel/mobile",
     "web": "npm run web --workspace @booking-travel/mobile",
+    "build:web": "npm run build:web --workspace @booking-travel/mobile --",
     "build": "npm run build --workspace @booking-travel/api",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

@@ -54,7 +54,11 @@ type RoomCard = {
 type Reply = {
   text: string;
   mode?:
-    'local_llm' | 'retrieval_only' | 'structured_fallback' | 'direct_search';
+    | 'local_llm'
+    | 'hosted_llm'
+    | 'retrieval_only'
+    | 'structured_fallback'
+    | 'direct_search';
   engineStatus?: 'ready' | 'degraded' | 'guarded';
   tools?: ConversationPlan['tools'];
   usage?: { input: number; output: number };
@@ -282,18 +286,21 @@ export class TravelChatService {
     const planned =
       guarded || direct
         ? null
-        : await this.local.plan({
-            today: todayInVietnam(),
-            message,
-            dialogue: context.dialogue ?? [],
-            slots: context.slots,
-            classifierHint: model.confidence >= 0.7 ? model.label : undefined,
-            previousTools:
-              context.last?.response.tools ??
-              (context.searching ? ['searchHotels'] : []),
-            roomCount: context.rooms.length,
-            hasBookingContext: !!context.last?.response.booking,
-          });
+        : await this.local.plan(
+            {
+              today: todayInVietnam(),
+              message,
+              dialogue: context.dialogue ?? [],
+              slots: context.slots,
+              classifierHint: model.confidence >= 0.7 ? model.label : undefined,
+              previousTools:
+                context.last?.response.tools ??
+                (context.searching ? ['searchHotels'] : []),
+              roomCount: context.rooms.length,
+              hasBookingContext: !!context.last?.response.booking,
+            },
+            user?.id,
+          );
     const turn = direct
       ? await this.directSearch(message, context.slots, stay)
       : planned
@@ -303,6 +310,7 @@ export class TravelChatService {
             planned.value,
             planned.tokens,
             user,
+            planned.mode ?? 'local_llm',
           )
         : await this.fallbackTurn(
             message,
@@ -483,6 +491,7 @@ export class TravelChatService {
     plan: ConversationPlan,
     usage: NonNullable<Reply['usage']>,
     user?: AuthenticatedUser,
+    mode: 'local_llm' | 'hosted_llm' = 'local_llm',
   ) {
     if (plan.scope !== 'travel') {
       return {
@@ -492,7 +501,7 @@ export class TravelChatService {
         searching: !!context.searching,
         response: {
           text: SUPPORT_SCOPE,
-          mode: 'local_llm' as const,
+          mode,
           engineStatus:
             plan.scope === 'outside'
               ? ('guarded' as const)
@@ -529,7 +538,7 @@ export class TravelChatService {
     let searching = !!context.searching;
     const response: Reply = {
       text: '',
-      mode: 'local_llm',
+      mode,
       engineStatus: 'ready',
       generated: false,
       usage,
@@ -687,18 +696,24 @@ export class TravelChatService {
                   : undefined,
               });
           const checkedRoom = result.rooms?.[0];
+          const hostedRag =
+            process.env.AI_TRAVEL_CHAT_HOSTED_HOTEL_RAG === 'true' &&
+            this.local.canSendToHosted(message, user?.id);
           if (
             intent === 'ROOM_DETAILS' &&
             checkedRoom &&
             this.embeddings &&
-            process.env.AI_TRAVEL_CHAT_LOCAL_HOTEL_RAG === 'true'
+            (process.env.AI_TRAVEL_CHAT_LOCAL_HOTEL_RAG === 'true' || hostedRag)
           ) {
             const vector = await this.embeddings.retrieve({
               useCase: 'PUBLIC_SEARCH',
               hotelId: checkedRoom.hotelId,
-              query: redactConversation(plan.query || message),
+              query: redactConversation(
+                hostedRag ? message : plan.query || message,
+              ),
               topK: 2,
-              localOnly: true,
+              localOnly: !hostedRag,
+              ...(hostedRag ? { publicHostedQuery: true } : {}),
             });
             const hotelSources = vector.results.map((item): Knowledge => ({
               id: `${item.citation}:${item.resourceId}`,
@@ -745,16 +760,19 @@ export class TravelChatService {
       const groundSources = [...sources.values()].slice(0, 8);
       response.sources = groundSources;
       const compositionSources = groundSources.slice(0, 5);
-      const composed = await this.local.compose({
-        message,
-        dialogue: context.dialogue ?? [],
-        preferences: {
-          travelStyle: slots.travelStyle,
-          dietaryPreferences: slots.dietaryPreferences,
-          locationPreference: slots.locationPreference,
+      const composed = await this.local.compose(
+        {
+          message,
+          dialogue: context.dialogue ?? [],
+          preferences: {
+            travelStyle: slots.travelStyle,
+            dietaryPreferences: slots.dietaryPreferences,
+            locationPreference: slots.locationPreference,
+          },
+          sources: compositionSources,
         },
-        sources: compositionSources,
-      });
+        user?.id,
+      );
       if (composed)
         response.usage = {
           input: usage.input + composed.tokens.input,

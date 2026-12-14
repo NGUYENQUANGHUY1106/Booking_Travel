@@ -18,15 +18,25 @@ export class EmbeddingProvider {
   get configured(): boolean {
     return Boolean(
       process.env.AI_EMBEDDING_ENABLED === 'true' &&
-      process.env.AI_EMBEDDING_API_URL &&
       process.env.AI_EMBEDDING_API_KEY &&
-      this.model,
+      this.model &&
+      (this.provider === 'gemini'
+        ? this.model === 'gemini-embedding-2' &&
+          process.env.AI_EMBEDDING_GEMINI_PUBLIC_PILOT === 'true'
+        : process.env.AI_EMBEDDING_API_URL),
     );
   }
 
-  async embed(texts: string[], localOnly = false): Promise<number[][]> {
+  async embed(
+    texts: string[],
+    localOnly = false,
+    publicUse?: 'document' | 'query',
+  ): Promise<number[][]> {
     if (!this.configured)
       throw new EmbeddingProviderError('PROVIDER_UNCONFIGURED', false);
+    if (localOnly && this.provider === 'gemini') {
+      throw new EmbeddingProviderError('LOOPBACK_REQUIRED', false);
+    }
     if (localOnly) {
       const endpoint = new URL(process.env.AI_EMBEDDING_API_URL!);
       if (
@@ -46,18 +56,46 @@ export class EmbeddingProvider {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(process.env.AI_EMBEDDING_API_URL!, {
+      if (this.provider === 'gemini' && !publicUse) {
+        throw new EmbeddingProviderError('PUBLIC_EMBEDDING_ONLY', false);
+      }
+      const gemini = this.provider === 'gemini';
+      const url = gemini
+        ? 'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:batchEmbedContents'
+        : process.env.AI_EMBEDDING_API_URL!;
+      const response = await fetch(url, {
         method: 'POST',
-        ...(localOnly ? { redirect: 'error' as const } : {}),
+        redirect: 'error',
         headers: {
-          Authorization: `Bearer ${process.env.AI_EMBEDDING_API_KEY}`,
+          ...(gemini
+            ? { 'x-goog-api-key': process.env.AI_EMBEDDING_API_KEY! }
+            : { Authorization: `Bearer ${process.env.AI_EMBEDDING_API_KEY}` }),
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          model: this.model,
-          input: texts,
-          dimensions: this.dimensions,
-        }),
+        body: JSON.stringify(
+          gemini
+            ? {
+                requests: texts.map((text) => ({
+                  model: 'models/gemini-embedding-2',
+                  content: {
+                    parts: [
+                      {
+                        text:
+                          publicUse === 'query'
+                            ? `task: search result | query: ${text}`
+                            : `title: Public hotel listing | text: ${text}`,
+                      },
+                    ],
+                  },
+                  outputDimensionality: this.dimensions,
+                })),
+              }
+            : {
+                model: this.model,
+                input: texts,
+                dimensions: this.dimensions,
+              },
+        ),
         signal: controller.signal,
       });
       if (!response.ok)
@@ -70,19 +108,26 @@ export class EmbeddingProvider {
       const body = (await response.json()) as {
         model?: string;
         data?: Array<{ index: number; embedding: number[] }>;
+        embeddings?: Array<{ values: number[] }>;
       };
       if (body.model && body.model !== this.model)
         throw new EmbeddingProviderError('MODEL_MISMATCH', false);
-      const indexes = new Set(body.data?.map((item) => item.index) ?? []);
+      const data = gemini
+        ? body.embeddings?.map((entry, index) => ({
+            index,
+            embedding: entry.values,
+          }))
+        : body.data;
+      const indexes = new Set(data?.map((item) => item.index) ?? []);
       if (
-        !body.data ||
-        body.data.length !== texts.length ||
+        !data ||
+        data.length !== texts.length ||
         Array.from({ length: texts.length }, (_, index) => index).some(
           (index) => !indexes.has(index),
         )
       )
         throw new EmbeddingProviderError('INVALID_RESPONSE_INDEX', false);
-      const vectors = body.data
+      const vectors = data
         ?.sort((a, b) => a.index - b.index)
         .map((item) => item.embedding);
       if (

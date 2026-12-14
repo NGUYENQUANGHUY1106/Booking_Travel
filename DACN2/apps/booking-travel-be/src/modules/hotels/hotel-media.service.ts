@@ -17,6 +17,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { storageClientOptions } from '../../infrastructure/storage/s3-client';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import {
   HotelMedia,
@@ -64,8 +65,7 @@ export class HotelMediaService implements OnModuleInit, OnModuleDestroy {
       endpoint && this.bucket && accessKeyId && secretAccessKey
         ? new S3Client({
             endpoint,
-            region: 'auto',
-            forcePathStyle: true,
+            ...storageClientOptions(config.get<string>('storage.region')),
             credentials: { accessKeyId, secretAccessKey },
           })
         : null;

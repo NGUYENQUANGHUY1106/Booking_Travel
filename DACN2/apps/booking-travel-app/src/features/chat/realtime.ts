@@ -3,7 +3,7 @@ import { io, type Socket } from "socket.io-client";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { refreshApiSession, useTravelerStore } from "@/features/traveler/store";
-import { resolveApiBaseUrl } from "@/services/api-client";
+import { resolveSocketUrl } from "@/services/api-client";
 import type { AttachmentInput, ChatMessage } from "./api";
 
 export type ReadReceipt = {
@@ -16,13 +16,6 @@ export type ReadReceipt = {
 type SocketAck =
   | { ok: true; message?: ChatMessage; receipt?: ReadReceipt }
   | { ok: false; error: string };
-
-const DEFAULT_SOCKET_URL = "http://localhost:3000";
-
-function socketUrl() {
-  const configured = process.env.EXPO_PUBLIC_SOCKET_URL ?? DEFAULT_SOCKET_URL;
-  return resolveApiBaseUrl(configured).replace(/\/api\/?$/, "");
-}
 
 export function useConversationRealtime(
   conversationId: string | undefined,
@@ -43,7 +36,7 @@ export function useConversationRealtime(
   useEffect(() => {
     if (!conversationId || !accessToken) return;
 
-    const socket = io(`${socketUrl()}/chat`, {
+    const socket = io(`${resolveSocketUrl()}/chat`, {
       auth: { token: accessToken },
       transports: ["websocket"],
     });

@@ -1,13 +1,23 @@
 import { NestFactory } from '@nestjs/core';
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../src/infrastructure/database/database.module';
-import { AiModule } from '../src/modules/ai/ai.module';
+import { EmbeddingProvider } from '../src/modules/ai/embedding-provider';
+import { HotelEmbeddingService } from '../src/modules/ai/hotel-embedding.service';
 import { HotelEmbeddingQueueService } from '../src/modules/ai/hotel-embedding-queue.service';
 
-@Module({ imports: [DatabaseModule, AiModule] })
+@Module({
+  imports: [DatabaseModule],
+  providers: [
+    EmbeddingProvider,
+    HotelEmbeddingService,
+    HotelEmbeddingQueueService,
+  ],
+})
 class BackfillModule {}
 
 async function main() {
+  if (process.argv.includes('--dry-run'))
+    process.env.AI_EMBEDDING_WORKER_MODE = 'dry-run';
   const app = await NestFactory.createApplicationContext(BackfillModule, {
     logger: ['error', 'warn'],
   });

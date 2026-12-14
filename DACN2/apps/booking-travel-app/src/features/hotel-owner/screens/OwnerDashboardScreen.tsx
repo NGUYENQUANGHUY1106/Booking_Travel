@@ -17,6 +17,7 @@ import { InfoCard, OwnerButton } from '../components';
 import { useOwnerDesktop } from '../navigation/OwnerWorkspace';
 import { ownerRoomHref, ownerScreenHref } from '../navigation/routes';
 import { ownerHotelListKey } from '../hotels/api';
+import { analyticsPeriod } from '../dashboard/analytics';
 import {
   DashboardDatePicker,
   HotelPicker,
@@ -110,6 +111,7 @@ function DashboardContent({
       client.invalidateQueries({ queryKey: ['notifications', userId] }),
       client.invalidateQueries({ queryKey: ownerHotelListKey(userId) }),
       client.invalidateQueries({ queryKey: [OWNER_DASHBOARD_KEY, userId, sessionId, 'HOTEL_OWNER', 'hotels'] }),
+      client.invalidateQueries({ queryKey: [OWNER_DASHBOARD_KEY, userId, sessionId, 'HOTEL_OWNER', 'analytics'] }),
     ]);
   }, [client, enabled, refetch, sessionId, userId]);
   useFocusEffect(
@@ -149,7 +151,14 @@ function DashboardContent({
   const retry = refresh;
   const selectedHotel = data?.scope.hotel;
   const roomAction = addRoomAction(selectedHotel ?? null);
-  const openRevenue = () => router.push({ pathname: '/hotel-owner/screen/[id]', params: { id: 'revenue', ...(data?.scope.hotel?.id ? { hotelId: data.scope.hotel.id } : {}), dateFrom: filter.dateFrom, dateTo: filter.dateTo, granularity: 'DAY' } });
+  const openRevenue = () => {
+    const isToday = data && data.scope.dateFrom === data.scope.today && data.scope.dateTo === data.scope.today;
+    const period = isToday ? analyticsPeriod('MONTH') : { ...filter, granularity: 'DAY' };
+    router.push({ pathname: '/hotel-owner/screen/[id]', params: {
+      id: 'revenue', ...(data?.scope.hotel?.id ? { hotelId: data.scope.hotel.id } : {}),
+      dateFrom: period.dateFrom, dateTo: period.dateTo, granularity: period.granularity,
+    } });
+  };
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}

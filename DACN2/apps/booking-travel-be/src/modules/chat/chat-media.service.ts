@@ -12,6 +12,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { storageClientOptions } from '../../infrastructure/storage/s3-client';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
@@ -54,7 +55,9 @@ export class ChatMediaService {
     const endpoint = config.get<string>('storage.endpoint');
     const accessKeyId = config.get<string>('storage.accessKeyId');
     const secretAccessKey = config.get<string>('storage.secretAccessKey');
-    this.bucket = process.env.R2_CHAT_BUCKET?.trim();
+    this.bucket =
+      config.get<string>('storage.chatBucket') ??
+      process.env.R2_CHAT_BUCKET?.trim();
     const existingBuckets = [
       config.get<string>('storage.publicBucket'),
       config.get<string>('storage.bucket'),
@@ -68,8 +71,7 @@ export class ChatMediaService {
     ) {
       this.client = new S3Client({
         endpoint,
-        region: 'auto',
-        forcePathStyle: true,
+        ...storageClientOptions(config.get<string>('storage.region')),
         credentials: { accessKeyId, secretAccessKey },
         requestChecksumCalculation: 'WHEN_REQUIRED',
       });

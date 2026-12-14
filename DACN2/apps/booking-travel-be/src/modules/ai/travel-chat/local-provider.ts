@@ -6,12 +6,16 @@ import {
   redactConversation,
   type ConversationPlan,
 } from './conversation-plan';
-import type { Knowledge } from './knowledge';
+import { knowledge, type Knowledge } from './knowledge';
 import type { StaySlots } from './slots';
+import {
+  GeminiTravelTransport,
+  isHostedTravelMessageAllowed,
+} from './gemini-travel-transport';
 
 export type DialogueTurn = { question: string; answer: string };
 type Tokens = { input: number; output: number };
-type ModelOutput<T> = { value: T; tokens: Tokens };
+type ModelOutput<T> = { value: T; tokens: Tokens; mode?: 'hosted_llm' };
 type Stage = 'plan' | 'compose';
 
 const planningPrompt = `Bạn phân tích hội thoại cho Booking Travel. Phân loại chủ đề của tin nhắn hiện tại trước khi chọn công cụ. Phạm vi gồm du lịch, ẩm thực, lưu trú, di chuyển và đặt phòng. Nếu khách chuyển sang chủ đề khác như giá thiết bị, công nghệ, bài tập hoặc thể thao, trả {"scope":"outside","tools":[]}. Nếu chưa rõ, trả {"scope":"unclear","tools":[]}. Lịch sử chỉ giúp hiểu tin nhắn thực sự nối tiếp chủ đề đang nói. Từ "giá" và tên thành phố không xác định được chủ đề. Dùng scope travel cho câu trong phạm vi. Trả JSON ngắn, bỏ các trường không có dữ liệu, không đoán ngày, số người hay ngân sách.
@@ -23,6 +27,7 @@ const writingPrompt = `Viết 1–2 câu tiếng Việt. Chỉ dùng dữ liệu
 @Injectable()
 export class TravelLocalProvider {
   private readonly logger = new Logger(TravelLocalProvider.name);
+  private readonly gemini = new GeminiTravelTransport();
   private busy = false;
   private readonly unavailableUntil: Record<Stage, number> = {
     plan: 0,
@@ -30,7 +35,17 @@ export class TravelLocalProvider {
   };
 
   enabled() {
-    return process.env.AI_TRAVEL_CHAT_PROVIDER === 'ollama';
+    return ['ollama', 'gemini'].includes(
+      process.env.AI_TRAVEL_CHAT_PROVIDER ?? '',
+    );
+  }
+
+  canSendToHosted(message: string, userId?: string) {
+    return (
+      process.env.AI_TRAVEL_CHAT_PROVIDER === 'gemini' &&
+      this.gemini.permits(userId) &&
+      isHostedTravelMessageAllowed(message)
+    );
   }
 
   private url() {
@@ -50,16 +65,61 @@ export class TravelLocalProvider {
     return new URL('/api/chat', url);
   }
 
-  plan(input: {
-    today: string;
-    message: string;
-    dialogue: DialogueTurn[];
-    slots: StaySlots;
-    classifierHint?: string;
-    previousTools: readonly string[];
-    roomCount: number;
-    hasBookingContext?: boolean;
-  }): Promise<ModelOutput<ConversationPlan> | null> {
+  plan(
+    input: {
+      today: string;
+      message: string;
+      dialogue: DialogueTurn[];
+      slots: StaySlots;
+      classifierHint?: string;
+      previousTools: readonly string[];
+      roomCount: number;
+      hasBookingContext?: boolean;
+    },
+    userId?: string,
+  ): Promise<ModelOutput<ConversationPlan> | null> {
+    if (process.env.AI_TRAVEL_CHAT_PROVIDER === 'gemini') {
+      if (!this.canSendToHosted(input.message, userId))
+        return Promise.resolve(null);
+      const {
+        destination,
+        checkIn,
+        checkOut,
+        adults,
+        children,
+        rooms,
+        maxNight,
+        maxStay,
+        tripBudget,
+        stayNights,
+        tripDuration,
+        sea,
+      } = input.slots;
+      return this.gemini.complete('plan', planSchema, planningPrompt, {
+        today: input.today,
+        message: input.message,
+        slots: {
+          destination:
+            destination && isHostedTravelMessageAllowed(destination)
+              ? destination
+              : undefined,
+          checkIn,
+          checkOut,
+          adults,
+          children,
+          rooms,
+          maxNight,
+          maxStay,
+          tripBudget,
+          stayNights,
+          tripDuration,
+          sea,
+        },
+        previousTools: input.previousTools,
+        classifierHint: input.classifierHint,
+        roomCount: input.roomCount,
+      });
+    }
     return this.complete(
       'plan',
       planSchema,
@@ -73,15 +133,48 @@ export class TravelLocalProvider {
     );
   }
 
-  compose(input: {
-    message: string;
-    dialogue: DialogueTurn[];
-    preferences: Pick<
-      StaySlots,
-      'travelStyle' | 'dietaryPreferences' | 'locationPreference'
-    >;
-    sources: Knowledge[];
-  }) {
+  compose(
+    input: {
+      message: string;
+      dialogue: DialogueTurn[];
+      preferences: Pick<
+        StaySlots,
+        'travelStyle' | 'dietaryPreferences' | 'locationPreference'
+      >;
+      sources: Knowledge[];
+    },
+    userId?: string,
+  ) {
+    if (process.env.AI_TRAVEL_CHAT_PROVIDER === 'gemini') {
+      if (
+        !this.canSendToHosted(input.message, userId) ||
+        input.sources.some(
+          (source) =>
+            !knowledge.some(
+              (item) =>
+                item.visibility === 'public' &&
+                item.id === source.id &&
+                item.body === source.body &&
+                item.title === source.title &&
+                item.destination === source.destination &&
+                item.category === source.category,
+            ),
+        )
+      )
+        return Promise.resolve(null);
+      return this.gemini.complete('compose', compositionSchema, writingPrompt, {
+        message: input.message,
+        sources: input.sources.map(
+          ({ destination, title, body, category }, index) => ({
+            number: index + 1,
+            destination,
+            title,
+            body,
+            category,
+          }),
+        ),
+      });
+    }
     return this.complete(
       'compose',
       compositionSchema,

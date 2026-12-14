@@ -12,6 +12,7 @@ export default function AdminLayout() {
   useEffect(() => useTravelerStore.persist.onFinishHydration(() => setHydrated(true)), []);
 
   if (!hydrated) return null;
-  if (!canOpenAdminDashboard(session?.role, isAdminDemoEnabled(process.env.EXPO_PUBLIC_ENABLE_ADMIN_DEMO), session?.mode)) return <Redirect href="/auth/login" />;
+  const demoEnabled = __DEV__ && isAdminDemoEnabled(process.env.EXPO_PUBLIC_ENABLE_ADMIN_DEMO);
+  if (!canOpenAdminDashboard(session?.role, demoEnabled, session?.mode)) return <Redirect href="/auth/login" />;
   return <AdminShell><Stack screenOptions={{ headerShown: false }} /></AdminShell>;
 }

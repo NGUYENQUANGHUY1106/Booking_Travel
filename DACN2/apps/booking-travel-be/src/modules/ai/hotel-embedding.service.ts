@@ -85,6 +85,7 @@ export class HotelEmbeddingService {
     if (!this.provider.configured) return false;
     const source = await this.source(this.prisma, hotelId);
     if (!source) return true;
+    if (!this.canIndexSource(source)) return false;
     const state = await this.prisma.hotelEmbeddingState.findUnique({
       where: { hotelId_model: { hotelId, model: this.provider.model } },
     });
@@ -94,6 +95,15 @@ export class HotelEmbeddingService {
       state.dimensions !== this.provider.dimensions ||
       state.sourceHash !== source.hash ||
       state.sourceVersion !== source.version
+    );
+  }
+
+  private canIndexSource(source: Source) {
+    return (
+      this.provider.provider !== 'gemini' ||
+      (process.env.AI_EMBEDDING_GEMINI_APPROVED_VERSIONS ?? '')
+        .split(',')
+        .some((value) => value.trim() === `${source.hotelId}:${source.version}`)
     );
   }
 
@@ -107,6 +117,7 @@ export class HotelEmbeddingService {
       await this.removeHotel(hotelId);
       return 'REMOVED';
     }
+    if (!this.canIndexSource(source)) return 'UNCHANGED';
     const previous = await this.prisma.hotelEmbeddingState.findUnique({
       where: { hotelId_model: { hotelId, model: this.provider.model } },
     });
@@ -152,9 +163,11 @@ export class HotelEmbeddingService {
 
     this.counters.attempted++;
     try {
-      const vectors = await this.provider.embed(
-        source.chunks.map((chunk) => chunk.excerpt),
-      );
+      const texts = source.chunks.map((chunk) => chunk.excerpt);
+      const vectors =
+        this.provider.provider === 'gemini'
+          ? await this.provider.embed(texts, false, 'document')
+          : await this.provider.embed(texts);
       const result = await this.prisma.$transaction(async (tx) => {
         // Serialize index writers and block moderation row updates until the final visibility check.
         await tx.$queryRaw`SELECT id FROM "Hotel" WHERE id = ${hotelId} FOR UPDATE`;
@@ -296,6 +309,7 @@ export class HotelEmbeddingService {
     hotelId?: string;
     topK?: number;
     localOnly?: boolean;
+    publicHostedQuery?: boolean;
   }): Promise<{
     status: 'OK' | 'INSUFFICIENT_DATA';
     results: HotelRetrievalResult[];
@@ -313,7 +327,9 @@ export class HotelEmbeddingService {
     try {
       const [embedding] = input.localOnly
         ? await this.provider.embed([query], true)
-        : await this.provider.embed([query]);
+        : input.publicHostedQuery && input.useCase === 'PUBLIC_SEARCH'
+          ? await this.provider.embed([query], false, 'query')
+          : await this.provider.embed([query]);
       const vector = `[${embedding.join(',')}]`;
       const scope = input.hotelId
         ? Prisma.sql`AND c."hotelId" = ${input.hotelId}`

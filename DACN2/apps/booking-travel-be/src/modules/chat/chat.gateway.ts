@@ -36,10 +36,7 @@ const socketValidationPipe = new ValidationPipe({
   exceptionFactory: () => new WsException('Dữ liệu realtime không hợp lệ.'),
 });
 
-@WebSocketGateway({
-  namespace: '/chat',
-  cors: { origin: true, credentials: true },
-})
+@WebSocketGateway({ namespace: '/chat' })
 @UsePipes(socketValidationPipe)
 export class ChatGateway implements OnGatewayInit {
   @WebSocketServer()

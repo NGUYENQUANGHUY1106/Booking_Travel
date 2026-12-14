@@ -108,6 +108,10 @@ export class AvatarLocalService {
     query: { e: string; u: string; m: string; z: string; s: string },
     request: Request,
   ) {
+    if (process.env.NODE_ENV === 'production')
+      throw new ServiceUnavailableException(
+        'Local media upload is disabled in production.',
+      );
     this.path(id);
     const expires = Number(query.e);
     const sizeBytes = Number(query.z);

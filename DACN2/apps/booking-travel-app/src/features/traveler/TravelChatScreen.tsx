@@ -4,7 +4,7 @@ import { Image, Linking, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { ActivityIndicator } from '@/components/feedback';
 import { ControlPressable } from '@/components/control';
-import { apiClient } from '@/services/api-client';
+import { apiClient, isBookingAiPreview } from '@/services/api-client';
 import { color, radius, space } from '@/theme';
 import { bookingApiError, createServerBooking, type ServerBookingQuote } from './booking-quote-api';
 import { dateLabel } from './data';
@@ -228,7 +228,7 @@ function Chat() {
   }
 
   return <TravelerScaffold title="Booking Travel AI" editorial wide back>
-    {process.env.EXPO_PUBLIC_BOOKING_AI_DEMO === 'true' && <T style={styles.muted}>Demo · Chỉ dùng dữ liệu thử nghiệm</T>}
+    {isBookingAiPreview() && <T style={styles.muted}>Demo · Chỉ dùng dữ liệu thử nghiệm</T>}
     {!history.length && <Card>
       <T weight="bold">Bạn muốn lên kế hoạch đi đâu?</T>
       <View style={styles.actions}>{prompts.map((prompt) => <Button key={prompt} secondary compact
@@ -241,7 +241,7 @@ function Chat() {
     {needsDates && !showStayForm && <Button label="Chọn ngày lưu trú" secondary disabled={!!busy} onPress={openStayForm} />}
     {latest && latest.engineStatus !== 'guarded' && latest.mode !== 'direct_search' && <T style={styles.muted} accessibilityLiveRegion="polite">
       {latest.engineStatus === 'ready' ? 'Trợ lý hội thoại AI'
-        : latest.mode === 'local_llm' ? 'Chưa tổng hợp được câu trả lời AI. Bạn có thể đọc các nguồn bên dưới.'
+        : latest.mode === 'local_llm' || latest.mode === 'hosted_llm' ? 'Chưa tổng hợp được câu trả lời AI. Bạn có thể đọc các nguồn bên dưới.'
           : 'AI hội thoại tạm thời không khả dụng. Bạn vẫn có thể tra phòng và xem đơn.'}
     </T>}
     {!!latest?.itinerary?.length && latest.itinerary.map(({ day, source, planningBudgetVnd }) =>

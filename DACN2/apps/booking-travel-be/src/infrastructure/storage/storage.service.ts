@@ -1,8 +1,4 @@
-import {
-  HeadObjectCommand,
-  PutObjectCommand,
-  S3Client,
-} from '@aws-sdk/client-s3';
+import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import {
   BadRequestException,
@@ -12,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { OwnerCoverLocalService } from './owner-cover-local.service';
 import { AvatarLocalService } from './avatar-local.service';
+import { createStorageClient } from './s3-client';
 import { ReviewImageLocalService } from './review-image-local.service';
 
 const UPLOAD_URL_TTL_SECONDS = 300;
@@ -35,6 +32,12 @@ export class StorageService {
     );
   }
 
+  private requireDevelopmentStorage() {
+    if (process.env.NODE_ENV === 'production') {
+      throw new ServiceUnavailableException('Kho ?nh c?ng khai ch?a s?n s?ng.');
+    }
+  }
+
   isOwnerApplicationCoverUrl(userId: string, url: string) {
     const publicBaseUrl = this.config.get<string>('storage.publicBaseUrl');
     if (!publicBaseUrl) return false;
@@ -46,8 +49,10 @@ export class StorageService {
   }
 
   async verifyOwnerApplicationCoverUrl(userId: string, url: string) {
-    if (/\/api\/owner-covers\//.test(url))
+    if (/\/api\/owner-covers\//.test(url)) {
+      this.requireDevelopmentStorage();
       return this.localCover.verify(userId, url);
+    }
     if (!this.isOwnerApplicationCoverUrl(userId, url))
       throw new BadRequestException(
         'Ảnh bìa không thuộc hồ sơ của bạn. Vui lòng tải ảnh lại.',
@@ -66,11 +71,12 @@ export class StorageService {
     )
       throw new ServiceUnavailableException('Chưa cấu hình kho ảnh công khai.');
     const key = url.slice(`${publicBaseUrl.replace(/\/$/, '')}/`.length);
-    const client = new S3Client({
-      region: 'auto',
+    const client = createStorageClient(
       endpoint,
-      credentials: { accessKeyId, secretAccessKey },
-    });
+      accessKeyId,
+      secretAccessKey,
+      this.config.get<string>('storage.region'),
+    );
     try {
       const head = await client.send(
         new HeadObjectCommand({ Bucket: bucket, Key: key }),
@@ -95,8 +101,10 @@ export class StorageService {
   }
 
   async verifyUserAvatarUrl(userId: string, url: string) {
-    if (/\/api\/user-avatars\//.test(url))
+    if (/\/api\/user-avatars\//.test(url)) {
+      this.requireDevelopmentStorage();
       return this.localAvatar.verify(userId, url);
+    }
 
     const publicBaseUrl = this.config.get<string>('storage.publicBaseUrl');
     const prefix = publicBaseUrl
@@ -119,11 +127,12 @@ export class StorageService {
       throw new ServiceUnavailableException('Chưa cấu hình kho ảnh công khai.');
 
     const key = url.slice(`${publicBaseUrl!.replace(/\/$/, '')}/`.length);
-    const client = new S3Client({
-      region: 'auto',
+    const client = createStorageClient(
       endpoint,
-      credentials: { accessKeyId, secretAccessKey },
-    });
+      accessKeyId,
+      secretAccessKey,
+      this.config.get<string>('storage.region'),
+    );
     try {
       const head = await client.send(
         new HeadObjectCommand({ Bucket: bucket, Key: key }),
@@ -153,16 +162,20 @@ export class StorageService {
     sizeBytes: number,
   ) {
     const publicBucket = this.config.get<string>('storage.publicBucket');
-    if (!this.hasPublicStorage() || !publicBucket)
+    if (!this.hasPublicStorage() || !publicBucket) {
+      this.requireDevelopmentStorage();
       return this.localCover.create(key, contentType, sizeBytes);
-    return this.createUploadUrl(key, contentType, publicBucket);
+    }
+    return this.createUploadUrl(key, contentType, publicBucket, sizeBytes);
   }
 
   createAvatarUploadUrl(key: string, contentType: string, sizeBytes: number) {
     const publicBucket = this.config.get<string>('storage.publicBucket');
-    if (!this.hasPublicStorage() || !publicBucket)
+    if (!this.hasPublicStorage() || !publicBucket) {
+      this.requireDevelopmentStorage();
       return this.localAvatar.create(key, contentType, sizeBytes);
-    return this.createUploadUrl(key, contentType, publicBucket);
+    }
+    return this.createUploadUrl(key, contentType, publicBucket, sizeBytes);
   }
 
   createReviewImageUploadUrl(
@@ -170,8 +183,10 @@ export class StorageService {
     contentType: string,
     sizeBytes: number,
   ) {
-    if (!this.hasPublicStorage())
+    if (!this.hasPublicStorage()) {
+      this.requireDevelopmentStorage();
       return this.localReview.create(key, contentType, sizeBytes);
+    }
 
     return this.createUploadUrl(
       key,
@@ -182,19 +197,17 @@ export class StorageService {
   }
 
   async verifyReviewImage(key: string, contentType: string, maxBytes: number) {
-    if (!this.hasPublicStorage())
+    if (!this.hasPublicStorage()) {
+      this.requireDevelopmentStorage();
       return this.localReview.verifyKey(key, contentType);
+    }
 
-    const client = new S3Client({
-      region: 'auto',
-      endpoint: this.config.getOrThrow<string>('storage.endpoint'),
-      credentials: {
-        accessKeyId: this.config.getOrThrow<string>('storage.accessKeyId'),
-        secretAccessKey: this.config.getOrThrow<string>(
-          'storage.secretAccessKey',
-        ),
-      },
-    });
+    const client = createStorageClient(
+      this.config.getOrThrow<string>('storage.endpoint'),
+      this.config.getOrThrow<string>('storage.accessKeyId'),
+      this.config.getOrThrow<string>('storage.secretAccessKey'),
+      this.config.get<string>('storage.region'),
+    );
     const head = await client
       .send(
         new HeadObjectCommand({
@@ -240,11 +253,12 @@ export class StorageService {
       );
     }
 
-    const client = new S3Client({
-      region: 'auto',
+    const client = createStorageClient(
       endpoint,
-      credentials: { accessKeyId, secretAccessKey },
-    });
+      accessKeyId,
+      secretAccessKey,
+      this.config.get<string>('storage.region'),
+    );
     const uploadUrl = await getSignedUrl(
       client,
       new PutObjectCommand({

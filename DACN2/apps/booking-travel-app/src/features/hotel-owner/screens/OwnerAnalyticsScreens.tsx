@@ -45,7 +45,7 @@ function RevenueContent({ data }: { data: OwnerAnalytics }) {
       </View>
     </InfoCard>
     <View style={styles.grid}>
-      <Metric label="Giá trị đặt phòng" value={money(data.summary.bookedValue)} note="Không phải tiền đã thu" />
+      <Metric label="Doanh thu đặt phòng" value={money(data.summary.bookedValue)} note="Theo ngày đặt · Chỉ tính đơn đã xác nhận, đang lưu trú và hoàn thành" />
       <Metric label="Công suất phòng" value={percent(data.summary.occupancyPercent)} note="Đêm đã bán / đêm có thể bán" />
       <Metric label="Giá phòng bình quân" value={money(data.summary.adr)} note="Giá trị đặt / đêm phòng đã bán" />
     </View>

@@ -3,7 +3,7 @@ import { usePathname } from 'expo-router';
 import { createContext, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { io } from 'socket.io-client';
 import { refreshApiSession, useTravelerStore } from '@/features/traveler/store';
-import { resolveApiBaseUrl } from '@/services/api-client';
+import { resolveSocketUrl } from '@/services/api-client';
 import { fraudKey } from './api';
 
 export type FraudChange = {
@@ -30,9 +30,7 @@ export function FraudRealtimeProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     if (!token) return;
-    const configured = process.env.EXPO_PUBLIC_SOCKET_URL ?? 'http://localhost:3000';
-    const url = resolveApiBaseUrl(configured).replace(/\/api\/?$/, '');
-    const socket = io(`${url}/fraud`, { auth: { token }, transports: ['websocket'], reconnection: true });
+    const socket = io(`${resolveSocketUrl()}/fraud`, { auth: { token }, transports: ['websocket'], reconnection: true });
     let refreshing = false;
     const refreshLists = (includeVisibleList: boolean) => {
       void queryClient.invalidateQueries({ predicate: (query) => {

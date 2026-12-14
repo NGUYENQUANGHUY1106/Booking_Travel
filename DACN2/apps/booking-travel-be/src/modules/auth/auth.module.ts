@@ -5,6 +5,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AccessTokenGuard } from '../../common/guards/access-token.guard';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { OtpEmailProvider } from './otp-email-provider';
 
 @Module({
   imports: [
@@ -24,7 +25,7 @@ import { AuthService } from './auth.service';
     ]),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AccessTokenGuard],
+  providers: [AuthService, AccessTokenGuard, OtpEmailProvider],
   exports: [JwtModule, AuthService, AccessTokenGuard],
 })
 export class AuthModule {}

@@ -19,7 +19,7 @@ export default function AdminDemoLogin() {
   const [loading, setLoading] = useState(false);
   const login = useTravelerStore((state) => state.login);
 
-  if (!isAdminDemoEnabled(process.env.EXPO_PUBLIC_ENABLE_ADMIN_DEMO)) return <Redirect href="/auth/login" />;
+  if (!__DEV__ || !isAdminDemoEnabled(process.env.EXPO_PUBLIC_ENABLE_ADMIN_DEMO)) return <Redirect href="/auth/login" />;
 
   const submit = async () => {
     if (!email.trim() || !password) { setError('Vui lòng nhập email và mật khẩu.'); return; }

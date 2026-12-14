@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import configuration from './config/configuration';
+import { validateProductionEnvironment } from './config/production-environment';
 import { DatabaseModule } from './infrastructure/database/database.module';
 import { QueueModule } from './infrastructure/queue/queue.module';
 import { StorageModule } from './infrastructure/storage/storage.module';
@@ -35,8 +36,11 @@ import { UsersModule } from './modules/users/users.module';
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
-      ignoreEnvFile: process.env.BOOKING_AI_DEMO === '1',
+      ignoreEnvFile:
+        process.env.NODE_ENV === 'production' ||
+        process.env.BOOKING_AI_DEMO === '1',
       envFilePath: ['.env', '../../.env'],
+      validate: validateProductionEnvironment,
       load: [configuration],
     }),
     DatabaseModule,
