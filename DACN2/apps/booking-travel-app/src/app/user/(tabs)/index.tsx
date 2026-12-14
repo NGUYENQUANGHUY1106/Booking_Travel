@@ -5,17 +5,20 @@ import { ControlPressable } from '@/components/control';
 import { HomeScreen } from '@/features/traveler/HomeScreen';
 import { go } from '@/features/traveler/ui';
 import { color, radius, shadow, space } from '@/theme';
+import { useControlHover } from '@/theme/control-focus';
 
 export default function CustomerHomeRoute() {
   const { left } = useSafeAreaInsets();
+  const { hovered, hoverHandlers } = useControlHover();
 
   return (
     <View style={styles.screen}>
       <HomeScreen />
       <ControlPressable
+        {...hoverHandlers}
         accessibilityLabel="Mở Booking Travel AI"
         onPress={() => go('travel-chat')}
-        style={({ hovered, pressed }) => [
+        style={({ pressed }) => [
           styles.chatButton,
           { left: left + space.lg },
           hovered && styles.chatButtonHovered,
