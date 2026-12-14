@@ -55,6 +55,19 @@ describe('Production runtime configuration', () => {
     ).toThrow(new RegExp(`^Invalid production configuration: ${key}`));
   });
 
+  it('enables Cloudflare for public chat only with a valid backend account and token', () => {
+    const env = { ...productionEnv(), AI_TRAVEL_CHAT_PROVIDER: 'cloudflare' };
+    expect(() => validateProductionEnvironment(env)).toThrow(
+      /AI_TRAVEL_CHAT_CLOUDFLARE_ACCOUNT_ID/,
+    );
+    const configured = {
+      ...env,
+      AI_TRAVEL_CHAT_CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
+      AI_TRAVEL_CHAT_CLOUDFLARE_API_TOKEN: 'test-token',
+    };
+    expect(validateProductionEnvironment(configured)).toBe(configured);
+  });
+
   it('rejects signing secret reuse', () => {
     const env = productionEnv();
     env.JWT_REFRESH_SECRET = env.JWT_ACCESS_SECRET;

@@ -30,3 +30,20 @@ Chạy `node -r ts-node/register scripts/hotel-embeddings-backfill.ts --dry-run`
 | Lỗi provider | Ngắt credential ở môi trường riêng bằng toggle, kiểm 429 hoặc timeout mô phỏng, client hiện degraded. Kiểm quyền tài khoản ngoài pilot và quota. |
 
 Test local và HTTP mock có thể xác nhận contract, orchestration và quyền. Chỉ đánh dấu chất lượng hội thoại hosted sau khi gọi provider thật bằng prompt tổng hợp đã duyệt.
+## Workers AI cho chatbot công khai
+
+Trên Render, chỉ bật sau khi bản backend có adapter Workers AI đã được build và triển khai. Thêm các biến vào dịch vụ `booking-travel-api`.
+
+| Biến | Giá trị |
+| --- | --- |
+| `AI_TRAVEL_CHAT_PROVIDER` | `cloudflare` |
+| `AI_TRAVEL_CHAT_CLOUDFLARE_ACCOUNT_ID` | Account ID trong Workers AI |
+| `AI_TRAVEL_CHAT_CLOUDFLARE_API_TOKEN` | Token Workers AI, chỉ lưu trên backend |
+
+Chọn Workers Free và giữ tắt billing trả phí. Adapter gọi Qwen 3.8 27B qua HTTPS, không gửi lịch sử hội thoại hoặc thông tin tài khoản và booking. Bộ lọc giữ lại các mẫu thông tin nhạy cảm thường gặp. Tư vấn công khai không yêu cầu đăng nhập. Báo giá và các thao tác booking vẫn tuân theo xác thực và xác nhận hiện có.
+
+Backend giới hạn sáu lần gọi mỗi phút và 40 lần mỗi ngày cho mỗi tiến trình. Quota của tài khoản Cloudflare là giới hạn cuối khi service restart. Một lượt chat có thể dùng hai lần gọi, còn lượt tra cứu trực tiếp có thể không dùng model. Khi timeout, hết quota hoặc kết quả không đúng cấu trúc, hệ thống chuyển sang xử lý dự phòng. Không bật lưu hội thoại ở Cloudflare.
+
+Sau khi deploy, mở trình duyệt ẩn danh và hỏi về một địa điểm tham quan. Xác nhận giao diện hiện trạng thái hội thoại AI. Thử thêm câu hỏi ngoài phạm vi và kiểm tra thao tác tạo booking vẫn yêu cầu đăng nhập. Nếu có lỗi, xem dòng `travel-chat.cloudflare-fallback` trong Render Logs. Không chia sẻ token hoặc nội dung cấu hình.
+
+[Workers AI REST API](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) · [Hạn mức](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Chính sách dữ liệu](https://developers.cloudflare.com/workers-ai/platform/data-usage/)

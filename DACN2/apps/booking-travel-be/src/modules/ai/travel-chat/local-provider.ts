@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
+import { CloudflareTravelTransport } from './cloudflare-travel-transport';
 import {
   compositionSchema,
   planSchema,
@@ -28,6 +29,7 @@ const writingPrompt = `Viết 1–2 câu tiếng Việt. Chỉ dùng dữ liệu
 export class TravelLocalProvider {
   private readonly logger = new Logger(TravelLocalProvider.name);
   private readonly gemini = new GeminiTravelTransport();
+  private readonly cloudflare = new CloudflareTravelTransport();
   private busy = false;
   private readonly unavailableUntil: Record<Stage, number> = {
     plan: 0,
@@ -35,17 +37,25 @@ export class TravelLocalProvider {
   };
 
   enabled() {
-    return ['ollama', 'gemini'].includes(
+    return ['ollama', 'gemini', 'cloudflare'].includes(
       process.env.AI_TRAVEL_CHAT_PROVIDER ?? '',
     );
   }
 
   canSendToHosted(message: string, userId?: string) {
     return (
-      process.env.AI_TRAVEL_CHAT_PROVIDER === 'gemini' &&
-      this.gemini.permits(userId) &&
+      (process.env.AI_TRAVEL_CHAT_PROVIDER === 'cloudflare' ||
+        (process.env.AI_TRAVEL_CHAT_PROVIDER === 'gemini' &&
+          this.gemini.permits(userId))) &&
       isHostedTravelMessageAllowed(message)
     );
+  }
+
+  private hostedProvider() {
+    const provider = process.env.AI_TRAVEL_CHAT_PROVIDER;
+    if (provider === 'cloudflare') return this.cloudflare;
+    if (provider === 'gemini') return this.gemini;
+    return null;
   }
 
   private url() {
@@ -78,7 +88,8 @@ export class TravelLocalProvider {
     },
     userId?: string,
   ): Promise<ModelOutput<ConversationPlan> | null> {
-    if (process.env.AI_TRAVEL_CHAT_PROVIDER === 'gemini') {
+    const hosted = this.hostedProvider();
+    if (hosted) {
       if (!this.canSendToHosted(input.message, userId))
         return Promise.resolve(null);
       const {
@@ -95,7 +106,7 @@ export class TravelLocalProvider {
         tripDuration,
         sea,
       } = input.slots;
-      return this.gemini.complete('plan', planSchema, planningPrompt, {
+      return hosted.complete('plan', planSchema, planningPrompt, {
         today: input.today,
         message: input.message,
         slots: {
@@ -145,7 +156,8 @@ export class TravelLocalProvider {
     },
     userId?: string,
   ) {
-    if (process.env.AI_TRAVEL_CHAT_PROVIDER === 'gemini') {
+    const hosted = this.hostedProvider();
+    if (hosted) {
       if (
         !this.canSendToHosted(input.message, userId) ||
         input.sources.some(
@@ -162,7 +174,7 @@ export class TravelLocalProvider {
         )
       )
         return Promise.resolve(null);
-      return this.gemini.complete('compose', compositionSchema, writingPrompt, {
+      return hosted.complete('compose', compositionSchema, writingPrompt, {
         message: input.message,
         sources: input.sources.map(
           ({ destination, title, body, category }, index) => ({
