@@ -101,7 +101,7 @@ export type ServerBooking = {
     deadlineDate: string;
     rule: 'BEFORE_CHECK_IN_DATE';
   };
-  paymentMethod: 'PAY_AT_HOTEL' | 'SIMULATOR';
+  paymentMethod: 'PAY_AT_HOTEL' | 'SIMULATOR' | 'SEPAY';
   paymentDeadline?: string | null;
   guestName: string;
   guestEmail: string;
@@ -155,7 +155,7 @@ export async function createServerBooking(input: {
   quoteId: string; roomId: string; checkIn: string; checkOut: string;
   adults: number; children: number; roomCount: number;
   guestName: string; guestEmail: string; guestPhone?: string; note?: string;
-  paymentMethod?: 'PAY_AT_HOTEL' | 'SIMULATOR';
+  paymentMethod?: 'PAY_AT_HOTEL' | 'SIMULATOR' | 'SEPAY';
 }) {
   return (await apiClient.post<ServerBooking>('/bookings', input)).data;
 }

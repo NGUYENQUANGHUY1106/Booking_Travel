@@ -8,9 +8,10 @@ import { PaymentExpiryService } from './payment-expiry.service';
 import { AdminPaymentsController } from './admin-payments.controller';
 import { AdminPaymentsService } from './admin-payments.service';
 import { PromotionsModule } from '../promotions/promotions.module';
+import { BookingsModule } from '../bookings/bookings.module';
 
 @Module({
-  imports: [AuthModule, AuthorizationModule, PromotionsModule],
+  imports: [AuthModule, AuthorizationModule, PromotionsModule, BookingsModule],
   controllers: [PaymentsController, AdminPaymentsController],
   providers: [
     PaymentsService,

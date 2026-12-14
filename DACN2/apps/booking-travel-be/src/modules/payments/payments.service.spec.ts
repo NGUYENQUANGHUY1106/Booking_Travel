@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import {
+  BookingPaymentMethod,
   BookingStatus,
   PaymentMethod,
   PaymentStatus,
@@ -21,6 +22,7 @@ describe('PaymentsService', () => {
     totalAmount: Prisma.Decimal;
     currency: string;
     status: BookingStatus;
+    paymentMethod: BookingPaymentMethod;
   } = {
     id: 'booking-1',
     code: 'BT-001',
@@ -28,6 +30,7 @@ describe('PaymentsService', () => {
     totalAmount: new Prisma.Decimal('1960000'),
     currency: 'VND',
     status: BookingStatus.CONFIRMED,
+    paymentMethod: BookingPaymentMethod.PAY_AT_HOTEL,
   };
   const payment = {
     id: 'payment-1',
@@ -148,6 +151,16 @@ describe('PaymentsService', () => {
       booking: { ...booking, status: BookingStatus.CANCELLED },
     });
 
+    await expect(
+      service.initialize('user-1', payment.idempotencyKey, input),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('does not add a pay-at-hotel payment to a confirmed SePay booking', async () => {
+    const { service, create } = subject({
+      booking: { ...booking, paymentMethod: BookingPaymentMethod.SEPAY },
+    });
     await expect(
       service.initialize('user-1', payment.idempotencyKey, input),
     ).rejects.toBeInstanceOf(ConflictException);

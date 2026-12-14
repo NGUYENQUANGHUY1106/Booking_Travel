@@ -1,3 +1,5 @@
+import { sePayConfiguration } from '../modules/payments/sepay';
+
 const SIGNING_SECRETS = [
   'JWT_ACCESS_SECRET',
   'JWT_REFRESH_SECRET',
@@ -100,6 +102,12 @@ export function validateProductionEnvironment(env: NodeJS.ProcessEnv) {
 
   if (env.RENDER_PROXY_TRUST === 'true' && env.RENDER !== 'true')
     invalid.add('RENDER_PROXY_TRUST');
+
+  if (
+    env.PAYMENT_SEPAY_ENABLED === 'true' &&
+    (!sePayConfiguration(env) || secrets.has(env.SEPAY_WEBHOOK_SECRET ?? ''))
+  )
+    invalid.add('PAYMENT_SEPAY_ENABLED/SEPAY_*');
 
   if (
     env.OTP_EMAIL_PROVIDER &&

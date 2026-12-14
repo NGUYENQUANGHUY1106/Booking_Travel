@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Image, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href, useLocalSearchParams } from 'expo-router';
+import * as Clipboard from 'expo-clipboard';
+import QRCode from 'react-native-qrcode-svg';
 import { bookingApiError } from './booking-quote-api';
 import { initServerPayment, paymentStatus, type PaymentStatusResponse } from './payment-api';
 import { paymentDestination } from './payment-state';
@@ -46,6 +48,7 @@ function usePaymentStatus(paymentId: string, polling = false) {
     retry: false,
     refetchInterval: (state) => {
       if (!polling || timedOut) return false;
+      if (state.state.data?.reconciliationRequired) return false;
       if (state.state.data?.paymentStatus !== 'PENDING' || state.state.data?.bookingStatus !== 'PENDING_PAYMENT') return false;
       return Math.min(12_000, 2_000 * Math.max(1, pollCount)) + Math.round(Math.random() * 500);
     },
@@ -65,6 +68,40 @@ function PaymentSummary({ payment, paid = false }: { payment: PaymentStatusRespo
     <BookingLine label="Mã đặt phòng" value={payment.bookingCode} />
     <BookingLine label="Mã giao dịch" value={payment.merchantReference} />
     <BookingLine label={paid ? 'Tổng đã thanh toán' : 'Số tiền giao dịch'} value={amount(payment.amount, payment.currency)} total />
+  </Card>;
+}
+
+function SePayTransfer({ payment }: { payment: PaymentStatusResponse }) {
+  const [feedback, setFeedback] = useState('');
+  const [expiredDeadline, setExpiredDeadline] = useState<string | null>(null);
+  const transfer = payment.transfer;
+  const deadline = payment.holdExpiresAt;
+  useEffect(() => {
+    if (!transfer || !deadline) return;
+    const remaining = Date.parse(deadline) - Date.parse(payment.serverNow);
+    const timer = setTimeout(() => setExpiredDeadline(deadline), Math.max(0, remaining));
+    return () => clearTimeout(timer);
+  }, [deadline, payment.serverNow, transfer]);
+  if (!transfer || expiredDeadline === deadline) return null;
+  return <Card style={bookingStyles.panel}>
+    <T weight="semibold">Booking Travel · SePay</T>
+    {transfer.environment === 'test' ? <BookingNotice title="SePay Test mode" detail="Mô phỏng giao dịch trong dashboard SePay. Mã QR thử nghiệm chỉ chứa mã đơn và số tiền." /> : null}
+    <BookingLine label="Khách sạn" value={payment.hotelName} />
+    <BookingLine label="Phòng và khách" value={`${payment.roomName} · ${payment.adults + payment.children} khách`} />
+    <BookingLine label="Kỳ lưu trú" value={`${dateLabel(payment.checkIn.slice(0, 10))} – ${dateLabel(payment.checkOut.slice(0, 10))}`} />
+    <View style={{ alignItems: 'center' }} accessible accessibilityLabel="Mã QR thanh toán SePay">
+      {transfer.testQrContent ? <QRCode size={180} quietZone={12} value={transfer.testQrContent} /> : null}
+      {transfer.qrUrl ? <Image accessibilityLabel="Mã VietQR chuyển khoản" source={{ uri: transfer.qrUrl }} style={{ width: 180, height: 180 }} resizeMode="contain" /> : null}
+    </View>
+    <BookingLine label="Ngân hàng" value={transfer.bank} />
+    <BookingLine label="Người thụ hưởng" value={transfer.accountName} />
+    <BookingLine label="Số tài khoản" value={transfer.accountNumber} />
+    <BookingLine label="Nội dung" value={transfer.content} />
+    <Button secondary label="Sao chép thông tin thanh toán" onPress={() => {
+      const text = `${transfer.bank}\n${transfer.accountName}\n${transfer.accountNumber}\n${payment.amount} ${payment.currency}\n${transfer.content}`;
+      void Clipboard.setStringAsync(text).then((copied) => setFeedback(copied ? 'Đã sao chép.' : 'Chưa sao chép được.')).catch(() => setFeedback('Chưa sao chép được.'));
+    }} />
+    {feedback ? <T accessibilityLiveRegion="polite">{feedback}</T> : null}
   </Card>;
 }
 
@@ -116,11 +153,12 @@ export function PaymentProcessing() {
     label={status.isFetching ? 'Đang kiểm tra...' : 'Kiểm tra trạng thái'} disabled={status.isFetching} onPress={() => void status.refetch()} /> : undefined}>
     {!paymentId ? <BookingNotice title="Thiếu mã giao dịch" detail="Mở Đặt phòng của tôi để tra lại giao dịch." tone="danger" />
       : status.error ? <BookingNotice title="Chưa xác minh được giao dịch" detail={bookingApiError(status.error)} tone="danger" />
+      : data?.reconciliationRequired ? <BookingNotice title="Giao dịch cần đối soát" detail="Hệ thống đã ghi nhận giao dịch. Vui lòng chờ kiểm tra trước khi thanh toán lại." tone="warning" />
       : status.timedOut ? <BookingNotice title="Chưa xác nhận được thanh toán" detail="Bạn có thể kiểm tra lại trong Đặt phòng của tôi." tone="warning" />
       : <BookingNotice title={data ? 'Đang chờ xác nhận thanh toán' : 'Đang kiểm tra trạng thái'}
           detail="Vui lòng chờ xác nhận từ cổng thanh toán trước khi đặt lại." loading={status.isLoading} />}
-    {data ? <><PaymentSummary payment={data} /><HoldCountdown payment={data} /></> : null}
-    <Button label="Đặt phòng của tôi" secondary onPress={() => go('my-bookings')} />
+    {data ? <><PaymentSummary payment={data} />{!data.reconciliationRequired ? <HoldCountdown payment={data} /> : null}<SePayTransfer payment={data} /></> : null}
+    <Button label={data ? 'Quay lại đơn đặt phòng' : 'Đặt phòng của tôi'} secondary onPress={() => data ? go('booking-detail', { bookingId: data.bookingId }) : go('my-bookings')} />
   </TravelerScaffold>;
 }
 

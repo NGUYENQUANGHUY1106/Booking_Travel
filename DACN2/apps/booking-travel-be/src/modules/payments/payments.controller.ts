@@ -4,10 +4,13 @@ import {
   Controller,
   Get,
   Headers,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
   Req,
+  Query,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import type { RawBodyRequest } from '@nestjs/common';
@@ -15,6 +18,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import type { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Public } from '../../common/decorators/public.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { AccessTokenGuard } from '../../common/guards/access-token.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -22,6 +26,7 @@ import type { AuthenticatedUser } from '../../common/types/authenticated-user';
 import { InitializePaymentDto } from './dto/initialize-payment.dto';
 import { PaymentsService } from './payments.service';
 import { SimulatorSignature } from './simulator-signature';
+import { sePayConfiguration, verifySePayWebhook } from './sepay';
 
 @ApiTags('Payments')
 @Roles(UserRole.USER, UserRole.HOTEL_OWNER)
@@ -33,8 +38,13 @@ export class PaymentsController {
   ) {}
 
   @Get('methods')
-  methods() {
-    return this.payments.methods();
+  @Public()
+  @UseGuards(AccessTokenGuard)
+  methods(
+    @CurrentUser() user?: AuthenticatedUser,
+    @Query('hotelId') hotelId?: string,
+  ) {
+    return this.payments.methods(user?.id, hotelId);
   }
 
   @Post('initialize')
@@ -85,6 +95,27 @@ export class PaymentsController {
   @UseGuards(AccessTokenGuard)
   get(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.payments.get(id, user);
+  }
+
+  @Post('sepay/webhook')
+  @HttpCode(200)
+  async sepayWebhook(@Req() request: RawBodyRequest<Request>) {
+    const config = sePayConfiguration();
+    if (!config)
+      throw new UnauthorizedException('Webhook SePay chưa được bật.');
+    const verified = verifySePayWebhook(
+      request.rawBody,
+      request.header('x-sepay-timestamp'),
+      request.header('x-sepay-signature'),
+      config,
+    );
+    if (verified)
+      await this.payments.sePayWebhook(
+        config.provider,
+        verified.event,
+        verified.payloadHash,
+      );
+    return { success: true };
   }
 
   @Post(':provider/webhook')

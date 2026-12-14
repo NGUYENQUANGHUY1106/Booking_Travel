@@ -33,6 +33,10 @@ export type PaymentStatusResponse = {
   children: number;
   checkIn: string;
   checkOut: string;
+  transfer?: {
+    environment: 'test' | 'live'; bank: string; accountNumber: string;
+    accountName: string; content: string; qrUrl: string | null; testQrContent: string | null;
+  };
 };
 
 export type PaymentInitResponse = {
@@ -47,8 +51,8 @@ export type PaymentInitResponse = {
   paymentUrl: string | null;
 };
 
-export async function availablePaymentMethods() {
-  return (await apiClient.get<{ payAtHotel: boolean; simulator: boolean }>('/payments/methods')).data;
+export async function availablePaymentMethods(hotelId?: string) {
+  return (await apiClient.get<{ payAtHotel: boolean; simulator: boolean; sepay?: 'test' | 'live' }>('/payments/methods', { params: { hotelId } })).data;
 }
 
 export async function initServerPayment(bookingId: string) {

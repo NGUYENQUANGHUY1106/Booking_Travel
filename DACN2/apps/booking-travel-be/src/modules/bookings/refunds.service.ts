@@ -79,7 +79,9 @@ export class RefundsService {
       (payment) =>
         CAPTURED_PAYMENT_STATUSES.includes(payment.status) &&
         !payment.reconciliationRequired &&
-        payment.provider === this.simulator.provider,
+        [this.simulator.provider, 'SEPAY', 'SEPAY_TEST'].includes(
+          payment.provider ?? '',
+        ),
     );
     const cancellable =
       CANCELLABLE_BOOKING_STATUSES.includes(booking.status) &&
@@ -172,7 +174,9 @@ export class RefundsService {
         (payment) =>
           CAPTURED_PAYMENT_STATUSES.includes(payment.status) &&
           !payment.reconciliationRequired &&
-          payment.provider === this.simulator.provider,
+          [this.simulator.provider, 'SEPAY', 'SEPAY_TEST'].includes(
+            payment.provider ?? '',
+          ),
       );
       if (booking.status === BookingStatus.PENDING_PAYMENT && paid.length)
         throw new ConflictException(

@@ -23,6 +23,11 @@ export class AdminPaymentsController {
     return this.payments.summary(user);
   }
 
+  @Get('sepay-unmatched')
+  unmatched(@CurrentUser() user: AuthenticatedUser) {
+    return this.payments.unmatchedSePayTransfers(user);
+  }
+
   @Get()
   list(
     @CurrentUser() user: AuthenticatedUser,

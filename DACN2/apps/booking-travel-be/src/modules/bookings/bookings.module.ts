@@ -59,6 +59,11 @@ import { StayCompletionService } from './stay-completion.service';
     StayCompletionService,
     TripWeatherService,
   ],
-  exports: [BookingQuoteToken, TripWeatherService, BookingsService],
+  exports: [
+    BookingQuoteToken,
+    TripWeatherService,
+    BookingsService,
+    BookingInvoicesService,
+  ],
 })
 export class BookingsModule {}
