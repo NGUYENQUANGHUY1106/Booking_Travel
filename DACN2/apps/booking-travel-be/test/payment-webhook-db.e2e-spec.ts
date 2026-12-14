@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import {
   BookingPaymentMethod,
@@ -16,6 +16,7 @@ import { OwnerPromotionsService } from '../src/modules/promotions/owner-promotio
 import { PricingService } from '../src/modules/pricing/pricing.service';
 import { PaymentsController } from '../src/modules/payments/payments.controller';
 import { PaymentExpiryService } from '../src/modules/payments/payment-expiry.service';
+import { BookingInvoicesService } from '../src/modules/bookings/booking-invoices.service';
 import {
   inventoryRange,
   loadInventoryDays,
@@ -56,7 +57,10 @@ describeWithDatabase(
     };
     const day = (offset: number) =>
       new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
-    const makeBooking = async (deadline = new Date(Date.now() + 10 * 60_000)) =>
+    const makeBooking = async (
+      deadline = new Date(Date.now() + 10 * 60_000),
+      method: BookingPaymentMethod = BookingPaymentMethod.SIMULATOR,
+    ) =>
       prisma.booking.create({
         data: {
           code: `BT-${randomUUID().slice(0, 12)}`,
@@ -77,7 +81,8 @@ describeWithDatabase(
           currency: 'VND',
           guestName: 'Payment E2E guest',
           guestEmail: 'guest@example.invalid',
-          paymentMethod: BookingPaymentMethod.SIMULATOR,
+          paymentMethod: method,
+          status: BookingStatus.PENDING_PAYMENT,
           paymentDeadline: deadline,
         },
       });
@@ -109,7 +114,59 @@ describeWithDatabase(
         .send(raw);
     };
 
+    const sepaySecret = 'local-e2e-' + randomUUID();
+    const sepayEnv = {
+      PAYMENT_SEPAY_ENABLED: 'true',
+      SEPAY_ENVIRONMENT: 'test',
+      SEPAY_BANK_CODE: 'MBBank',
+      SEPAY_ACCOUNT_NUMBER: '1000000001',
+      SEPAY_ACCOUNT_NAME: 'BOOKING TRAVEL TEST',
+      SEPAY_PAYMENT_PREFIX: 'BTSBX',
+      SEPAY_WEBHOOK_SECRET: sepaySecret,
+      SEPAY_TEST_USER_IDS: travelerId,
+      SEPAY_TEST_HOTEL_ID: hotelId,
+    };
+    const previousSePay = Object.fromEntries(
+      Object.keys(sepayEnv).map((key) => [key, process.env[key]]),
+    );
+    const eventIds: string[] = [];
+    let nextSePayId = Date.now();
+    const sepayEvent = (code: string, amount = 1_000_000) => {
+      const id = ++nextSePayId;
+      eventIds.push(String(id));
+      return {
+        id,
+        code,
+        transferAmount: amount,
+        content: `${code} booking`,
+        transferType: 'in',
+        gateway: sepayEnv.SEPAY_BANK_CODE,
+        accountNumber: sepayEnv.SEPAY_ACCOUNT_NUMBER,
+        transactionDate: new Date(Date.now() + 7 * 3_600_000)
+          .toISOString()
+          .slice(0, 19)
+          .replace('T', ' '),
+      };
+    };
+    const sendSePay = (
+      event: ReturnType<typeof sepayEvent>,
+      timestamp = String(Math.floor(Date.now() / 1000)),
+      secret = sepaySecret,
+    ) => {
+      const raw = JSON.stringify(event);
+      const digest = createHmac('sha256', secret)
+        .update(`${timestamp}.${raw}`)
+        .digest('hex');
+      return request(app.getHttpServer() as Server)
+        .post('/api/payments/sepay/webhook')
+        .set('Content-Type', 'application/json')
+        .set('x-sepay-timestamp', timestamp)
+        .set('x-sepay-signature', `sha256=${digest}`)
+        .send(raw);
+    };
+
     beforeAll(async () => {
+      Object.assign(process.env, sepayEnv);
       process.env.PAYMENT_SIMULATOR_ENABLED = 'true';
       process.env.PAYMENT_SIMULATOR_MERCHANT_ID = merchantId;
       process.env.PAYMENT_SIMULATOR_SECRET =
@@ -157,6 +214,7 @@ describeWithDatabase(
         controllers: [PaymentsController],
         providers: [
           PaymentsService,
+          BookingInvoicesService,
           PlatformVouchersService,
           OwnerPromotionsService,
           PricingService,
@@ -192,8 +250,14 @@ describeWithDatabase(
         where: { paymentId: { in: paymentIds } },
       });
       await prisma.paymentWebhookReceipt.deleteMany({
-        where: { provider: 'SIMULATOR', eventId: { in: [...sentEventIds] } },
+        where: {
+          OR: [
+            { provider: 'SIMULATOR', eventId: { in: [...sentEventIds] } },
+            { provider: 'SEPAY_TEST', eventId: { in: eventIds } },
+          ],
+        },
       });
+      await prisma.invoice.deleteMany({ where: { bookingId: { in: ids } } });
       await prisma.payment.deleteMany({ where: { id: { in: paymentIds } } });
       await prisma.booking.deleteMany({ where: { id: { in: ids } } });
       await prisma.room.delete({ where: { id: roomId } });
@@ -210,6 +274,121 @@ describeWithDatabase(
         if (value === undefined) delete process.env[key];
         else process.env[key] = value;
       }
+      for (const [key, value] of Object.entries(previousSePay)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    });
+
+    it('confirms one SePay booking, invoice and notification across simultaneous signed deliveries', async () => {
+      const booking = await makeBooking(undefined, BookingPaymentMethod.SEPAY);
+      const [payment, repeated] = await Promise.all([
+        payments.init(booking.id, user),
+        payments.init(booking.id, user),
+      ]);
+      expect(repeated.paymentId).toBe(payment.paymentId);
+      const status = await payments.status(payment.paymentId, user);
+      expect(status.transfer).toMatchObject({
+        environment: 'test',
+        qrUrl: null,
+        content: payment.merchantReference,
+      });
+      const event = sepayEvent(payment.merchantReference);
+      await sendSePay(event, '1000000000').expect(401);
+      await sendSePay(event, undefined, 'invalid').expect(401);
+      await sendSePay({ ...event, accountNumber: '1000000009' }).expect(401);
+      await Promise.all([
+        sendSePay(event).expect(200, { success: true }),
+        sendSePay(event).expect(200, { success: true }),
+      ]);
+      expect(await payments.status(payment.paymentId, user)).toMatchObject({
+        bookingStatus: 'CONFIRMED',
+        paymentStatus: 'SUCCESS',
+      });
+      await expect(
+        payments.status(payment.paymentId, { ...user, id: ownerId }),
+      ).rejects.toMatchObject({ status: 404 });
+      expect(
+        await prisma.paymentWebhookReceipt.count({
+          where: { provider: 'SEPAY_TEST', eventId: String(event.id) },
+        }),
+      ).toBe(1);
+      expect(
+        await prisma.invoice.count({
+          where: { bookingId: booking.id, documentType: 'PAYMENT_RECEIPT' },
+        }),
+      ).toBe(1);
+      expect(
+        await prisma.userNotification.count({
+          where: {
+            userId: travelerId,
+            data: { path: ['bookingId'], equals: booking.id },
+          },
+        }),
+      ).toBe(1);
+    });
+
+    it.each([
+      [900_000, 'UNDERPAID'],
+      [1_100_000, 'OVERPAID'],
+    ] as const)(
+      'reconciles SePay amount %s without confirming the booking',
+      async (amount, reason) => {
+        const booking = await makeBooking(
+          undefined,
+          BookingPaymentMethod.SEPAY,
+        );
+        const payment = await payments.init(booking.id, user);
+        await sendSePay(sepayEvent(payment.merchantReference, amount)).expect(
+          200,
+          { success: true },
+        );
+        await sendSePay(sepayEvent(payment.merchantReference)).expect(200, {
+          success: true,
+        });
+        expect(await payments.status(payment.paymentId, user)).toMatchObject({
+          bookingStatus: 'PENDING_PAYMENT',
+          paymentStatus: 'PENDING',
+          reconciliationRequired: true,
+          failureReason: reason,
+        });
+        expect(
+          await prisma.paymentReconciliationCase.count({
+            where: { paymentId: payment.paymentId, status: 'OPEN' },
+          }),
+        ).toBe(2);
+      },
+    );
+
+    it('retains an unmatched transfer and sends a late matching SePay transfer to reconciliation', async () => {
+      const unknown = sepayEvent('BTSBXFFFFDDDD0000');
+      await sendSePay(unknown).expect(200, { success: true });
+      expect(
+        await prisma.paymentWebhookReceipt.findUnique({
+          where: {
+            provider_eventId: {
+              provider: 'SEPAY_TEST',
+              eventId: String(unknown.id),
+            },
+          },
+        }),
+      ).toMatchObject({ paymentId: null, outcome: 'UNKNOWN_REFERENCE' });
+      const booking = await makeBooking(undefined, BookingPaymentMethod.SEPAY);
+      const payment = await payments.init(booking.id, user);
+      await prisma.booking.update({
+        where: { id: booking.id },
+        data: { paymentDeadline: new Date(Date.now() - 1000) },
+      });
+      await sendSePay(sepayEvent(payment.merchantReference)).expect(200, {
+        success: true,
+      });
+      expect(await payments.status(payment.paymentId, user)).toMatchObject({
+        bookingStatus: 'EXPIRED',
+        reconciliationRequired: true,
+      });
+      expect(
+        await prisma.invoice.count({ where: { bookingId: booking.id } }),
+      ).toBe(0);
     });
 
     it('rejects invalid signatures and a signed amount mismatch without changing payment or booking', async () => {

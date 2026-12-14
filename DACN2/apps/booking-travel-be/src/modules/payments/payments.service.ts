@@ -19,6 +19,14 @@ import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { InitializePaymentDto } from './dto/initialize-payment.dto';
 import { SimulatorSignature, type SimulatorEvent } from './simulator-signature';
 import { PlatformVouchersService } from '../promotions/platform-vouchers.service';
+import { BookingInvoicesService } from '../bookings/booking-invoices.service';
+import {
+  sePayAvailable,
+  sePayConfiguration,
+  sePayInstructions,
+  sePayReference,
+  type SePayProvider,
+} from './sepay';
 
 const PAY_AT_HOTEL_INSTRUCTIONS =
   'Thanh toán trực tiếp tại quầy khách sạn khi nhận phòng.';
@@ -33,18 +41,23 @@ export class PaymentsService {
     private readonly vouchers: PlatformVouchersService = new PlatformVouchersService(
       prisma,
     ),
+    private readonly invoices: BookingInvoicesService = new BookingInvoicesService(
+      prisma,
+    ),
   ) {}
 
-  methods() {
-    return { payAtHotel: true, simulator: this.signature.enabled() };
+  methods(userId?: string, hotelId?: string) {
+    const sepay = sePayConfiguration();
+    return {
+      payAtHotel: true,
+      simulator: this.signature.enabled(),
+      ...(sepay && sePayAvailable(userId, hotelId, sepay)
+        ? { sepay: sepay.environment }
+        : {}),
+    };
   }
 
   async init(bookingId: string, user: AuthenticatedUser) {
-    if (!this.signature.enabled())
-      throw new ServiceUnavailableException({
-        code: 'PAYMENT_PROVIDER_UNAVAILABLE',
-        message: 'Cổng thanh toán mô phỏng chưa được bật.',
-      });
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id" = ${bookingId} FOR UPDATE`;
       const booking = await tx.booking.findFirst({
@@ -59,7 +72,7 @@ export class PaymentsService {
           code: 'BOOKING_NOT_PAYABLE',
           message: 'Đặt phòng không còn chờ thanh toán.',
         });
-      if (booking.paymentMethod !== BookingPaymentMethod.SIMULATOR)
+      if (booking.paymentMethod === BookingPaymentMethod.PAY_AT_HOTEL)
         throw new ConflictException({
           code: 'PAYMENT_METHOD_MISMATCH',
           message: 'Đặt phòng này thanh toán tại khách sạn.',
@@ -70,12 +83,40 @@ export class PaymentsService {
           message: 'Thời hạn giữ phòng đã hết.',
         });
       }
+      const sepay =
+        booking.paymentMethod === BookingPaymentMethod.SEPAY
+          ? sePayConfiguration()
+          : null;
+      if (
+        booking.paymentMethod === BookingPaymentMethod.SEPAY
+          ? !sePayAvailable(user.id, booking.hotelId, sepay)
+          : !this.signature.enabled()
+      ) {
+        throw new ServiceUnavailableException({
+          code: 'PAYMENT_PROVIDER_UNAVAILABLE',
+          message: 'Cổng thanh toán chưa khả dụng cho đặt phòng này.',
+        });
+      }
+      const provider = sepay?.provider ?? this.signature.provider;
       const previous = await tx.payment.findFirst({
-        where: { bookingId, provider: this.signature.provider },
+        where: {
+          bookingId,
+          ...(sepay
+            ? { provider: { in: ['SEPAY', 'SEPAY_TEST'] } }
+            : { provider }),
+        },
         orderBy: { createdAt: 'desc' },
       });
+      if (
+        sepay &&
+        previous &&
+        (previous.provider !== provider ||
+          previous.merchantId !== sepay.merchantId ||
+          previous.reconciliationRequired)
+      )
+        throw new ConflictException('Giao dịch SePay đang cần đối soát.');
       if (previous?.status === PaymentStatus.PENDING)
-        return this.toInitResult(previous, booking.paymentDeadline);
+        return this.toInitResult(previous, booking.paymentDeadline, provider);
       if (
         previous &&
         (
@@ -90,18 +131,29 @@ export class PaymentsService {
           code: 'PAYMENT_ALREADY_SUCCESS',
           message: 'Đặt phòng đã được thanh toán.',
         });
-      const deadline = booking.paymentDeadline;
+      if (
+        sepay &&
+        (booking.currency !== 'VND' ||
+          !booking.totalAmount.isInteger() ||
+          booking.totalAmount.lte(0))
+      )
+        throw new ConflictException(
+          'SePay yêu cầu số tiền VND nguyên và dương.',
+        );
       const payment = await tx.payment.create({
         data: {
           bookingId,
-          provider: this.signature.provider,
-          merchantId: this.signature.merchantId,
-          merchantReference: `BT-PAY-${randomUUID()}`,
+          ...(sepay ? { userId: user.id } : {}),
+          provider,
+          merchantId: sepay?.merchantId ?? this.signature.merchantId,
+          merchantReference: sepay
+            ? sePayReference(sepay.prefix)
+            : `BT-PAY-${randomUUID()}`,
           amount: booking.totalAmount,
           currency: booking.currency,
         },
       });
-      return this.toInitResult(payment, deadline);
+      return this.toInitResult(payment, booking.paymentDeadline, provider);
     });
   }
 
@@ -178,6 +230,21 @@ export class PaymentsService {
           await this.vouchers.settle(tx, booking.id, 'RELEASED');
         }
       }
+      const sepay = sePayConfiguration();
+      const transfer =
+        sepay &&
+        payment.provider === sepay.provider &&
+        payment.merchantId === sepay.merchantId &&
+        payment.merchantReference &&
+        payment.status === PaymentStatus.PENDING &&
+        booking.status === BookingStatus.PENDING_PAYMENT &&
+        !payment.reconciliationRequired
+          ? sePayInstructions(
+              sepay,
+              payment.merchantReference,
+              payment.amount.toFixed(0),
+            )
+          : undefined;
       return {
         id: payment.id,
         bookingId: booking.id,
@@ -202,6 +269,7 @@ export class PaymentsService {
         updatedAt: payment.updatedAt,
         reconciliationRequired: payment.reconciliationRequired,
         failureReason: payment.failureReason,
+        ...(transfer ? { transfer } : {}),
         hotelId: booking.hotelId,
         hotelName: booking.hotel.name,
         hotelCoverImageUrl: booking.hotel.coverImageUrl,
@@ -217,8 +285,46 @@ export class PaymentsService {
   }
 
   async webhook(event: SimulatorEvent, payloadHash: string) {
-    const provider = this.signature.provider;
-    const result = await this.prisma.$transaction(async (tx) => {
+    const result = await this.processWebhook(
+      this.signature.provider,
+      event,
+      payloadHash,
+    );
+    if (!result.accepted) {
+      this.logger.warn(`Webhook rejected: ${result.outcome}`);
+      throw new ConflictException({
+        code: `PAYMENT_${result.outcome}`,
+        message: 'Thông báo thanh toán không khớp giao dịch.',
+      });
+    }
+    return { acknowledged: true, outcome: result.outcome };
+  }
+
+  async sePayWebhook(
+    provider: SePayProvider,
+    event: SimulatorEvent & { occurredAt: Date },
+    payloadHash: string,
+  ) {
+    const result = await this.processWebhook(provider, event, payloadHash);
+    if (result.outcome === 'EVENT_ID_REUSED')
+      this.logger.warn('SePay webhook changed for a recorded transaction.');
+    return result;
+  }
+
+  private async processWebhook(
+    provider: string,
+    event: SimulatorEvent & { occurredAt?: Date },
+    payloadHash: string,
+  ) {
+    const sepay = provider === 'SEPAY' || provider === 'SEPAY_TEST';
+    const metadata = sepay
+      ? {
+          receivedAmount: event.amount,
+          paymentCode: event.merchantReference || null,
+          occurredAt: event.occurredAt,
+        }
+      : {};
+    return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`${provider}:${event.eventId}`}))`;
       const initial = await tx.payment.findUnique({
         where: { merchantReference: event.merchantReference },
@@ -259,6 +365,7 @@ export class PaymentsService {
             provider,
             eventId: event.eventId,
             payloadHash,
+            ...metadata,
             outcome: 'UNKNOWN_REFERENCE',
           },
         });
@@ -269,6 +376,54 @@ export class PaymentsService {
         where: { providerTxnId: event.providerTxnId },
         select: { id: true },
       });
+      if (
+        sepay &&
+        payment.merchantId === event.merchantId &&
+        payment.currency === event.currency &&
+        payment.amount.equals(payment.booking.totalAmount) &&
+        payment.booking.currency === event.currency &&
+        (payment.reconciliationRequired ||
+          !payment.amount.equals(amount) ||
+          payment.providerTxnId ||
+          !event.occurredAt ||
+          event.occurredAt.getTime() <
+            Math.floor(payment.createdAt.getTime() / 1000) * 1000)
+      ) {
+        const reason = payment.providerTxnId
+          ? 'ADDITIONAL_TRANSFER'
+          : payment.reconciliationRequired
+            ? 'MULTIPLE_TRANSFERS'
+            : amount.lt(payment.amount)
+              ? 'UNDERPAID'
+              : amount.gt(payment.amount)
+                ? 'OVERPAID'
+                : 'TRANSACTION_BEFORE_PAYMENT';
+        if (
+          payment.status === PaymentStatus.PENDING &&
+          !payment.reconciliationRequired
+        ) {
+          await tx.payment.update({
+            where: { id: payment.id },
+            data: { reconciliationRequired: true, failureReason: reason },
+          });
+        }
+        await tx.paymentReconciliationCase.upsert({
+          where: { paymentId_reason: { paymentId: payment.id, reason } },
+          create: { paymentId: payment.id, reason },
+          update: {},
+        });
+        await tx.paymentWebhookReceipt.create({
+          data: {
+            provider,
+            eventId: event.eventId,
+            paymentId: payment.id,
+            payloadHash,
+            outcome: reason,
+            ...metadata,
+          },
+        });
+        return { accepted: true, outcome: reason };
+      }
       if (
         payment.provider !== provider ||
         payment.merchantId !== event.merchantId ||
@@ -286,6 +441,7 @@ export class PaymentsService {
             eventId: event.eventId,
             paymentId: payment.id,
             payloadHash,
+            ...metadata,
             outcome: 'MISMATCH',
           },
         });
@@ -313,13 +469,18 @@ export class PaymentsService {
         } else {
           const canConfirm =
             booking.status === BookingStatus.PENDING_PAYMENT &&
-            Boolean(booking.paymentDeadline && booking.paymentDeadline > now);
+            Boolean(
+              booking.paymentDeadline &&
+              booking.paymentDeadline > now &&
+              (!event.occurredAt || event.occurredAt < booking.paymentDeadline),
+            );
           await tx.payment.update({
             where: { id: payment.id },
             data: {
               status: PaymentStatus.SUCCESS,
               providerTxnId: event.providerTxnId,
               succeededAt: now,
+              ...(sepay ? { paidAt: event.occurredAt } : {}),
               reconciliationRequired: !canConfirm,
               failureReason: null,
             },
@@ -340,6 +501,18 @@ export class PaymentsService {
               create: { paymentId: payment.id, eventType: 'BOOKING_CONFIRMED' },
               update: {},
             });
+            if (sepay) {
+              await this.invoices.issue(booking.id, booking.userId, tx);
+              await tx.userNotification.create({
+                data: {
+                  userId: booking.userId,
+                  type: 'BOOKING_CONFIRMED',
+                  title: 'Đã xác nhận thanh toán',
+                  body: `Đặt phòng ${booking.code} đã được xác nhận.`,
+                  data: { bookingId: booking.id, paymentId: payment.id },
+                },
+              });
+            }
             outcome = 'CONFIRMED';
           } else {
             if (
@@ -413,18 +586,11 @@ export class PaymentsService {
           paymentId: payment.id,
           payloadHash,
           outcome,
+          ...metadata,
         },
       });
       return { outcome, accepted: true };
     });
-    if (!result.accepted) {
-      this.logger.warn(`Webhook rejected: ${result.outcome}`);
-      throw new ConflictException({
-        code: `PAYMENT_${result.outcome}`,
-        message: 'Thông báo thanh toán không khớp giao dịch.',
-      });
-    }
-    return { acknowledged: true, outcome: result.outcome };
   }
 
   private toInitResult(
@@ -437,11 +603,12 @@ export class PaymentsService {
       status: PaymentStatus;
     },
     deadline: Date,
+    provider: string,
   ) {
     return {
       paymentId: payment.id,
       bookingId: payment.bookingId,
-      provider: this.signature.provider,
+      provider,
       merchantReference: payment.merchantReference ?? '',
       amount: payment.amount.toString(),
       currency: payment.currency,
@@ -486,10 +653,16 @@ export class PaymentsService {
             totalAmount: true,
             currency: true,
             status: true,
+            paymentMethod: true,
           },
         });
         if (!booking) {
           throw new NotFoundException('Không tìm thấy booking của bạn.');
+        }
+        if (booking.paymentMethod !== BookingPaymentMethod.PAY_AT_HOTEL) {
+          throw new ConflictException(
+            'Booking này sử dụng phương thức thanh toán trực tuyến.',
+          );
         }
         if (booking.status !== BookingStatus.CONFIRMED) {
           throw new ConflictException(

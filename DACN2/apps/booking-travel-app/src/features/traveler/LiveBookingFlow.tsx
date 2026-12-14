@@ -203,9 +203,11 @@ function PaymentMethod() {
   const { data, valid, canContinue, acceptedQuoteId, acceptPriceChange, isFetching, error, refetch, secondsLeft } = useActiveQuote();
   const state = useTravelerStore();
   const guestReady = Boolean(state.guestConfirmedKey && state.guestConfirmedKey === guestContextKey(state.selectedRoomId, state.checkIn, state.checkOut, state.adults, state.children, state.rooms, state.staySelection));
-  const methods = useQuery({ queryKey: ['payment-methods'], queryFn: availablePaymentMethods });
-  const [choice, setChoice] = useState<'PAY_AT_HOTEL' | 'SIMULATOR'>('PAY_AT_HOTEL');
-  return <TravelerScaffold editorial title="Phương thức thanh toán" back footer={<CheckoutFooter quote={valid ? data : undefined} disabled={!canContinue || !guestReady} label="Tiếp tục · xác nhận" onPress={() => go('payment-confirm', { method: choice })} />}>
+  const hotelId = data?.hotel.id;
+  const methods = useQuery({ queryKey: ['payment-methods', state.session?.mode === 'api' ? state.session.userId : null, hotelId], queryFn: () => availablePaymentMethods(hotelId) });
+  const [choice, setChoice] = useState<'PAY_AT_HOTEL' | 'SIMULATOR' | 'SEPAY'>('PAY_AT_HOTEL');
+  const choiceAvailable = choice === 'PAY_AT_HOTEL' || (choice === 'SEPAY' ? methods.data?.sepay && data?.currency === 'VND' : methods.data?.simulator);
+  return <TravelerScaffold editorial title="Phương thức thanh toán" back footer={<CheckoutFooter quote={valid ? data : undefined} disabled={!canContinue || !guestReady || !choiceAvailable} label="Tiếp tục · xác nhận" onPress={() => go('payment-confirm', { method: choice })} />}>
     {guestReady ? <BookingSteps stage={4} /> : null}
     {!guestReady ? <Card><T>Vui lòng xác nhận thông tin khách trước khi chọn thanh toán.</T><Button label="Thông tin khách" onPress={() => go('guest-info')} /></Card> : null}
     <QuoteState quote={data} valid={valid} loading={isFetching} error={error} retry={() => void refetch()} secondsLeft={secondsLeft} />
@@ -214,6 +216,7 @@ function PaymentMethod() {
       <View accessibilityRole="radiogroup" accessibilityLabel="Phương thức thanh toán" style={bookingStyles.group}>
         <BookingChoice title="Thanh toán tại khách sạn" detail="Chưa thu tiền trước. Thanh toán khi nhận phòng." checked={choice === 'PAY_AT_HOTEL'} onPress={() => setChoice('PAY_AT_HOTEL')} />
         {methods.data?.simulator ? <BookingChoice title="Cổng thanh toán mô phỏng" detail="Dành cho kiểm thử. Không thu tiền thật." checked={choice === 'SIMULATOR'} onPress={() => setChoice('SIMULATOR')} /> : null}
+        {methods.data?.sepay && data.currency === 'VND' ? <BookingChoice title={methods.data.sepay === 'test' ? 'SePay · Thử nghiệm' : 'Chuyển khoản qua SePay'} detail={methods.data.sepay === 'test' ? 'Mô phỏng thanh toán trong SePay Test mode.' : 'Quét VietQR để chuyển khoản trong thời gian giữ phòng.'} checked={choice === 'SEPAY'} onPress={() => setChoice('SEPAY')} /> : null}
       </View>
       {methods.isLoading ? <BookingNotice title="Đang tải phương thức thanh toán" loading /> : null}
       {methods.isError ? <BookingNotice title="Chưa tải được các phương thức khác" tone="warning"><Button label="Thử lại" secondary onPress={() => void methods.refetch()} /></BookingNotice> : null}
@@ -223,7 +226,7 @@ function PaymentMethod() {
 
 function Confirm() {
   const params = useLocalSearchParams<{ method?: string }>();
-  const method = params.method === 'SIMULATOR' ? 'SIMULATOR' : 'PAY_AT_HOTEL';
+  const method = params.method === 'SIMULATOR' || params.method === 'SEPAY' ? params.method : 'PAY_AT_HOTEL';
   const state = useTravelerStore();
   const queryClient = useQueryClient();
   const guestReady = Boolean(state.guestConfirmedKey && state.guestConfirmedKey === guestContextKey(state.selectedRoomId, state.checkIn, state.checkOut, state.adults, state.children, state.rooms, state.staySelection));
@@ -246,7 +249,7 @@ function Confirm() {
         ]);
         void queryClient.invalidateQueries({ queryKey });
       }
-      if (method === 'SIMULATOR') {
+      if (method !== 'PAY_AT_HOTEL') {
         const payment = await initServerPayment(booking.id);
         go('payment-processing', { paymentId: payment.paymentId });
       } else {
@@ -277,11 +280,11 @@ function Confirm() {
       <Card style={bookingStyles.panel}>
         <T accessibilityRole="header" weight="semibold" style={bookingStyles.heading}>Chi phí và thanh toán</T>
         <QuotePrice quote={data} />
-        <T style={bookingStyles.description}>{method === 'SIMULATOR' ? 'Cổng mô phỏng xác nhận kết quả sau khi tạo đơn. Không thu tiền thật.' : 'Thanh toán khi nhận phòng. Chưa thu tiền trên ứng dụng.'}</T>
+        <T style={bookingStyles.description}>{method === 'SEPAY' ? 'Ứng dụng sẽ hiển thị hướng dẫn SePay sau khi giữ phòng.' : method === 'SIMULATOR' ? 'Cổng mô phỏng xác nhận kết quả sau khi tạo đơn.' : 'Thanh toán khi nhận phòng.'}</T>
       </Card>
     </> : null}
     {error ? <Card><T accessibilityRole="alert" style={{ color: colors.error }}>{error}</T><Button label="Xem lại báo giá" secondary onPress={() => go('booking-review')} /></Card> : null}
-    {error && createdBookingId && method === 'SIMULATOR' ? <Button label="Thử lại khởi tạo thanh toán" disabled={busy} onPress={() => {
+    {error && createdBookingId && method !== 'PAY_AT_HOTEL' ? <Button label="Thử lại khởi tạo thanh toán" disabled={busy} onPress={() => {
       setBusy(true); setError('');
       void initServerPayment(createdBookingId).then((payment) => go('payment-processing', { paymentId: payment.paymentId })).catch((caught: unknown) => setError(bookingApiError(caught))).finally(() => setBusy(false));
     }} /> : null}
@@ -431,7 +434,7 @@ function LiveBookings({ detail = false }: { detail?: boolean }) {
       </Card>
       <Card>
         <T localized weight="semibold">Thanh toán và chính sách</T>
-        <T>Phương thức: {selected.paymentMethod === 'PAY_AT_HOTEL' ? 'Thanh toán tại khách sạn' : 'Cổng thanh toán mô phỏng'}</T>
+        <T>Phương thức: {selected.paymentMethod === 'PAY_AT_HOTEL' ? 'Thanh toán tại khách sạn' : selected.paymentMethod === 'SEPAY' ? 'Chuyển khoản qua SePay' : 'Cổng thanh toán mô phỏng'}</T>
         <T>Trạng thái thanh toán: {selected.paymentMethod === 'PAY_AT_HOTEL' ? selected.latestPayment?.status === 'PAID' ? 'Đã thanh toán tại khách sạn' : 'Chờ xác nhận thu tại khách sạn' : selected.latestPayment?.status ?? 'Chưa phát sinh giao dịch'}</T>
         {selected.latestPayment?.reference ? <T>Mã giao dịch: {selected.latestPayment.reference}</T> : null}
         <T>Chính sách hủy: {selected.cancellationPolicySnapshot || 'Khách sạn chưa cung cấp'}</T>

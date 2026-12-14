@@ -533,7 +533,7 @@ export class AdminBookingsService {
           payment.reconciliationCases.some((item) => item.status === 'OPEN'),
       ) ||
       capturedTotal.gt(booking.totalAmount) ||
-      (booking.paymentMethod === BookingPaymentMethod.SIMULATOR &&
+      (booking.paymentMethod !== BookingPaymentMethod.PAY_AT_HOTEL &&
         booking.status === BookingStatus.CONFIRMED &&
         capturedTotal.isZero()) ||
       (booking.status === BookingStatus.PENDING_PAYMENT && capturedTotal.gt(0));

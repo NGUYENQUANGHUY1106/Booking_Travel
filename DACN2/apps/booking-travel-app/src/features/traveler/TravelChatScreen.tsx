@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Linking, StyleSheet, View } from 'react-native';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ActivityIndicator } from '@/components/feedback';
 import { ControlPressable } from '@/components/control';
 import { apiClient, isBookingAiPreview } from '@/services/api-client';
 import { color, radius, space } from '@/theme';
 import { bookingApiError, createServerBooking, type ServerBookingQuote } from './booking-quote-api';
 import { dateLabel } from './data';
+import { availablePaymentMethods, initServerPayment, latestBookingPayment } from './payment-api';
 import { StayCalendar } from './StayCalendar';
 import { todayInVietnam, validStayDates } from './stay-context';
 import { useTravelerStore } from './store';
@@ -73,6 +74,11 @@ function Chat() {
   const request = useRef<AbortController | null>(null);
   const [error, setError] = useState('');
   const [quote, setQuote] = useState<ServerBookingQuote>();
+  const methods = useQuery({
+    queryKey: ['payment-methods', session?.mode === 'api' ? session.userId : null, quote?.hotel.id],
+    queryFn: () => availablePaymentMethods(quote?.hotel.id),
+    enabled: Boolean(quote && session?.mode === 'api'),
+  });
   const [guestName, setGuestName] = useState(profile.name);
   const [guestEmail, setGuestEmail] = useState(profile.email);
   const [booking, setBooking] = useState<{ id: string; code: string; status: string }>();
@@ -166,8 +172,8 @@ function Chat() {
     }
   }
 
-  async function confirm() {
-    if (!quote || active.current) return;
+  async function confirm(paymentMethod: 'PAY_AT_HOTEL' | 'SEPAY' = 'PAY_AT_HOTEL') {
+    if (!quote || active.current || session?.mode !== 'api') return;
     if (guestName.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim())) {
       setError('Nhập họ tên và email hợp lệ.');
       return;
@@ -179,11 +185,15 @@ function Chat() {
       const created = await createServerBooking({
         quoteId: quote.quoteId, roomId: quote.roomId, checkIn: quote.checkIn, checkOut: quote.checkOut,
         roomCount: quote.roomCount, adults: quote.adults, children: quote.children, guestName: guestName.trim(),
-        guestEmail: guestEmail.trim(), paymentMethod: 'PAY_AT_HOTEL',
+        guestEmail: guestEmail.trim(), paymentMethod,
       });
       setBooking({ id: created.id, code: created.code, status: created.status });
       setQuote(undefined);
       await query.invalidateQueries({ queryKey: ['traveler-bookings'] });
+      if (paymentMethod === 'SEPAY') {
+        const payment = await initServerPayment(created.id);
+        go('payment-processing', { paymentId: payment.paymentId });
+      }
     } catch (cause) {
       setError(bookingApiError(cause));
     } finally {
@@ -223,6 +233,9 @@ function Chat() {
     return <Card>
       <T weight="bold">Mã đặt phòng {item.code}</T><T>{status[item.status] ?? item.status}</T>
       <Button secondary label="Xem chi tiết đặt phòng" onPress={() => go('booking-detail', { bookingId: item.id })} />
+      {item.status === 'PENDING_PAYMENT' && session?.mode === 'api' ? <Button secondary label="Xem thanh toán" disabled={!!busy} onPress={() => {
+        void latestBookingPayment(item.id).then((payment) => go('payment-processing', { paymentId: payment.id })).catch(() => go('booking-detail', { bookingId: item.id }));
+      }} /> : null}
       {cancellation && <Button secondary label="Kiểm tra điều kiện hủy" onPress={() => go('cancel-booking', { bookingId: item.id })} />}
     </Card>;
   }
@@ -279,10 +292,11 @@ function Chat() {
       <T weight="bold">Tổng cộng {price(quote.finalAmount, quote.currency)}</T>
       {quote.priceChanged && <T role="alert">Giá đã cập nhật. Kiểm tra tổng mới trước khi xác nhận.</T>}
       <T>{quote.cancellationPolicy ?? 'Xem điều kiện hủy trong chi tiết khách sạn.'}</T>
-      <T>Thanh toán tại khách sạn · Hạn báo giá {new Date(quote.expiresAt).toLocaleTimeString('vi-VN')}</T>
+      <T>Hạn báo giá {new Date(quote.expiresAt).toLocaleTimeString('vi-VN')}</T>
       <Field label="Họ tên khách" value={guestName} onChangeText={setGuestName} editable={!busy} />
       <Field label="Email xác nhận" value={guestEmail} onChangeText={setGuestEmail} keyboardType="email-address" editable={!busy} />
-      <Button label="Xác nhận đặt phòng" disabled={!!busy} onPress={() => void confirm()} />
+      <Button label="Đặt phòng · trả tại khách sạn" disabled={!!busy} onPress={() => void confirm()} />
+      {methods.data?.sepay && quote.currency === 'VND' ? <Button label={methods.data.sepay === 'test' ? 'Đặt phòng · thử thanh toán SePay' : 'Đặt phòng · thanh toán SePay'} disabled={!!busy} onPress={() => void confirm('SEPAY')} /> : null}
       <Button secondary label="Đóng báo giá" disabled={!!busy} onPress={() => setQuote(undefined)} />
     </Card>}
     {booking && showBooking(booking, true)}

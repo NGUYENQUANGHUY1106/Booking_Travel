@@ -14,8 +14,8 @@ import {
 
 export class CreateBookingDto {
   @IsOptional()
-  @IsIn(['PAY_AT_HOTEL', 'SIMULATOR'])
-  paymentMethod?: 'PAY_AT_HOTEL' | 'SIMULATOR';
+  @IsIn(['PAY_AT_HOTEL', 'SIMULATOR', 'SEPAY'])
+  paymentMethod?: 'PAY_AT_HOTEL' | 'SIMULATOR' | 'SEPAY';
 
   @IsString()
   @Length(20, 5000)

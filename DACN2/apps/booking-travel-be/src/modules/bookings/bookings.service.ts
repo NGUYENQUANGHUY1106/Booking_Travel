@@ -33,6 +33,7 @@ import { PlatformVouchersService } from '../promotions/platform-vouchers.service
 import { OwnerPromotionsService } from '../promotions/owner-promotions.service';
 import { UpdateBookingStatusDto } from './dto/update-booking-status.dto';
 import { simulatorConfigured } from '../payments/simulator-signature';
+import { sePayAvailable } from '../payments/sepay';
 import {
   loadInventoryDays,
   minimumAvailable,
@@ -287,6 +288,8 @@ export class BookingsService {
   }
 
   async create(user: AuthenticatedUser, input: CreateBookingDto) {
+    const method = input.paymentMethod ?? BookingPaymentMethod.PAY_AT_HOTEL;
+    const requiresPayment = method !== BookingPaymentMethod.PAY_AT_HOTEL;
     if (
       input.paymentMethod === BookingPaymentMethod.SIMULATOR &&
       !simulatorConfigured()
@@ -394,6 +397,14 @@ export class BookingsService {
           throw new NotFoundException(
             'Phòng không tồn tại hoặc đang ngừng bán.',
           );
+        if (
+          method === BookingPaymentMethod.SEPAY &&
+          !sePayAvailable(user.id, room.hotelId)
+        )
+          throw new ConflictException({
+            code: 'PAYMENT_PROVIDER_UNAVAILABLE',
+            message: 'SePay chưa khả dụng cho đặt phòng này.',
+          });
 
         const dbUser = await transaction.user.findFirst({
           where: { id: user.id, isActive: true },
@@ -444,6 +455,15 @@ export class BookingsService {
           .reduce((sum, rate) => sum.add(rate.price), new Prisma.Decimal(0))
           .mul(roomCount);
         const totalAmount = new Prisma.Decimal(claims.totalAmount);
+        if (
+          method === BookingPaymentMethod.SEPAY &&
+          (room.currency !== 'VND' ||
+            !totalAmount.isInteger() ||
+            totalAmount.lte(0))
+        )
+          throw new ConflictException(
+            'SePay yêu cầu số tiền VND nguyên và dương.',
+          );
         if (
           room.hotelId !== claims.hotelId ||
           room.currency !== claims.currency ||
@@ -512,16 +532,11 @@ export class BookingsService {
             checkInTimeSnapshot: room.hotel.checkInTime,
             checkOutTimeSnapshot: room.hotel.checkOutTime,
             currency: room.currency,
-            paymentMethod:
-              input.paymentMethod ?? BookingPaymentMethod.PAY_AT_HOTEL,
-            paymentDeadline:
-              input.paymentMethod === BookingPaymentMethod.SIMULATOR
-                ? deadline
-                : null,
-            status:
-              input.paymentMethod === BookingPaymentMethod.SIMULATOR
-                ? BookingStatus.PENDING_PAYMENT
-                : BookingStatus.CONFIRMED,
+            paymentMethod: method,
+            paymentDeadline: requiresPayment ? deadline : null,
+            status: requiresPayment
+              ? BookingStatus.PENDING_PAYMENT
+              : BookingStatus.CONFIRMED,
             guestName: input.guestName.trim(),
             guestEmail: input.guestEmail.trim().toLowerCase(),
             guestPhone: input.guestPhone?.trim(),
@@ -548,10 +563,7 @@ export class BookingsService {
             currency: room.currency,
             roomCount,
             rates,
-            reservedUntil:
-              input.paymentMethod === BookingPaymentMethod.SIMULATOR
-                ? deadline
-                : null,
+            reservedUntil: requiresPayment ? deadline : null,
           });
           return transaction.booking.update({
             where: { id: booking.id },
@@ -592,10 +604,7 @@ export class BookingsService {
           subtotal: roomSubtotal,
           nights,
           bookingId: booking.id,
-          reservedUntil:
-            input.paymentMethod === BookingPaymentMethod.SIMULATOR
-              ? deadline
-              : null,
+          reservedUntil: requiresPayment ? deadline : null,
         });
         if (
           reserved.voucher.id !== claims.voucher.id ||

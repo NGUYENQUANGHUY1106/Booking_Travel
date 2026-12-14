@@ -237,6 +237,27 @@ export class AdminPaymentsService {
     };
   }
 
+  async unmatchedSePayTransfers(user: AuthenticatedUser) {
+    this.requireAdmin(user);
+    return this.prisma.paymentWebhookReceipt.findMany({
+      where: {
+        provider: { in: ['SEPAY', 'SEPAY_TEST'] },
+        outcome: 'UNKNOWN_REFERENCE',
+        paymentId: null,
+      },
+      select: {
+        id: true,
+        provider: true,
+        eventId: true,
+        receivedAmount: true,
+        paymentCode: true,
+        occurredAt: true,
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 50,
+    });
+  }
+
   async detail(user: AuthenticatedUser, id: string) {
     this.requireAdmin(user);
     const payment = await this.prisma.payment.findUnique({
@@ -272,7 +293,15 @@ export class AdminPaymentsService {
           },
         },
         receipts: {
-          select: { id: true, eventId: true, outcome: true, createdAt: true },
+          select: {
+            id: true,
+            eventId: true,
+            outcome: true,
+            createdAt: true,
+            receivedAmount: true,
+            paymentCode: true,
+            occurredAt: true,
+          },
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           take: 100,
         },

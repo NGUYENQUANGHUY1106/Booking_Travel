@@ -80,6 +80,7 @@ type PaymentDetail = PaymentItem & {
     eventId: string;
     outcome: string;
     createdAt: string;
+    receivedAmount?: string | null;
   }[];
   reconciliationCases: {
     id: string;
@@ -255,6 +256,13 @@ export function PaymentsScreen() {
     enabled: tab === "refunds",
     staleTime: 0,
   });
+  const unmatched = useQuery({
+    queryKey: ["admin-sepay-unmatched", userId],
+    queryFn: async () => (await apiClient.get<{
+      id: string; provider: string; eventId: string; receivedAmount: string | null; paymentCode: string | null; occurredAt: string | null;
+    }[]>("/admin/payments/sepay-unmatched")).data,
+    enabled: tab === "reconciliation",
+  });
   const result = tab === "refunds" ? refunds : payments;
   const total = result.data?.total ?? 0;
   const switchTab = (next: string) => {
@@ -280,6 +288,12 @@ export function PaymentsScreen() {
       title="Thanh toán và hoàn tiền"
       subtitle="Tra cứu giao dịch, đối soát phản hồi cổng và xử lý yêu cầu hoàn có kiểm soát."
     >
+      {tab === "reconciliation" ? <AdminCard title="Giao dịch SePay chưa khớp booking">
+        {unmatched.isPending ? <AdminText>Đang tải giao dịch SePay...</AdminText> : null}
+        {unmatched.error ? <AdminButton label="Tải lại giao dịch SePay" onPress={() => void unmatched.refetch()} /> : null}
+        {unmatched.data?.length === 0 ? <AdminText>Chưa có giao dịch chưa khớp.</AdminText> : null}
+        {unmatched.data?.map((item) => <AdminRow key={item.id} title={`${item.provider} · ${item.eventId}`} subtitle={`${item.paymentCode ?? 'Thiếu mã thanh toán'} · ${item.occurredAt ? date(item.occurredAt) : '—'}`} status={money(item.receivedAmount, 'VND')} tone="warning" />)}
+      </AdminCard> : null}
       <AdminCard title="Tổng hợp giao dịch">
         {summary.isLoading ? <AdminText>Đang tải tổng hợp...</AdminText> : null}
         {summary.isError ? <AdminButton label="Thử lại" onPress={() => void summary.refetch()} /> : null}
@@ -525,7 +539,7 @@ export function PaymentDetailScreen({ id }: { id: string }) {
                 <AdminRow
                   key={receipt.id}
                   title={receipt.outcome}
-                  subtitle={`${receipt.eventId} · ${date(receipt.createdAt)}`}
+                  subtitle={`${receipt.eventId} · ${date(receipt.createdAt)}${receipt.receivedAmount ? ` · Nhận ${money(receipt.receivedAmount, item.currency)}` : ''}`}
                 />
               ))
             ) : (
@@ -751,7 +765,10 @@ export function RefundDetailScreen({ id }: { id: string }) {
               </View>
             </AdminCard>
           ) : null}
-          {item.status === "APPROVED" ? (
+          {item.status === "APPROVED" && item.provider.startsWith("SEPAY") ? (
+            <AdminCard title="Hoàn tiền SePay cần đối soát thủ công"><AdminText>Yêu cầu đã duyệt. Chỉ ghi nhận kết quả khi có chứng từ hoàn tiền đã đối chiếu.</AdminText></AdminCard>
+          ) : null}
+          {item.status === "APPROVED" && item.provider === "SIMULATOR" ? (
             <AdminCard title="Thực hiện hoàn qua môi trường mô phỏng">
               <AdminText>
                 Chuyển yêu cầu sang chờ callback đã xác thực. Thao tác này chưa

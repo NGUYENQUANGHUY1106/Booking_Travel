@@ -79,8 +79,32 @@ export class BookingInvoicesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getOrCreate(bookingId: string, user: AuthenticatedUser) {
-    const booking = await this.prisma.booking.findFirst({
-      where: { id: bookingId, userId: user.id },
+    const { invoice, snapshot } = await this.issue(bookingId, user.id);
+    const fileName = `${invoice.invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.html`;
+    return {
+      id: invoice.id,
+      invoiceNumber: invoice.invoiceNumber,
+      documentType: invoice.documentType,
+      issuedAt: invoice.issuedAt,
+      snapshot,
+      fileName,
+      pdfFileName: fileName.replace(/\.html$/, '.pdf'),
+      documentHtml: this.renderHtml(
+        invoice.invoiceNumber,
+        invoice.documentType,
+        invoice.issuedAt,
+        snapshot,
+      ),
+    };
+  }
+
+  async issue(
+    bookingId: string,
+    userId: string,
+    client: Prisma.TransactionClient = this.prisma,
+  ) {
+    const booking = await client.booking.findFirst({
+      where: { id: bookingId, userId },
       ...invoiceBookingArgs,
     });
 
@@ -90,14 +114,15 @@ export class BookingInvoicesService {
 
     const paidPayment = booking.payments.find(
       (payment) =>
-        payment.status === PaymentStatus.PAID ||
-        (
-          [
-            PaymentStatus.SUCCESS,
-            PaymentStatus.PARTIALLY_REFUNDED,
-            PaymentStatus.REFUNDED,
-          ] as PaymentStatus[]
-        ).includes(payment.status),
+        !payment.reconciliationRequired &&
+        (payment.status === PaymentStatus.PAID ||
+          (
+            [
+              PaymentStatus.SUCCESS,
+              PaymentStatus.PARTIALLY_REFUNDED,
+              PaymentStatus.REFUNDED,
+            ] as PaymentStatus[]
+          ).includes(payment.status)),
     );
     if (
       paidPayment &&
@@ -120,7 +145,7 @@ export class BookingInvoicesService {
     const prefix = paidPayment ? 'REC' : 'SUM';
     const invoiceNumber = `BT-${prefix}-${booking.code}-${snapshotHash.slice(0, 8).toUpperCase()}`;
 
-    const invoice = await this.prisma.invoice.upsert({
+    const invoice = await client.invoice.upsert({
       where: {
         bookingId_snapshotHash: { bookingId: booking.id, snapshotHash },
       },
@@ -129,29 +154,14 @@ export class BookingInvoicesService {
         invoiceNumber,
         bookingId: booking.id,
         paymentId: paidPayment?.id,
-        userId: user.id,
+        userId,
         documentType,
         snapshotHash,
         snapshot,
       },
     });
 
-    const fileName = `${invoice.invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.html`;
-    return {
-      id: invoice.id,
-      invoiceNumber: invoice.invoiceNumber,
-      documentType: invoice.documentType,
-      issuedAt: invoice.issuedAt,
-      snapshot,
-      fileName,
-      pdfFileName: fileName.replace(/\.html$/, '.pdf'),
-      documentHtml: this.renderHtml(
-        invoice.invoiceNumber,
-        invoice.documentType,
-        invoice.issuedAt,
-        snapshot,
-      ),
-    };
+    return { invoice, snapshot };
   }
 
   async getPdf(bookingId: string, user: AuthenticatedUser) {

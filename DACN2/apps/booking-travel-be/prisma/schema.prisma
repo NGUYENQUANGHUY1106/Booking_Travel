@@ -243,6 +243,7 @@ enum ReportTargetType {
 enum BookingPaymentMethod {
   PAY_AT_HOTEL
   SIMULATOR
+  SEPAY
 }
 
 enum PlatformVoucherStatus {
@@ -1729,6 +1730,9 @@ model PaymentWebhookReceipt {
   paymentId   String?
   payloadHash String
   outcome     String
+  receivedAmount Decimal? @db.Decimal(14, 2)
+  paymentCode String?
+  occurredAt DateTime?
   createdAt   DateTime @default(now())
   payment     Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
 
