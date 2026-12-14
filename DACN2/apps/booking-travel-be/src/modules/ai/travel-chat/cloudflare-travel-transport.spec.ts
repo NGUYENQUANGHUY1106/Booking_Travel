@@ -1,4 +1,5 @@
 ﻿import { TravelLocalProvider } from './local-provider';
+import { Logger } from '@nestjs/common';
 
 describe('Cloudflare Workers AI travel chat', () => {
   const originalEnv = process.env;
@@ -75,6 +76,43 @@ describe('Cloudflare Workers AI travel chat', () => {
     expect(await provider.plan(input)).toBeNull();
     expect(await provider.plan(input, 'another-user')).toBeNull();
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['ENOTFOUND', 'DNS'],
+    ['UND_ERR_CONNECT_TIMEOUT', 'TIMEOUT'],
+    ['UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'TLS'],
+    ['ECONNRESET', 'CONNECTION'],
+  ])(
+    'reports %s as %s without logging request details',
+    async (code, reason) => {
+      const warning = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      jest
+        .mocked(fetch)
+        .mockRejectedValueOnce(
+          new TypeError('request details', { cause: { code } }),
+        );
+
+      expect(await new TravelLocalProvider().plan(input)).toBeNull();
+      expect(warning).toHaveBeenCalledWith({
+        event: 'travel-chat.cloudflare-fallback',
+        stage: 'plan',
+        reason,
+      });
+    },
+  );
+
+  it('reports a pasted authorization header before making a network request', async () => {
+    const warning = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    process.env.AI_TRAVEL_CHAT_CLOUDFLARE_API_TOKEN = 'Bearer test-token';
+
+    expect(await new TravelLocalProvider().plan(input)).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(warning).toHaveBeenCalledWith({
+      event: 'travel-chat.cloudflare-fallback',
+      stage: 'plan',
+      reason: 'INVALID_TOKEN_FORMAT',
+    });
   });
 
   it('rejects tool calls and unsupported tool names from the model', async () => {

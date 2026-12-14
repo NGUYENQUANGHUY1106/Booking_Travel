@@ -5,6 +5,29 @@ const MODEL = '@cf/qwen/qwen3.8-27b';
 const MAX_REQUESTS_PER_MINUTE = 6;
 const MAX_REQUESTS_PER_DAY = 40;
 
+function connectionFailure(error: unknown) {
+  if (!(error instanceof Error)) return 'NETWORK';
+  if (error.name === 'TimeoutError') return 'TIMEOUT';
+
+  const cause = error.cause ?? error;
+  const code =
+    typeof cause === 'object' && cause && 'code' in cause ? cause.code : '';
+  if (typeof code !== 'string') return 'NETWORK';
+
+  if (/^(ENOTFOUND|EAI_AGAIN)$/.test(code)) return 'DNS';
+  if (/^(UND_ERR_CONNECT_TIMEOUT|ETIMEDOUT)$/.test(code)) return 'TIMEOUT';
+  if (/^(ERR_TLS_|ERR_SSL_|CERT_|UNABLE_TO_|SELF_SIGNED_)/.test(code))
+    return 'TLS';
+  if (
+    /^(ECONNRESET|ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|UND_ERR_SOCKET)$/.test(
+      code,
+    )
+  )
+    return 'CONNECTION';
+  if (code === 'UND_ERR_INVALID_ARG') return 'INVALID_REQUEST';
+  return 'NETWORK';
+}
+
 export class CloudflareTravelTransport {
   private readonly logger = new Logger(CloudflareTravelTransport.name);
   private minute = -1;
@@ -53,13 +76,23 @@ export class CloudflareTravelTransport {
     )
       return null;
 
+    if (!/^[\x21-\x7e]+$/.test(token)) {
+      this.retryAt = Date.now() + 30_000;
+      this.logger.warn({
+        event: 'travel-chat.cloudflare-fallback',
+        stage,
+        reason: 'INVALID_TOKEN_FORMAT',
+      });
+      return null;
+    }
+
     let reason = 'NETWORK';
     try {
       const response = await fetch(
         `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1/chat/completions`,
         {
           method: 'POST',
-          redirect: 'error',
+          redirect: 'manual',
           headers: {
             Authorization: 'Bearer ' + token,
             'Content-Type': 'application/json',
@@ -125,8 +158,11 @@ export class CloudflareTravelTransport {
           };
         }
       }
-    } catch {
-      if (reason === 'NETWORK') this.retryAt = Date.now() + 15_000;
+    } catch (error) {
+      if (reason === 'NETWORK') {
+        reason = connectionFailure(error);
+        this.retryAt = Date.now() + 15_000;
+      }
     }
     this.logger.warn({
       event: 'travel-chat.cloudflare-fallback',
