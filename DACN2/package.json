@@ -34,7 +34,15 @@
     "hotel-embeddings:backfill": "npm run hotel-embeddings:backfill --workspace @booking-travel/api",
     "infra:up": "docker compose up -d --build postgres redis",
     "infra:down": "docker compose down",
-    "docker:api": "docker compose --profile app up -d --build"
+    "docker:api": "docker compose --profile app up -d --build",
+    "ai:setup": "node scripts/booking-ai/demo.cjs setup",
+    "ai:doctor": "node scripts/booking-ai/demo.cjs doctor",
+    "ai:demo": "node scripts/booking-ai/demo.cjs demo",
+    "ai:stop": "node scripts/booking-ai/demo.cjs stop",
+    "ai:train": "python -X utf8 scripts/booking-ai/train.py",
+    "ai:evaluate": "node scripts/booking-ai/evaluate.cjs",
+    "ai:smoke": "node scripts/booking-ai/smoke.cjs",
+    "ai:test": "npm run ai:evaluate && npm run ai:smoke"
   },
   "devDependencies": {
     "expo-router": "58.0.30"

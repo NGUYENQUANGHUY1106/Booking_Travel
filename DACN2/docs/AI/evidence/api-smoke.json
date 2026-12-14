@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "stay": {
+    "checkIn": "2026-12-30",
+    "checkOut": "2027-01-01"
+  },
+  "bookingId": "cmxlwdqgj000us0okuj6mq3wc",
+  "cases": [
+    {
+      "label": "Demo health và DB tách riêng",
+      "durationMs": 309,
+      "status": "PASS"
+    },
+    {
+      "label": "Trả lời bằng tên điểm đến trong hội thoại",
+      "durationMs": 471,
+      "status": "PASS"
+    },
+    {
+      "label": "RAG địa điểm, lịch trình và ngoài phạm vi",
+      "durationMs": 42,
+      "status": "PASS"
+    },
+    {
+      "label": "Thuê phòng thật theo ngày, hết phòng, retry chat và kiểm tra quyền",
+      "durationMs": 471,
+      "status": "PASS"
+    },
+    {
+      "label": "Chọn phòng chỉ báo giá và phát hiện quote cũ khi đổi ngày",
+      "durationMs": 321,
+      "status": "PASS"
+    },
+    {
+      "label": "Tranh phòng cuối, idempotency theo quote, kiểm tra ownership",
+      "durationMs": 1658,
+      "status": "PASS"
+    }
+  ]
+}

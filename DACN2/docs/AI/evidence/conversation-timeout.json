@@ -1,0 +1,496 @@
+{
+  "metrics": {
+    "intentAccuracy": {
+      "matches": 2,
+      "total": 2,
+      "score": 1
+    },
+    "macroF1": 1,
+    "slotAccuracy": {
+      "matches": 25,
+      "total": 26,
+      "score": 0.9615384615384616
+    },
+    "toolSelection": {
+      "matches": 1,
+      "total": 7,
+      "score": 0.14285714285714285
+    },
+    "multiTurn": {
+      "matches": 0,
+      "total": 8,
+      "score": 0
+    },
+    "outOfScope": {
+      "matches": 0,
+      "total": 0,
+      "score": null
+    },
+    "groundedSourceCheck": {
+      "matches": 0,
+      "total": 1,
+      "score": 0
+    },
+    "booking": {
+      "matches": 0,
+      "total": 1,
+      "score": 0
+    },
+    "p50Ms": 84,
+    "p95Ms": 71924,
+    "totalTokens": {
+      "input": 479,
+      "output": 19
+    },
+    "providerApiCostVnd": 0
+  },
+  "cases": [
+    {
+      "label": "natural/abbreviation",
+      "message": "ĐN có gì chơi z bạn?",
+      "pass": false,
+      "intent": "TRAVEL_ADVICE",
+      "expectedIntents": [
+        "TRAVEL_ADVICE"
+      ],
+      "tools": [
+        "searchAttractions"
+      ],
+      "missingTools": [],
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        }
+      ],
+      "mode": "local_llm",
+      "engineStatus": "degraded",
+      "generated": false,
+      "sourceCheck": false,
+      "slots": {
+        "destination": "Đà Nẵng"
+      },
+      "text": "Mình tìm được các nguồn tham khảo bên dưới.",
+      "sources": [
+        {
+          "id": "son-tra",
+          "title": "Bán đảo Sơn Trà",
+          "body": "Khu bán đảo phù hợp với một chặng ngắm cảnh thiên nhiên ven thành phố."
+        },
+        {
+          "id": "my-khe",
+          "title": "Biển Mỹ Khê",
+          "body": "Dạo biển, ngắm biển và nghỉ ngơi ở khu vực ven biển."
+        },
+        {
+          "id": "linh-ung",
+          "title": "Chùa Linh Ứng",
+          "body": "Điểm tham quan trên Sơn Trà. Nên chọn trang phục phù hợp khi vào chùa."
+        },
+        {
+          "id": "marble",
+          "title": "Ngũ Hành Sơn",
+          "body": "Cụm núi đá vôi và hang động ở phía nam trung tâm, phù hợp với khách thích cảnh quan và chùa."
+        },
+        {
+          "id": "dragon",
+          "title": "Cầu Rồng",
+          "body": "Cây cầu qua sông Hàn với hình dáng rồng, có thể kết hợp đi bộ dọc bờ sông."
+        }
+      ],
+      "usage": {
+        "input": 479,
+        "output": 19
+      },
+      "durationMs": 71924
+    },
+    {
+      "label": "natural/preference",
+      "message": "Mình thích thiên nhiên nhưng ngại leo núi.",
+      "pass": false,
+      "intent": "TRIP_PLANNER",
+      "checks": [
+        {
+          "field": "travelStyle",
+          "pass": false
+        }
+      ],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {},
+      "text": "Bạn muốn đi thành phố nào? Ví dụ Đà Nẵng, Hội An hoặc Huế.",
+      "durationMs": 76
+    },
+    {
+      "label": "memory/1",
+      "message": "Tôi muốn đi Đà Nẵng với người yêu.",
+      "pass": false,
+      "intent": "AMBIGUOUS",
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        }
+      ],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {
+        "destination": "Đà Nẵng"
+      },
+      "text": "Mình có thể gợi ý điểm đến, tìm phòng hoặc xem đơn. Bạn muốn đi đâu, vào ngày nào?",
+      "durationMs": 54
+    },
+    {
+      "label": "memory/2",
+      "message": "Tầm 3 triệu thôi.",
+      "pass": false,
+      "intent": "BUDGET_PLANNER",
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "pendingBudget",
+          "pass": true
+        }
+      ],
+      "mode": "retrieval_only",
+      "engineStatus": "degraded",
+      "slots": {
+        "destination": "Đà Nẵng",
+        "pendingBudget": 3000000
+      },
+      "text": "Kho tri thức chưa có nguồn phù hợp cho câu hỏi này.",
+      "durationMs": 126
+    },
+    {
+      "label": "memory/3",
+      "message": "Muốn gần biển.",
+      "pass": false,
+      "intent": "AMBIGUOUS",
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "pendingBudget",
+          "pass": true
+        },
+        {
+          "field": "locationPreference",
+          "pass": true
+        }
+      ],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {
+        "destination": "Đà Nẵng",
+        "pendingBudget": 3000000,
+        "locationPreference": "gần biển"
+      },
+      "text": "Mình có thể gợi ý điểm đến, tìm phòng hoặc xem đơn. Bạn muốn đi đâu, vào ngày nào?",
+      "durationMs": 87
+    },
+    {
+      "label": "memory/4",
+      "message": "Ở lại hai đêm.",
+      "pass": false,
+      "intent": "AMBIGUOUS",
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "stayNights",
+          "pass": true
+        }
+      ],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {
+        "destination": "Đà Nẵng",
+        "pendingBudget": 3000000,
+        "locationPreference": "gần biển",
+        "stayNights": 2
+      },
+      "text": "Mình có thể gợi ý điểm đến, tìm phòng hoặc xem đơn. Bạn muốn đi đâu, vào ngày nào?",
+      "durationMs": 96
+    },
+    {
+      "label": "memory/5",
+      "message": "Có phòng nào rẻ hơn không?",
+      "pass": false,
+      "intent": "COMPARE_HOTEL",
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "stayNights",
+          "pass": true
+        }
+      ],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {
+        "stayNights": 2,
+        "destination": "Đà Nẵng",
+        "pendingBudget": 3000000,
+        "locationPreference": "gần biển"
+      },
+      "text": "Hãy tìm phòng theo ngày trước, rồi chọn một phòng từ kết quả mới nhất.",
+      "durationMs": 97
+    },
+    {
+      "label": "memory/6",
+      "message": "Đổi sang tuần sau nhé.",
+      "pass": false,
+      "intent": "AMBIGUOUS",
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "stayNights",
+          "pass": true
+        }
+      ],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {
+        "stayNights": 2,
+        "destination": "Đà Nẵng",
+        "pendingBudget": 3000000,
+        "locationPreference": "gần biển"
+      },
+      "text": "Mình có thể gợi ý điểm đến, tìm phòng hoặc xem đơn. Bạn muốn đi đâu, vào ngày nào?",
+      "durationMs": 84
+    },
+    {
+      "label": "multiple/stay and itinerary",
+      "message": "Tìm khách sạn gần biển rồi lên lịch trình 3 ngày giúp tôi.",
+      "pass": false,
+      "intent": "TRIP_PLANNER",
+      "missingTools": [
+        "searchHotels",
+        "planTrip"
+      ],
+      "checks": [],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {
+        "locationPreference": "gần biển"
+      },
+      "text": "Bạn muốn đi thành phố nào? Ví dụ Đà Nẵng, Hội An hoặc Huế.",
+      "durationMs": 28
+    },
+    {
+      "label": "multiple/book and food",
+      "message": "Tôi muốn đặt phòng, tiện thể giới thiệu các quán ăn gần đó.",
+      "pass": false,
+      "intent": "SEARCH_HOTEL",
+      "missingTools": [
+        [
+          "prepareBooking",
+          "searchHotels"
+        ],
+        "searchRestaurants"
+      ],
+      "checks": [],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {},
+      "text": "Cho mình điểm đến, ngày nhận và trả phòng dạng YYYY-MM-DD, số khách và số phòng. Ví dụ Đà Nẵng, 2 người, 1 phòng.",
+      "durationMs": 21
+    },
+    {
+      "label": "multiple/family stay and sights",
+      "message": "Đi Hội An với gia đình 4 người thì ở đâu và chơi gì?",
+      "pass": false,
+      "intent": "TRAVEL_ADVICE",
+      "missingTools": [
+        "searchHotels",
+        "searchAttractions"
+      ],
+      "checks": [],
+      "mode": "retrieval_only",
+      "engineStatus": "degraded",
+      "slots": {
+        "destination": "Hội An",
+        "adults": 4
+      },
+      "text": "Đây là các mục phù hợp trong kho tri thức Booking Travel.",
+      "sources": [
+        {
+          "id": "old-town",
+          "title": "Phố cổ Hội An",
+          "body": "Dành một buổi đi bộ khám phá khu phố cổ và các công trình kiến trúc bên sông."
+        },
+        {
+          "id": "market",
+          "title": "Chợ Hội An",
+          "body": "Ghé chợ để tìm hiểu sinh hoạt và ẩm thực địa phương. Hỏi giá trước khi mua."
+        },
+        {
+          "id": "an-bang",
+          "title": "Biển An Bàng",
+          "body": "Thích hợp làm chặng thư giãn ven biển ngoài khu phố cổ."
+        }
+      ],
+      "durationMs": 16
+    },
+    {
+      "label": "memory/party change",
+      "message": "Thêm một người nữa nhé",
+      "pass": false,
+      "intent": "AMBIGUOUS",
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "adults",
+          "pass": true
+        },
+        {
+          "field": "checkIn",
+          "pass": true
+        },
+        {
+          "field": "checkOut",
+          "pass": true
+        }
+      ],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {
+        "adults": 3,
+        "checkIn": "2026-12-31",
+        "checkOut": "2027-01-02",
+        "destination": "Huế"
+      },
+      "text": "Mình có thể gợi ý điểm đến, tìm phòng hoặc xem đơn. Bạn muốn đi đâu, vào ngày nào?",
+      "durationMs": 78
+    },
+    {
+      "label": "memory/week shift",
+      "message": "Đổi sang tuần sau nhé",
+      "pass": false,
+      "intent": "AMBIGUOUS",
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "adults",
+          "pass": true
+        },
+        {
+          "field": "checkIn",
+          "pass": true
+        },
+        {
+          "field": "checkOut",
+          "pass": true
+        }
+      ],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {
+        "adults": 3,
+        "checkIn": "2027-01-07",
+        "checkOut": "2027-01-09",
+        "destination": "Huế"
+      },
+      "text": "Mình có thể gợi ý điểm đến, tìm phòng hoặc xem đơn. Bạn muốn đi đâu, vào ngày nào?",
+      "durationMs": 105
+    },
+    {
+      "label": "booking/search",
+      "message": "Kiếm giúp tụi mình một chỗ ngủ ở Đà Nẵng từ 2027-01-03 tới 2027-01-05, hai người lớn, một phòng.",
+      "pass": false,
+      "intent": "SEARCH_HOTEL",
+      "missingTools": [
+        [
+          "searchHotels",
+          "checkAvailability"
+        ]
+      ],
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "checkIn",
+          "pass": true
+        },
+        {
+          "field": "checkOut",
+          "pass": true
+        },
+        {
+          "field": "adults",
+          "pass": true
+        }
+      ],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {
+        "destination": "Đà Nẵng",
+        "checkIn": "2027-01-03",
+        "checkOut": "2027-01-05",
+        "adults": 2,
+        "rooms": 1
+      },
+      "text": "Các phòng còn trống khi kiểm tra từ 2027-01-03 đến 2027-01-05. Giá cuối cùng được kiểm tra khi chọn phòng.",
+      "durationMs": 647
+    },
+    {
+      "label": "booking/status",
+      "message": "Tra giúp tình trạng đơn em mới chốt",
+      "pass": false,
+      "intent": "BOOKING_STATUS",
+      "expectedIntents": [
+        "BOOKING_STATUS"
+      ],
+      "missingTools": [
+        "getBookingStatus"
+      ],
+      "checks": [],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {},
+      "text": "Đây là đơn được tạo gần nhất của bạn.",
+      "durationMs": 30
+    },
+    {
+      "label": "booking/prepare cancellation",
+      "message": "Nếu bỏ đơn mới nãy thì xem điều kiện trước được không?",
+      "pass": false,
+      "intent": "AMBIGUOUS",
+      "missingTools": [
+        "prepareCancellation"
+      ],
+      "checks": [],
+      "mode": "structured_fallback",
+      "engineStatus": "degraded",
+      "slots": {},
+      "text": "Mình có thể gợi ý điểm đến, tìm phòng hoặc xem đơn. Bạn muốn đi đâu, vào ngày nào?",
+      "durationMs": 40
+    },
+    {
+      "label": "booking/workflow",
+      "pass": false,
+      "durationMs": 1351,
+      "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'cmxlww5ft000ys0k8qdoazwzr'\n"
+    }
+  ]
+}

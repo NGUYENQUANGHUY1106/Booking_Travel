@@ -16,6 +16,11 @@ export function policyFingerprint(
     .digest('hex');
 }
 
+export type TravelChatQuoteBinding = {
+  conversationId: string;
+  revision: number;
+};
+
 export interface BookingQuoteClaims {
   version: 1;
   id: string;
@@ -43,6 +48,7 @@ export interface BookingQuoteClaims {
     baseAmount: string;
     discount: string;
   };
+  travelChat?: TravelChatQuoteBinding;
   cancellationPolicyHash: string;
   issuedAt: number;
   expiresAt: number;
@@ -75,7 +81,11 @@ export class BookingQuoteToken {
     const claims: BookingQuoteClaims = {
       ...input,
       version: 1,
-      id: randomUUID(),
+      id: input.travelChat
+        ? createHash('sha256')
+            .update(JSON.stringify([input.travelChat, input.roomId]))
+            .digest('hex')
+        : randomUUID(),
       issuedAt: now,
       expiresAt: now + ttlSeconds * 1000,
     };
@@ -148,6 +158,10 @@ export class BookingQuoteToken {
           !/^\d+(?:\.\d{1,2})?$/.test(claims.ownerPromotion.baseAmount) ||
           !/^\d+(?:\.\d{1,2})?$/.test(claims.ownerPromotion.discount))) ||
       (claims.voucher && claims.ownerPromotion) ||
+      (claims.travelChat &&
+        (!claims.travelChat.conversationId ||
+          !Number.isInteger(claims.travelChat.revision) ||
+          claims.travelChat.revision < 1)) ||
       !/^[a-f0-9]{64}$/.test(claims.cancellationPolicyHash) ||
       !Number.isFinite(claims.expiresAt)
     ) {

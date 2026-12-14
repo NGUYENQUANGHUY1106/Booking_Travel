@@ -1,5 +1,7 @@
 # Booking Travel
 
+[Mở hướng dẫn chạy và kiểm thử Booking Travel AI](docs/AI/HANDOFF.md) hoặc xem [báo cáo refactor hội thoại AI](docs/AI/BOOKING_TRAVEL_AI_REFACTOR_REPORT.md).
+
 Monorepo gồm NestJS API, ứng dụng React Native/Expo và PostgreSQL. Dự án hiện có module địa chỉ Việt Nam hỗ trợ cả danh mục hành chính hiện hành hai cấp và danh mục lịch sử ba cấp.
 
 ## Thành phần chính

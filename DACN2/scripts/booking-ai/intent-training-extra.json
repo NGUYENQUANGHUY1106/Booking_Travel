@@ -1,0 +1,148 @@
+{
+  "GREETING_HELP": [
+    "hello trợ lý",
+    "bạn có chức năng gì",
+    "hỗ trợ các thao tác nào",
+    "chào hệ thống",
+    "giới thiệu khả năng",
+    "bắt đầu hỏi trợ lý"
+  ],
+  "TRAVEL_ADVICE": [
+    "khám phá địa danh tham quan",
+    "hỏi điểm du lịch đẹp",
+    "tham quan thắng cảnh",
+    "địa điểm chơi ở Đà Nẵng",
+    "đi đâu ngắm thiên nhiên",
+    "gợi ý đi dạo biển"
+  ],
+  "FOOD_ADVICE": [
+    "ăn đặc sản gì",
+    "món gì ngon để ăn",
+    "đặc sản ẩm thực tại Huế",
+    "gợi ý bữa trưa",
+    "ăn trưa món nào",
+    "đồ ăn địa phương phổ biến"
+  ],
+  "TRANSPORT_ADVICE": [
+    "đi từ bến xe bằng phương tiện gì",
+    "phương tiện về khách sạn",
+    "chỉ đường tới ga",
+    "di chuyển từ sân bay",
+    "đi bằng tàu hoả",
+    "đón xe buýt như nào"
+  ],
+  "TRIP_PLANNER": [
+    "lập lịch cho 3 ngày",
+    "kế hoạch du lịch từng ngày",
+    "tổ chức kỳ nghỉ 2 ngày",
+    "thiết kế hành trình ba ngày",
+    "lịch tham quan nhiều ngày",
+    "xếp lịch đi biển cho mỗi ngày"
+  ],
+  "BUDGET_PLANNER": [
+    "ước tính ngân sách bốn triệu",
+    "dự trù chi phí cả nhóm",
+    "chi phí dự kiến cả chuyến",
+    "tổng tiền dự toán",
+    "tính khoản chi cho cả chuyến",
+    "ước tính tiền ăn chơi nghỉ"
+  ],
+  "SEARCH_HOTEL": [
+    "tìm phòng để ở",
+    "tìm chỗ lưu trú ở biển",
+    "lọc danh sách phòng theo giá",
+    "khách sạn cho gia đình",
+    "cần nơi ngủ trong thành phố",
+    "ở khách sạn nào hợp lý"
+  ],
+  "CHECK_AVAILABILITY": [
+    "phòng còn trống tuần này chứ",
+    "có phòng trống hôm kia không",
+    "còn chỗ nghỉ ngày mai",
+    "kiểm tra chỗ trong khoảng ngày",
+    "đã kín phòng chưa",
+    "phòng nào vẫn còn tồn"
+  ],
+  "ROOM_DETAILS": [
+    "cho biết tiện ích của phòng",
+    "diện tích phòng thứ ba",
+    "giường trong phòng này",
+    "phòng thứ nhất bao người",
+    "có những tiện ích nào trong phòng",
+    "xem mô tả hạng phòng"
+  ],
+  "COMPARE_HOTEL": [
+    "so sánh chỗ nghỉ",
+    "đặt cạnh nhau để xem giá",
+    "đối chiếu phòng rẻ và phòng đắt",
+    "cái nào tốt hơn giữa hai khách sạn",
+    "so hai phương án nghỉ",
+    "hai phòng có khác biệt gì"
+  ],
+  "CREATE_BOOKING": [
+    "đặt ngay phòng thứ nhất",
+    "chuẩn bị báo giá đặt chỗ",
+    "tôi lấy phòng số hai",
+    "chọn phòng đầu và xem báo giá",
+    "tôi muốn chốt phòng này",
+    "giữ phòng nghỉ cho mình"
+  ],
+  "BOOKING_STATUS": [
+    "tra mã đơn của tôi",
+    "xem trạng thái hiện tại của booking",
+    "danh sách các đơn của tôi",
+    "có đơn nào đã xác nhận",
+    "mở đơn đã đặt gần nhất",
+    "hiện tình trạng booking vừa tạo"
+  ],
+  "CANCEL_BOOKING": [
+    "hủy giúp đơn đặt phòng",
+    "muốn bỏ đơn đặt gần nhất",
+    "xin hủy phòng đã đặt",
+    "bỏ đơn đang có của mình",
+    "hủy đơn để không đến ở",
+    "xem xác nhận hủy booking"
+  ],
+  "CHANGE_BOOKING": [
+    "đổi kỳ lưu trú đã đặt",
+    "dời lịch đặt phòng hiện tại",
+    "đổi check in đơn đã xác nhận",
+    "sửa thời gian trả phòng của đơn",
+    "đưa đơn hiện tại đến ngày khác",
+    "thay thời gian đã đặt"
+  ],
+  "PAYMENT_HELP": [
+    "cách trả tiền cho booking",
+    "thanh toán tại quầy được không",
+    "thanh toán bằng gì",
+    "tiền phòng thu lúc nào",
+    "dùng phương thức thanh toán nào",
+    "cho hỏi trạng thái giao dịch"
+  ],
+  "FAQ_POLICY": [
+    "chính sách hoàn tiền khi hủy",
+    "quy định lưu trú thế nào",
+    "điều khoản hủy miễn phí",
+    "phí hủy phòng là bao nhiêu",
+    "quy định nhận trả phòng",
+    "điều kiện nhận lại tiền"
+  ],
+  "OUT_OF_SCOPE": [
+    "giải hộ phương trình tích phân",
+    "lập trình hệ điều hành",
+    "code Java cho thuật toán",
+    "tư vấn thuốc đau đầu",
+    "cổ phiếu đầu tư thế nào",
+    "viết code giải toán đại số",
+    "làm bài văn học cho tôi",
+    "giải bài vật lý về điện"
+  ],
+  "AMBIGUOUS": [
+    "cái nào đây",
+    "ý mình là vậy",
+    "nó thế nào",
+    "tôi xem cái kia",
+    "chọn cái đó được không",
+    "như trên vậy"
+  ]
+}

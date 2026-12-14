@@ -8,6 +8,7 @@ import { StorageModule } from './infrastructure/storage/storage.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { AddressesModule } from './modules/addresses/addresses.module';
 import { AiModule } from './modules/ai/ai.module';
+import { TravelChatModule } from './modules/ai/travel-chat/travel-chat.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { AvailabilityModule } from './modules/availability/availability.module';
@@ -34,6 +35,7 @@ import { UsersModule } from './modules/users/users.module';
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
+      ignoreEnvFile: process.env.BOOKING_AI_DEMO === '1',
       envFilePath: ['.env', '../../.env'],
       load: [configuration],
     }),
@@ -62,6 +64,7 @@ import { UsersModule } from './modules/users/users.module';
     AdminModule,
     AddressesModule,
     AiModule,
+    TravelChatModule,
     TravelModule,
   ],
   controllers: [AppController],

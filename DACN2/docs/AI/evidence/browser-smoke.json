@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "viewport": [
+    390,
+    844
+  ],
+  "results": [
+    "Đăng nhập trên Web bằng tài khoản DB demo",
+    "Qwen hiểu ĐN và tạo câu trả lời có các thẻ nguồn trên giao diện",
+    "Biểu mẫu ngày bằng bàn phím, tồn phòng, quote và layout 320/390 px",
+    "Xác nhận booking trong chat và thấy đơn trong Đặt phòng của tôi",
+    "Xem điều kiện, xác nhận hủy trên UI và không có lỗi JavaScript"
+  ],
+  "code": "BT-1A1CF9E7",
+  "screenshot": "%TEMP%/booking-ai-demo-browser"
+}

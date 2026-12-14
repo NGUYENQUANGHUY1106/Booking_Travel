@@ -1,0 +1,38 @@
+{
+  "pass": true,
+  "model": "qwen3:1.7b",
+  "warmupMs": 2948,
+  "evidence": [
+    {
+      "message": "Đà Nẵng có gì chơi?",
+      "mode": "local_llm",
+      "intent": "TRAVEL_ADVICE",
+      "sources": [
+        "my-khe",
+        "son-tra",
+        "linh-ung",
+        "marble",
+        "dragon"
+      ],
+      "latencyMs": 4594
+    },
+    {
+      "message": "Lịch trình Huế 3 ngày cho 2 người, ngân sách 3 triệu",
+      "mode": "local_llm",
+      "intent": "TRIP_PLANNER",
+      "sources": [
+        "hue-culture",
+        "imperial",
+        "perfume"
+      ],
+      "days": 3,
+      "latencyMs": 1911
+    },
+    {
+      "message": "Viết chương trình Java",
+      "mode": "structured_fallback",
+      "intent": "OUT_OF_SCOPE",
+      "latencyMs": 15
+    }
+  ]
+}
