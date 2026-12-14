@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "mode": "local_llm",
+  "slots": {
+    "destination": "Huế",
+    "adults": 3
+  },
+  "webStatus": 200,
+  "dbStatus": 200
+}

@@ -24,9 +24,19 @@ export class EmbeddingProvider {
     );
   }
 
-  async embed(texts: string[]): Promise<number[][]> {
+  async embed(texts: string[], localOnly = false): Promise<number[][]> {
     if (!this.configured)
       throw new EmbeddingProviderError('PROVIDER_UNCONFIGURED', false);
+    if (localOnly) {
+      const endpoint = new URL(process.env.AI_EMBEDDING_API_URL!);
+      if (
+        endpoint.protocol !== 'http:' ||
+        endpoint.hostname !== '127.0.0.1' ||
+        endpoint.username ||
+        endpoint.password
+      )
+        throw new EmbeddingProviderError('LOOPBACK_REQUIRED', false);
+    }
     if (
       texts.length < 1 ||
       texts.length > 16 ||
@@ -38,6 +48,7 @@ export class EmbeddingProvider {
     try {
       const response = await fetch(process.env.AI_EMBEDDING_API_URL!, {
         method: 'POST',
+        ...(localOnly ? { redirect: 'error' as const } : {}),
         headers: {
           Authorization: `Bearer ${process.env.AI_EMBEDDING_API_KEY}`,
           'Content-Type': 'application/json',

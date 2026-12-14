@@ -15,7 +15,11 @@ import {
   UserRole,
 } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { BookingQuoteToken, policyFingerprint } from './booking-quote-token';
+import {
+  BookingQuoteToken,
+  policyFingerprint,
+  type TravelChatQuoteBinding,
+} from './booking-quote-token';
 import { AuditService } from '../../common/authorization/audit.service';
 import { AuthorizationService } from '../../common/authorization/authorization.service';
 import { AuthenticatedUser } from '../../common/types/authenticated-user';
@@ -358,6 +362,21 @@ export class BookingsService {
             message: 'Báo giá không thuộc tài khoản này.',
           });
         }
+        if (claims.travelChat) {
+          const [record] = await transaction.$queryRaw<
+            { revision: string | null }[]
+          >`
+            SELECT "context"->>'revision' AS revision FROM "AiConversation"
+            WHERE id = ${claims.travelChat.conversationId} AND "userId" = ${user.id}
+              AND "expiresAt" > NOW() AND "context"->>'kind' = 'travel-chat-v1'
+            FOR SHARE
+          `;
+          if (record?.revision !== String(claims.travelChat.revision))
+            throw new ConflictException({
+              code: 'QUOTE_CONTEXT_MISMATCH',
+              message: 'Phiên trợ lý đã thay đổi. Vui lòng lấy báo giá mới.',
+            });
+        }
         const room = await transaction.room.findFirst({
           where: {
             id: input.roomId,
@@ -620,7 +639,11 @@ export class BookingsService {
     );
   }
 
-  async quote(input: QuoteBookingDto, user: AuthenticatedUser) {
+  async quote(
+    input: QuoteBookingDto,
+    user: AuthenticatedUser,
+    travelChat?: TravelChatQuoteBinding,
+  ) {
     if (!user.sessionId)
       throw new ForbiddenException(
         'Cần phiên đăng nhập hợp lệ để lấy báo giá.',
@@ -728,6 +751,7 @@ export class BookingsService {
       roomCount,
       currency: room.currency,
       totalAmount: totalAmount.toString(),
+      travelChat,
       voucher: applied
         ? {
             id: applied.voucher.id,

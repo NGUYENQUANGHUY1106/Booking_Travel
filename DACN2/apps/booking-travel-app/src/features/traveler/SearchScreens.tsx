@@ -40,6 +40,7 @@ import {
 } from "./data";
 import { useTravelerStore, type SearchFilters, type SortKey } from "./store";
 import { todayInVietnam } from './stay-dates';
+import { StayCalendar } from './StayCalendar';
 import { HotelComparisonShortcut } from "./HotelComparisonControls";
 import { confirmedSearchStay, confirmedStayForHotel, validStayDates } from './stay-context';
 import { colors } from "./theme";
@@ -494,19 +495,8 @@ function DatesScreen({ hotelId, roomId }: { hotelId?: string; roomId?: string })
   const [end, setEnd] = useState(existing ? checkOut : today);
   const [selectionMade, setSelectionMade] = useState(existing);
   const [choosingEnd, setChoosingEnd] = useState(false);
-  const [month, setMonth] = useState((existing ? checkIn : today).slice(0, 7));
   const [error, setError] = useState("");
-  const [year, monthNumber] = month.split("-").map(Number);
-  const days = new Date(year, monthNumber, 0).getDate();
-  const leading = (new Date(year, monthNumber - 1, 1).getDay() + 6) % 7;
-  const moveMonth = (offset: number) => {
-    const next = new Date(year, monthNumber - 1 + offset, 1);
-    setMonth(
-      `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`,
-    );
-  };
-  const selectDay = (day: number) => {
-    const value = `${year}-${String(monthNumber).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const selectDay = (value: string) => {
     if (value < today)
       return setError("Vui lòng chọn ngày từ hôm nay trở đi.");
     setError("");
@@ -538,77 +528,10 @@ function DatesScreen({ hotelId, roomId }: { hotelId?: string; roomId?: string })
       }
     >
       <Card>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <ControlPressable accessibilityRole="button"
-            accessibilityLabel="Tháng trước"
-            onPress={() => moveMonth(-1)}
-            style={{ minWidth: 44, minHeight: 44, justifyContent: "center" }}
-          >
-            <T style={{ fontSize: 22 }}>‹</T>
-          </ControlPressable>
-          <T weight="semibold" style={{ fontSize: 16 }}>
-            Tháng {monthNumber} / {year}
-          </T>
-          <ControlPressable accessibilityRole="button"
-            accessibilityLabel="Tháng sau"
-            onPress={() => moveMonth(1)}
-            style={{
-              minWidth: 44,
-              minHeight: 44,
-              justifyContent: "center",
-              alignItems: "flex-end",
-            }}
-          >
-            <T style={{ fontSize: 22 }}>›</T>
-          </ControlPressable>
-        </View>
-        <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
-          {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((day) => (
-            <T key={day} style={{ color: colors.muted, fontSize: 12 }}>
-              {day}
-            </T>
-          ))}
-        </View>
+        <StayCalendar initialDate={existing ? checkIn : today}
+          checkIn={selectionMade ? start : ''} checkOut={selectionMade ? end : ''}
+          onSelect={selectDay} />
       </Card>
-      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-        {Array.from({ length: leading + days }, (_, index) =>
-          index < leading ? (
-            <View
-              key={`empty-${index}`}
-              style={{ width: "14.28%", height: 46 }}
-            />
-          ) : (
-            <ControlPressable accessibilityRole="button"
-              accessibilityLabel={`Ngày ${index - leading + 1}`}
-              key={index}
-              onPress={() => selectDay(index - leading + 1)}
-              style={{
-                width: "14.28%",
-                height: 46,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor:
-                  selectionMade && `${year}-${String(monthNumber).padStart(2, "0")}-${String(index - leading + 1).padStart(2, "0")}` >=
-                    start &&
-                  `${year}-${String(monthNumber).padStart(2, "0")}-${String(index - leading + 1).padStart(2, "0")}` <=
-                    end
-                    ? colors.primaryLight
-                    : colors.white,
-              }}
-            >
-              <T weight="semibold" style={{ color: colors.ink }}>
-                {index - leading + 1}
-              </T>
-            </ControlPressable>
-          ),
-        )}
-      </View>
       {error ? (
         <T accessibilityRole="alert" style={{ color: colors.error }}>
           {error}

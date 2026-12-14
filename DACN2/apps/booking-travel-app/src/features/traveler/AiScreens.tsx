@@ -17,7 +17,9 @@ import { useTravelerStore } from './store';
 import { colors } from './theme';
 import { Button, Card, EmptyState, Field, T, TravelerScaffold, go } from './ui';
 
-export type AiScreenId = 'ai-home' | 'ai-search' | 'ai-compare' | 'ai-review-summary' | 'travel-planner' | 'travel-plan-result' | 'budget-planner' | 'smart-packing' | 'price-insight' | 'ai-history' | 'ai-unavailable';
+import { TravelChatScreen } from './TravelChatScreen';
+
+export type AiScreenId = 'travel-chat' | 'ai-home' | 'ai-search' | 'ai-compare' | 'ai-review-summary' | 'travel-planner' | 'travel-plan-result' | 'budget-planner' | 'smart-packing' | 'price-insight' | 'ai-history' | 'ai-unavailable';
 
 function AiCard({ title, detail, onPress }: { title: string; detail?: string; onPress?: () => void }) {
   return <Card onPress={onPress} style={{ borderWidth: 1, borderColor: color.border, padding: space.lg, gap: space.sm }}><T weight="semibold">{title}</T>{detail ? <T style={{ color: color.muted, ...typography.label }}>{detail}</T> : null}</Card>;
@@ -38,7 +40,7 @@ function DatabaseHotelState({ hotel, pending, error }: { hotel?: PublicHotel; pe
 
 function AiHomeScreen() {
   const prompts = ['Đi Đà Nẵng 3 ngày gần biển', 'Khách sạn có hồ bơi dưới 1,5 triệu', 'So sánh khách sạn đang mở bán'];
-  return <TravelerScaffold editorial title="Trợ lý du lịch" back><Card><T weight="semibold">Bạn muốn đi đâu?</T><T style={{ color: colors.muted }}>Tìm trong các chỗ ở đang công khai trên Booking Travel.</T></Card>{prompts.map((prompt) => <AiCard key={prompt} onPress={() => go('ai-search', { prompt })} title={prompt} />)}<Button label="Bắt đầu hỏi AI" violet onPress={() => go('ai-search')} /><Button label="Kế hoạch chuyến đi" secondary onPress={() => go('travel-planner')} /></TravelerScaffold>;
+  return <TravelerScaffold editorial title="Trợ lý du lịch" back><Card><T weight="semibold">Bạn muốn đi đâu?</T><T style={{ color: colors.muted }}>Tìm trong các chỗ ở đang công khai trên Booking Travel.</T></Card>{prompts.map((prompt) => <AiCard key={prompt} onPress={() => go('ai-search', { prompt })} title={prompt} />)}<Button label="Mở Booking Travel AI" violet onPress={() => go('travel-chat')} /><Button label="Tìm phòng với trợ lý" secondary onPress={() => go('ai-search')} /><Button label="Kế hoạch chuyến đi" secondary onPress={() => go('travel-planner')} /></TravelerScaffold>;
 }
 
 function AiSearchScreen() {
@@ -241,6 +243,7 @@ function AiHistoryScreen() {
 
 export function AiScreen({ id }: { id: AiScreenId }) {
   if (id === 'ai-home') return <AiHomeScreen />;
+  if (id === 'travel-chat') return <TravelChatScreen />;
   if (id === 'ai-search') return <AiSearchScreen />;
   if (id === 'ai-compare') return <AiCompareScreen />;
   if (id === 'ai-review-summary') return <AiReviewSummaryScreen />;

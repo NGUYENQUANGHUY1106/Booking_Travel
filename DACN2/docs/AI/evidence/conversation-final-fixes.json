@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "label": "booking and dining",
+      "pass": true,
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "slots": {},
+      "tools": [
+        "prepareBooking",
+        "searchRestaurants"
+      ],
+      "durationMs": 2747
+    },
+    {
+      "label": "family lodging and attractions",
+      "pass": true,
+      "mode": "local_llm",
+      "engineStatus": "degraded",
+      "slots": {
+        "destination": "Hội An",
+        "adults": 4
+      },
+      "tools": [
+        "searchHotels",
+        "searchAttractions"
+      ],
+      "durationMs": 19875
+    },
+    {
+      "label": "shift the confirmed stay by seven days",
+      "pass": true,
+      "mode": "local_llm",
+      "engineStatus": "degraded",
+      "slots": {
+        "rooms": 3,
+        "adults": 3,
+        "checkIn": "2027-01-08",
+        "checkOut": "2027-01-10",
+        "destination": "Huế"
+      },
+      "tools": [
+        "searchHotels",
+        "searchRestaurants"
+      ],
+      "durationMs": 23456
+    }
+  ]
+}

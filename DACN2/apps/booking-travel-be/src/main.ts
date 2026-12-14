@@ -6,13 +6,22 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+  const demo = process.env.BOOKING_AI_DEMO === '1';
+  if (demo && process.env.NODE_ENV === 'production') {
+    throw new Error('Travel AI demo cannot run in production.');
+  }
   const app = await NestFactory.create(AppModule, { rawBody: true });
   const config = app.get(ConfigService);
   const port = config.get<number>('app.port', 3000);
   const prefix = config.get<string>('app.prefix', 'api');
 
   app.use(helmet());
-  app.enableCors();
+  const configuredOrigins = process.env.CORS_ALLOWED_ORIGINS?.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  app.enableCors(
+    configuredOrigins?.length ? { origin: configuredOrigins } : undefined,
+  );
   app.setGlobalPrefix(prefix);
   app.useGlobalPipes(
     new ValidationPipe({
@@ -36,6 +45,10 @@ async function bootstrap() {
     SwaggerModule.createDocument(app, swaggerConfig),
   );
 
-  await app.listen(port);
+  if (demo) {
+    await app.listen(port, '127.0.0.1');
+  } else {
+    await app.listen(port);
+  }
 }
 void bootstrap();

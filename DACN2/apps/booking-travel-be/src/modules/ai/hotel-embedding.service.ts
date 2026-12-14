@@ -295,6 +295,7 @@ export class HotelEmbeddingService {
     query: string;
     hotelId?: string;
     topK?: number;
+    localOnly?: boolean;
   }): Promise<{
     status: 'OK' | 'INSUFFICIENT_DATA';
     results: HotelRetrievalResult[];
@@ -310,7 +311,9 @@ export class HotelEmbeddingService {
     }
     const topK = Math.max(1, Math.min(10, input.topK ?? 5));
     try {
-      const [embedding] = await this.provider.embed([query]);
+      const [embedding] = input.localOnly
+        ? await this.provider.embed([query], true)
+        : await this.provider.embed([query]);
       const vector = `[${embedding.join(',')}]`;
       const scope = input.hotelId
         ? Prisma.sql`AND c."hotelId" = ${input.hotelId}`

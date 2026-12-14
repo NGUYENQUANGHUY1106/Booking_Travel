@@ -1,0 +1,790 @@
+{
+  "metrics": {
+    "intentAccuracy": {
+      "matches": 2,
+      "total": 2,
+      "score": 1
+    },
+    "macroF1": 1,
+    "slotAccuracy": {
+      "matches": 24,
+      "total": 26,
+      "score": 0.9230769230769231
+    },
+    "toolSelection": {
+      "matches": 5,
+      "total": 7,
+      "score": 0.7142857142857143
+    },
+    "multiTurn": {
+      "matches": 7,
+      "total": 8,
+      "score": 0.875
+    },
+    "outOfScope": {
+      "matches": 0,
+      "total": 0,
+      "score": null
+    },
+    "groundedSourceCheck": {
+      "matches": 1,
+      "total": 1,
+      "score": 1
+    },
+    "booking": {
+      "matches": 1,
+      "total": 1,
+      "score": 1
+    },
+    "p50Ms": 16540,
+    "p95Ms": 40875,
+    "totalTokens": {
+      "input": 12979,
+      "output": 1895
+    },
+    "providerApiCostVnd": 0
+  },
+  "cases": [
+    {
+      "label": "natural/abbreviation",
+      "message": "ĐN có gì chơi z bạn?",
+      "pass": true,
+      "intent": "TRAVEL_ADVICE",
+      "expectedIntents": [
+        "TRAVEL_ADVICE"
+      ],
+      "tools": [
+        "searchAttractions"
+      ],
+      "missingTools": [],
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        }
+      ],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": true,
+      "sourceCheck": true,
+      "slots": {
+        "destination": "Đà Nẵng"
+      },
+      "text": "ĐN có gì chơi z bạn?",
+      "sources": [
+        {
+          "id": "son-tra",
+          "title": "Bán đảo Sơn Trà",
+          "body": "Khu bán đảo phù hợp với một chặng ngắm cảnh thiên nhiên ven thành phố."
+        },
+        {
+          "id": "my-khe",
+          "title": "Biển Mỹ Khê",
+          "body": "Dạo biển, ngắm biển và nghỉ ngơi ở khu vực ven biển."
+        },
+        {
+          "id": "linh-ung",
+          "title": "Chùa Linh Ứng",
+          "body": "Điểm tham quan trên Sơn Trà. Nên chọn trang phục phù hợp khi vào chùa."
+        },
+        {
+          "id": "marble",
+          "title": "Ngũ Hành Sơn",
+          "body": "Cụm núi đá vôi và hang động ở phía nam trung tâm, phù hợp với khách thích cảnh quan và chùa."
+        },
+        {
+          "id": "dragon",
+          "title": "Cầu Rồng",
+          "body": "Cây cầu qua sông Hàn với hình dáng rồng, có thể kết hợp đi bộ dọc bờ sông."
+        }
+      ],
+      "usage": {
+        "input": 844,
+        "output": 48
+      },
+      "durationMs": 16540
+    },
+    {
+      "label": "natural/preference",
+      "message": "Mình thích thiên nhiên nhưng ngại leo núi.",
+      "pass": true,
+      "intent": "TRAVEL_ADVICE",
+      "tools": [
+        "searchAttractions"
+      ],
+      "checks": [
+        {
+          "field": "travelStyle",
+          "pass": true
+        }
+      ],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": false,
+      "slots": {
+        "travelStyle": [
+          "thiên nhiên"
+        ]
+      },
+      "text": "Bạn muốn đi thành phố nào? Ví dụ Đà Nẵng, Hội An hoặc Huế.",
+      "usage": {
+        "input": 480,
+        "output": 34
+      },
+      "durationMs": 3496
+    },
+    {
+      "label": "memory/1",
+      "message": "Tôi muốn đi Đà Nẵng với người yêu.",
+      "pass": true,
+      "intent": "TRAVEL_ADVICE",
+      "tools": [
+        "searchAttractions"
+      ],
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        }
+      ],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": true,
+      "slots": {
+        "destination": "Đà Nẵng"
+      },
+      "text": "Tôi muốn đi Đà Nẵng với người yêu. Có thể chọn điểm đến như Biển Mỹ Khê, Bán đảo Sơn Trà hoặc Ngũ Hành Sơn để tham quan và ngắm cảnh đẹp.",
+      "sources": [
+        {
+          "id": "my-khe",
+          "title": "Biển Mỹ Khê",
+          "body": "Dạo biển, ngắm biển và nghỉ ngơi ở khu vực ven biển."
+        },
+        {
+          "id": "son-tra",
+          "title": "Bán đảo Sơn Trà",
+          "body": "Khu bán đảo phù hợp với một chặng ngắm cảnh thiên nhiên ven thành phố."
+        },
+        {
+          "id": "linh-ung",
+          "title": "Chùa Linh Ứng",
+          "body": "Điểm tham quan trên Sơn Trà. Nên chọn trang phục phù hợp khi vào chùa."
+        },
+        {
+          "id": "marble",
+          "title": "Ngũ Hành Sơn",
+          "body": "Cụm núi đá vôi và hang động ở phía nam trung tâm, phù hợp với khách thích cảnh quan và chùa."
+        },
+        {
+          "id": "dragon",
+          "title": "Cầu Rồng",
+          "body": "Cây cầu qua sông Hàn với hình dáng rồng, có thể kết hợp đi bộ dọc bờ sông."
+        }
+      ],
+      "usage": {
+        "input": 844,
+        "output": 104
+      },
+      "durationMs": 13691
+    },
+    {
+      "label": "memory/2",
+      "message": "Tầm 3 triệu thôi.",
+      "pass": true,
+      "intent": "FOOD_ADVICE",
+      "tools": [
+        "searchRestaurants"
+      ],
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "pendingBudget",
+          "pass": true
+        }
+      ],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": true,
+      "slots": {
+        "destination": "Đà Nẵng",
+        "pendingBudget": 3000000
+      },
+      "text": "Tôi muốn đi Đà Nẵng với người yêu. Có thể chọn điểm đến như Biển Mỹ Khê, Bán đảo Sơn Trà hoặc Ngũ Hành Sơn để tham quan và ngắm cảnh đẹp.",
+      "sources": [
+        {
+          "id": "da-nang-mi-quang",
+          "title": "Mì Quảng tại Đà Nẵng",
+          "body": "Gợi ý bữa trưa với mì Quảng. Hỏi quán về phần đậu phộng nếu bạn có dị ứng."
+        },
+        {
+          "id": "pork-roll",
+          "title": "Bánh tráng cuốn thịt heo",
+          "body": "Một món cuốn ăn với rau thường gặp tại Đà Nẵng. Có thể hỏi riêng về nước chấm."
+        },
+        {
+          "id": "fish-noodles",
+          "title": "Bún chả cá",
+          "body": "Món bún nước với chả cá, một lựa chọn bữa sáng hoặc trưa khi đi Đà Nẵng."
+        }
+      ],
+      "usage": {
+        "input": 870,
+        "output": 163
+      },
+      "durationMs": 18985
+    },
+    {
+      "label": "memory/3",
+      "message": "Muốn gần biển.",
+      "pass": true,
+      "intent": "TRAVEL_ADVICE",
+      "tools": [
+        "searchAttractions"
+      ],
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "pendingBudget",
+          "pass": true
+        },
+        {
+          "field": "locationPreference",
+          "pass": true
+        }
+      ],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": true,
+      "slots": {
+        "destination": "Đà Nẵng",
+        "pendingBudget": 3000000,
+        "locationPreference": "gần biển"
+      },
+      "text": "Tôi muốn đi Đà Nẵng với người yêu gần biển, có thể chọn Biển Mỹ Khê, Bán đảo Sơn Trà hoặc Ngũ Hành Sơn để tham quan và ngắm cảnh đẹp.",
+      "sources": [
+        {
+          "id": "my-khe",
+          "title": "Biển Mỹ Khê",
+          "body": "Dạo biển, ngắm biển và nghỉ ngơi ở khu vực ven biển."
+        },
+        {
+          "id": "son-tra",
+          "title": "Bán đảo Sơn Trà",
+          "body": "Khu bán đảo phù hợp với một chặng ngắm cảnh thiên nhiên ven thành phố."
+        },
+        {
+          "id": "linh-ung",
+          "title": "Chùa Linh Ứng",
+          "body": "Điểm tham quan trên Sơn Trà. Nên chọn trang phục phù hợp khi vào chùa."
+        },
+        {
+          "id": "marble",
+          "title": "Ngũ Hành Sơn",
+          "body": "Cụm núi đá vôi và hang động ở phía nam trung tâm, phù hợp với khách thích cảnh quan và chùa."
+        },
+        {
+          "id": "dragon",
+          "title": "Cầu Rồng",
+          "body": "Cây cầu qua sông Hàn với hình dáng rồng, có thể kết hợp đi bộ dọc bờ sông."
+        }
+      ],
+      "usage": {
+        "input": 1087,
+        "output": 199
+      },
+      "durationMs": 27347
+    },
+    {
+      "label": "memory/4",
+      "message": "Ở lại hai đêm.",
+      "pass": true,
+      "intent": "FOOD_ADVICE",
+      "tools": [
+        "searchRestaurants"
+      ],
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "stayNights",
+          "pass": true
+        }
+      ],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": true,
+      "slots": {
+        "destination": "Đà Nẵng",
+        "pendingBudget": 3000000,
+        "locationPreference": "gần biển",
+        "stayNights": 2
+      },
+      "text": "Tôi muốn đi Đà Nẵng với người yêu gần biển, có thể chọn Biển Mỹ Khê, Bán đảo Sơn Trà hoặc Ngũ Hành Sơn để tham quan và ngắm cảnh đẹp.",
+      "sources": [
+        {
+          "id": "da-nang-mi-quang",
+          "title": "Mì Quảng tại Đà Nẵng",
+          "body": "Gợi ý bữa trưa với mì Quảng. Hỏi quán về phần đậu phộng nếu bạn có dị ứng."
+        },
+        {
+          "id": "pork-roll",
+          "title": "Bánh tráng cuốn thịt heo",
+          "body": "Một món cuốn ăn với rau thường gặp tại Đà Nẵng. Có thể hỏi riêng về nước chấm."
+        },
+        {
+          "id": "fish-noodles",
+          "title": "Bún chả cá",
+          "body": "Món bún nước với chả cá, một lựa chọn bữa sáng hoặc trưa khi đi Đà Nẵng."
+        }
+      ],
+      "usage": {
+        "input": 1049,
+        "output": 135
+      },
+      "durationMs": 21218
+    },
+    {
+      "label": "memory/5",
+      "message": "Có phòng nào rẻ hơn không?",
+      "pass": true,
+      "intent": "SEARCH_HOTEL",
+      "tools": [
+        "searchHotels",
+        "searchAttractions"
+      ],
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "stayNights",
+          "pass": true
+        }
+      ],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": true,
+      "slots": {
+        "stayNights": 2,
+        "destination": "Đà Nẵng",
+        "pendingBudget": 3000000,
+        "locationPreference": "gần biển"
+      },
+      "text": "Có thể chọn Biển Mỹ Khê, Bán đảo Sơn Trà hoặc Ngũ Hành Sơn để tham quan và ngắm cảnh đẹp, gần biển và ở lại hai đêm.\n\nĐể tìm phòng ở Đà Nẵng, bạn cho mình ngày nhận và ngày trả phòng (YYYY-MM-DD) và số khách.",
+      "sources": [
+        {
+          "id": "my-khe",
+          "title": "Biển Mỹ Khê",
+          "body": "Dạo biển, ngắm biển và nghỉ ngơi ở khu vực ven biển."
+        },
+        {
+          "id": "son-tra",
+          "title": "Bán đảo Sơn Trà",
+          "body": "Khu bán đảo phù hợp với một chặng ngắm cảnh thiên nhiên ven thành phố."
+        },
+        {
+          "id": "linh-ung",
+          "title": "Chùa Linh Ứng",
+          "body": "Điểm tham quan trên Sơn Trà. Nên chọn trang phục phù hợp khi vào chùa."
+        },
+        {
+          "id": "marble",
+          "title": "Ngũ Hành Sơn",
+          "body": "Cụm núi đá vôi và hang động ở phía nam trung tâm, phù hợp với khách thích cảnh quan và chùa."
+        },
+        {
+          "id": "dragon",
+          "title": "Cầu Rồng",
+          "body": "Cây cầu qua sông Hàn với hình dáng rồng, có thể kết hợp đi bộ dọc bờ sông."
+        }
+      ],
+      "usage": {
+        "input": 1206,
+        "output": 160
+      },
+      "durationMs": 24951
+    },
+    {
+      "label": "memory/6",
+      "message": "Đổi sang tuần sau nhé.",
+      "pass": true,
+      "intent": "FOOD_ADVICE",
+      "tools": [
+        "searchRestaurants",
+        "searchTransport",
+        "searchHotels"
+      ],
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "stayNights",
+          "pass": true
+        }
+      ],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": true,
+      "slots": {
+        "stayNights": 2,
+        "destination": "Đà Nẵng",
+        "pendingBudget": 3000000,
+        "locationPreference": "gần biển"
+      },
+      "text": "Tôi muốn đi Đà Nẵng với người yêu gần biển, có thể chọn Biển Mỹ Khê, Bán đảo Sơn Trà hoặc Ngũ Hành Sơn để tham quan và ngắm cảnh đẹp, gần biển và ở lại hai đêm.\n\nĐể tìm phòng ở Đà Nẵng, bạn cho mình ngày nhận và ngày trả phòng (YYYY-MM-DD) và số khách.",
+      "sources": [
+        {
+          "id": "da-nang-mi-quang",
+          "title": "Mì Quảng tại Đà Nẵng",
+          "body": "Gợi ý bữa trưa với mì Quảng. Hỏi quán về phần đậu phộng nếu bạn có dị ứng."
+        },
+        {
+          "id": "pork-roll",
+          "title": "Bánh tráng cuốn thịt heo",
+          "body": "Một món cuốn ăn với rau thường gặp tại Đà Nẵng. Có thể hỏi riêng về nước chấm."
+        },
+        {
+          "id": "fish-noodles",
+          "title": "Bún chả cá",
+          "body": "Món bún nước với chả cá, một lựa chọn bữa sáng hoặc trưa khi đi Đà Nẵng."
+        },
+        {
+          "id": "airport",
+          "title": "Sân bay Đà Nẵng",
+          "body": "Có thể bắt đầu hành trình miền Trung từ sân bay Đà Nẵng. Đối chiếu phương tiện và giá khi đến."
+        },
+        {
+          "id": "da-nang-regional",
+          "title": "Di chuyển từ Đà Nẵng đến điểm lân cận",
+          "body": "Đà Nẵng có thể làm điểm xuất phát cho hành trình tới Hội An hoặc Huế. Xác nhận lịch xe trước."
+        }
+      ],
+      "usage": {
+        "input": 1270,
+        "output": 161
+      },
+      "durationMs": 25987
+    },
+    {
+      "label": "multiple/stay and itinerary",
+      "message": "Tìm khách sạn gần biển rồi lên lịch trình 3 ngày giúp tôi.",
+      "pass": true,
+      "intent": "SEARCH_HOTEL",
+      "tools": [
+        "searchHotels",
+        "planTrip"
+      ],
+      "missingTools": [],
+      "checks": [],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": false,
+      "slots": {
+        "locationPreference": "gần biển",
+        "destination": "biển"
+      },
+      "text": "Để tìm phòng ở biển, bạn cho mình ngày nhận và ngày trả phòng (YYYY-MM-DD) và số khách.\n\nKho tri thức chưa có nguồn phù hợp cho câu hỏi này.",
+      "usage": {
+        "input": 486,
+        "output": 36
+      },
+      "durationMs": 3328
+    },
+    {
+      "label": "multiple/book and food",
+      "message": "Tôi muốn đặt phòng, tiện thể giới thiệu các quán ăn gần đó.",
+      "pass": false,
+      "intent": "FOOD_ADVICE",
+      "tools": [
+        "searchRestaurants"
+      ],
+      "missingTools": [
+        [
+          "prepareBooking",
+          "searchHotels"
+        ]
+      ],
+      "checks": [],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": false,
+      "slots": {},
+      "text": "Bạn muốn đi thành phố nào? Ví dụ Đà Nẵng, Hội An hoặc Huế.",
+      "usage": {
+        "input": 485,
+        "output": 21
+      },
+      "durationMs": 2455
+    },
+    {
+      "label": "multiple/family stay and sights",
+      "message": "Đi Hội An với gia đình 4 người thì ở đâu và chơi gì?",
+      "pass": false,
+      "intent": "TRAVEL_ADVICE",
+      "tools": [
+        "searchAttractions"
+      ],
+      "missingTools": [
+        "searchHotels"
+      ],
+      "checks": [],
+      "mode": "local_llm",
+      "engineStatus": "degraded",
+      "generated": false,
+      "slots": {
+        "destination": "Hội An",
+        "adults": 4
+      },
+      "text": "Mình tìm được các nguồn tham khảo bên dưới.",
+      "sources": [
+        {
+          "id": "old-town",
+          "title": "Phố cổ Hội An",
+          "body": "Dành một buổi đi bộ khám phá khu phố cổ và các công trình kiến trúc bên sông."
+        },
+        {
+          "id": "market",
+          "title": "Chợ Hội An",
+          "body": "Ghé chợ để tìm hiểu sinh hoạt và ẩm thực địa phương. Hỏi giá trước khi mua."
+        },
+        {
+          "id": "an-bang",
+          "title": "Biển An Bàng",
+          "body": "Thích hợp làm chặng thư giãn ven biển ngoài khu phố cổ."
+        }
+      ],
+      "usage": {
+        "input": 754,
+        "output": 127
+      },
+      "durationMs": 12892
+    },
+    {
+      "label": "memory/party change",
+      "message": "Thêm một người nữa nhé",
+      "pass": true,
+      "intent": "SEARCH_HOTEL",
+      "tools": [
+        "searchHotels",
+        "searchRestaurants"
+      ],
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "adults",
+          "pass": true
+        },
+        {
+          "field": "checkIn",
+          "pass": true
+        },
+        {
+          "field": "checkOut",
+          "pass": true
+        }
+      ],
+      "mode": "local_llm",
+      "engineStatus": "degraded",
+      "generated": false,
+      "slots": {
+        "rooms": 1,
+        "adults": 3,
+        "checkIn": "2027-01-01",
+        "checkOut": "2027-01-03",
+        "destination": "Huế"
+      },
+      "text": "Mình tìm được các nguồn tham khảo bên dưới.\n\nCác phòng còn trống khi kiểm tra từ 2027-01-01 đến 2027-01-03. Giá cuối cùng được kiểm tra khi chọn phòng.",
+      "sources": [
+        {
+          "id": "banh-hue",
+          "title": "Các loại bánh Huế",
+          "body": "Có thể chọn nhiều món bánh nhỏ để thử trong cùng một bữa ăn."
+        },
+        {
+          "id": "bun-bo",
+          "title": "Bún bò Huế",
+          "body": "Món bún nước gắn với ẩm thực Huế, phù hợp đưa vào danh sách món muốn thử."
+        },
+        {
+          "id": "royal-food",
+          "title": "Ẩm thực cung đình Huế",
+          "body": "Tìm hiểu sự khác biệt giữa món cung đình và món ăn hằng ngày khi lên kế hoạch ăn uống."
+        }
+      ],
+      "usage": {
+        "input": 978,
+        "output": 242
+      },
+      "durationMs": 40875
+    },
+    {
+      "label": "memory/week shift",
+      "message": "Đổi sang tuần sau nhé",
+      "pass": false,
+      "intent": "SEARCH_HOTEL",
+      "tools": [
+        "searchHotels",
+        "searchRestaurants"
+      ],
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "adults",
+          "pass": true
+        },
+        {
+          "field": "checkIn",
+          "pass": false
+        },
+        {
+          "field": "checkOut",
+          "pass": false
+        }
+      ],
+      "mode": "local_llm",
+      "engineStatus": "degraded",
+      "generated": false,
+      "slots": {
+        "rooms": 1,
+        "adults": 3,
+        "checkIn": "2027-01-01",
+        "checkOut": "2027-01-03",
+        "destination": "Huế"
+      },
+      "text": "Mình tìm được các nguồn tham khảo bên dưới.\n\nCác phòng còn trống khi kiểm tra từ 2027-01-01 đến 2027-01-03. Giá cuối cùng được kiểm tra khi chọn phòng.",
+      "sources": [
+        {
+          "id": "bun-bo",
+          "title": "Bún bò Huế",
+          "body": "Món bún nước gắn với ẩm thực Huế, phù hợp đưa vào danh sách món muốn thử."
+        },
+        {
+          "id": "banh-hue",
+          "title": "Các loại bánh Huế",
+          "body": "Có thể chọn nhiều món bánh nhỏ để thử trong cùng một bữa ăn."
+        },
+        {
+          "id": "royal-food",
+          "title": "Ẩm thực cung đình Huế",
+          "body": "Tìm hiểu sự khác biệt giữa món cung đình và món ăn hằng ngày khi lên kế hoạch ăn uống."
+        }
+      ],
+      "usage": {
+        "input": 1116,
+        "output": 240
+      },
+      "durationMs": 29767
+    },
+    {
+      "label": "booking/search",
+      "message": "Kiếm giúp tụi mình một chỗ ngủ ở Đà Nẵng từ 2027-01-04 tới 2027-01-06, hai người lớn, một phòng.",
+      "pass": true,
+      "intent": "SEARCH_HOTEL",
+      "tools": [
+        "searchHotels"
+      ],
+      "missingTools": [],
+      "checks": [
+        {
+          "field": "destination",
+          "pass": true
+        },
+        {
+          "field": "checkIn",
+          "pass": true
+        },
+        {
+          "field": "checkOut",
+          "pass": true
+        },
+        {
+          "field": "adults",
+          "pass": true
+        }
+      ],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": false,
+      "slots": {
+        "destination": "Đà Nẵng",
+        "checkIn": "2027-01-04",
+        "checkOut": "2027-01-06",
+        "adults": 2,
+        "rooms": 1
+      },
+      "text": "Các phòng còn trống khi kiểm tra từ 2027-01-04 đến 2027-01-06. Giá cuối cùng được kiểm tra khi chọn phòng.",
+      "usage": {
+        "input": 514,
+        "output": 111
+      },
+      "durationMs": 13824
+    },
+    {
+      "label": "booking/status",
+      "message": "Tra giúp tình trạng đơn em mới chốt",
+      "pass": true,
+      "intent": "BOOKING_STATUS",
+      "expectedIntents": [
+        "BOOKING_STATUS"
+      ],
+      "tools": [
+        "getBookingStatus"
+      ],
+      "missingTools": [],
+      "checks": [],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": false,
+      "slots": {},
+      "text": "Đây là đơn được tạo gần nhất của bạn.",
+      "usage": {
+        "input": 480,
+        "output": 42
+      },
+      "durationMs": 5866
+    },
+    {
+      "label": "booking/prepare cancellation",
+      "message": "Nếu bỏ đơn mới nãy thì xem điều kiện trước được không?",
+      "pass": true,
+      "intent": "CANCEL_BOOKING",
+      "tools": [
+        "prepareCancellation"
+      ],
+      "missingTools": [],
+      "checks": [],
+      "mode": "local_llm",
+      "engineStatus": "ready",
+      "generated": false,
+      "slots": {},
+      "text": "Bạn có thể xem điều kiện của đơn gần nhất trước khi xác nhận hủy.",
+      "usage": {
+        "input": 516,
+        "output": 72
+      },
+      "durationMs": 11019
+    },
+    {
+      "label": "booking/workflow",
+      "pass": true,
+      "durationMs": 30984
+    }
+  ]
+}

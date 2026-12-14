@@ -1,0 +1,82 @@
+{
+  "parityCases": 216,
+  "maxError": 1.9739987422440208e-11,
+  "classifierP95Ms": 0.2702999999999065,
+  "accuracy": 0.6342592592592593,
+  "macroF1": 0.6059074425588536,
+  "outOfScope": {
+    "precision": 0.6666666666666666,
+    "recall": 1,
+    "f1-score": 0.8,
+    "support": 12
+  },
+  "challengePass": 4,
+  "challengeTotal": 12,
+  "challenge": [
+    {
+      "question": "Anh ơi đặt khách sạn ven biển cho bốn khách",
+      "expected": "SEARCH_HOTEL",
+      "actual": "SEARCH_HOTEL"
+    },
+    {
+      "question": "cho mình bàn về phương trình bậc ba",
+      "expected": "OUT_OF_SCOPE",
+      "actual": "AMBIGUOUS"
+    },
+    {
+      "question": "đi phương tiện công cộng từ ga về đâu",
+      "expected": "TRANSPORT_ADVICE",
+      "actual": "TRANSPORT_ADVICE"
+    },
+    {
+      "question": "xem nơi có đồ ăn ngon ở phố cổ",
+      "expected": "FOOD_ADVICE",
+      "actual": "FOOD_ADVICE"
+    },
+    {
+      "question": "lên phương án ăn ở ba ngày trong 2 triệu",
+      "expected": "BUDGET_PLANNER",
+      "actual": "TRIP_PLANNER"
+    },
+    {
+      "question": "khi lay phong can CCCD khong",
+      "expected": "FAQ_POLICY",
+      "actual": "CREATE_BOOKING"
+    },
+    {
+      "question": "có thể nhận lại tiền cọc nếu lỡ chuyến bay không",
+      "expected": "FAQ_POLICY",
+      "actual": "AMBIGUOUS"
+    },
+    {
+      "question": "phòng còn lại phù hợp với 2 gia đình không",
+      "expected": "CHECK_AVAILABILITY",
+      "actual": "SEARCH_HOTEL"
+    },
+    {
+      "question": "xem giúp đơn B của mình đang xử lý hay xong",
+      "expected": "BOOKING_STATUS",
+      "actual": "CANCEL_BOOKING"
+    },
+    {
+      "question": "hi bạn ơi tôi hỏi gì được",
+      "expected": "GREETING_HELP",
+      "actual": "TRANSPORT_ADVICE"
+    },
+    {
+      "question": "phong co ban cong va view ho boi khong",
+      "expected": "ROOM_DETAILS",
+      "actual": "CHECK_AVAILABILITY"
+    },
+    {
+      "question": "giúp gộp lịch đi tham quan hai ngày",
+      "expected": "TRIP_PLANNER",
+      "actual": "TRIP_PLANNER"
+    }
+  ],
+  "rag": {
+    "cases": 50,
+    "recall5": 1,
+    "mrr5": 1
+  }
+}

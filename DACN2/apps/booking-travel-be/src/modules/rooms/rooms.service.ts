@@ -243,6 +243,13 @@ export class RoomsService {
           checkedAt: new Date().toISOString(),
           rateSummary: {
             minPricePerNight: minPricePerNight.toString(),
+            maxPricePerNight: rates
+              .reduce(
+                (highest, rate) =>
+                  rate.price.gt(highest) ? rate.price : highest,
+                rates[0].price,
+              )
+              .toString(),
             totalRoomAmount: rates
               .reduce((sum, rate) => sum.add(rate.price), new Prisma.Decimal(0))
               .mul(requestedQty)
