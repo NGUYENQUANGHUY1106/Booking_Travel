@@ -71,6 +71,7 @@ describe('PaymentsService', () => {
           currency: 'VND',
           status: 'SUCCESS',
           occurredAt: new Date('2026-12-15T10:52:00Z'),
+          timestampPrecisionMs: 1_000,
         },
         'test-payload-hash',
       );

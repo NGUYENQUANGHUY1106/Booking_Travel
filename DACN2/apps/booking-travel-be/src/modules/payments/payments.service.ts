@@ -25,6 +25,7 @@ import {
   sePayConfiguration,
   sePayInstructions,
   sePayReference,
+  type SePayEvent,
   type SePayProvider,
 } from './sepay';
 
@@ -304,10 +305,15 @@ export class PaymentsService {
 
   async sePayWebhook(
     provider: SePayProvider,
-    event: SimulatorEvent & { occurredAt: Date },
+    event: SePayEvent,
     payloadHash: string,
   ) {
-    const result = await this.processWebhook(provider, event, payloadHash);
+    const result = await this.processWebhook(
+      provider,
+      event,
+      payloadHash,
+      event.timestampPrecisionMs,
+    );
     if (result.outcome === 'EVENT_ID_REUSED')
       this.logger.warn('SePay webhook changed for a recorded transaction.');
     return result;
@@ -317,6 +323,7 @@ export class PaymentsService {
     provider: string,
     event: SimulatorEvent & { occurredAt?: Date },
     payloadHash: string,
+    timestampPrecisionMs = 1_000,
   ) {
     const sepay = provider === 'SEPAY' || provider === 'SEPAY_TEST';
     const metadata = sepay
@@ -374,6 +381,9 @@ export class PaymentsService {
         return { outcome: 'UNKNOWN_REFERENCE', accepted: false };
       }
       const amount = new Prisma.Decimal(event.amount);
+      const earliestTransferTimestamp =
+        Math.floor(payment.createdAt.getTime() / timestampPrecisionMs) *
+        timestampPrecisionMs;
       const existingTransaction = await tx.payment.findFirst({
         where: { providerTxnId: event.providerTxnId },
         select: { id: true },
@@ -388,8 +398,7 @@ export class PaymentsService {
           !payment.amount.equals(amount) ||
           payment.providerTxnId ||
           !event.occurredAt ||
-          event.occurredAt.getTime() <
-            Math.floor(payment.createdAt.getTime() / 1000) * 1000)
+          event.occurredAt.getTime() < earliestTransferTimestamp)
       ) {
         const reason = payment.providerTxnId
           ? 'ADDITIONAL_TRANSFER'
