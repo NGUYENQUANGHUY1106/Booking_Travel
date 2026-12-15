@@ -117,6 +117,7 @@ describeWithDatabase(
     const sepaySecret = 'local-e2e-' + randomUUID();
     const sepayEnv = {
       PAYMENT_SEPAY_ENABLED: 'true',
+      PAYMENT_SEPAY_LIVE_ENABLED: 'false',
       SEPAY_ENVIRONMENT: 'test',
       SEPAY_BANK_CODE: 'MBBank',
       SEPAY_ACCOUNT_NUMBER: '1000000001',
@@ -253,7 +254,10 @@ describeWithDatabase(
         where: {
           OR: [
             { provider: 'SIMULATOR', eventId: { in: [...sentEventIds] } },
-            { provider: 'SEPAY_TEST', eventId: { in: eventIds } },
+            {
+              provider: { in: ['SEPAY_TEST', 'SEPAY'] },
+              eventId: { in: eventIds },
+            },
           ],
         },
       });
@@ -327,6 +331,54 @@ describeWithDatabase(
         }),
       ).toBe(1);
     });
+
+    it.each([
+      [0, 'CONFIRMED', 'SUCCESS', 'CONFIRMED'],
+      [-60_000, 'PENDING_PAYMENT', 'PENDING', 'TRANSACTION_BEFORE_PAYMENT'],
+    ] as const)(
+      'matches a Live MBBank timestamp offset %i only within the payment creation minute',
+      async (offset, bookingStatus, paymentStatus, outcome) => {
+        process.env.SEPAY_ENVIRONMENT = 'live';
+        process.env.PAYMENT_SEPAY_LIVE_ENABLED = 'true';
+        process.env.SEPAY_PAYMENT_PREFIX = 'BTPAY';
+        try {
+          const booking = await makeBooking(
+            undefined,
+            BookingPaymentMethod.SEPAY,
+          );
+          const payment = await payments.init(booking.id, user);
+          const minute = Math.floor(Date.now() / 60_000) * 60_000 - 60_000;
+          await prisma.payment.update({
+            where: { id: payment.paymentId },
+            data: { createdAt: new Date(minute + 5_484) },
+          });
+          const event = {
+            ...sepayEvent(payment.merchantReference),
+            transactionDate: new Date(minute + offset + 7 * 3_600_000)
+              .toISOString()
+              .slice(0, 19)
+              .replace('T', ' '),
+          };
+
+          await sendSePay(event).expect(200, { success: true });
+          expect(await payments.status(payment.paymentId, user)).toMatchObject({
+            bookingStatus,
+            paymentStatus,
+          });
+          const receipt = await prisma.paymentWebhookReceipt.findUnique({
+            where: {
+              provider_eventId: {
+                provider: 'SEPAY',
+                eventId: String(event.id),
+              },
+            },
+          });
+          expect(receipt?.outcome).toBe(outcome);
+        } finally {
+          Object.assign(process.env, sepayEnv);
+        }
+      },
+    );
 
     it.each([
       [900_000, 'UNDERPAID'],

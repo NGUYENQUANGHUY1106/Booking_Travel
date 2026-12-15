@@ -9,6 +9,10 @@ import { z } from 'zod';
 import type { SimulatorEvent } from './simulator-signature';
 
 export type SePayProvider = 'SEPAY_TEST' | 'SEPAY';
+export type SePayEvent = SimulatorEvent & {
+  occurredAt: Date;
+  timestampPrecisionMs: 1_000 | 60_000;
+};
 
 export function sePayConfiguration(env: NodeJS.ProcessEnv = process.env) {
   if (env.PAYMENT_SEPAY_ENABLED !== 'true') return null;
@@ -176,7 +180,14 @@ export function verifySePayWebhook(
       .includes(code)
       ? code
       : '';
-  const event: SimulatorEvent & { occurredAt: Date } = {
+  // Live MBBank records can report the start of the minute instead of the transfer second.
+  const timestampPrecisionMs =
+    config.provider === 'SEPAY' &&
+    data.gateway.toUpperCase() === 'MBBANK' &&
+    occurredAt.getUTCSeconds() === 0
+      ? 60_000
+      : 1_000;
+  const event: SePayEvent = {
     eventId: String(data.id),
     providerTxnId: `${config.provider}:${data.id}`,
     merchantReference,
@@ -185,6 +196,7 @@ export function verifySePayWebhook(
     currency: 'VND',
     status: 'SUCCESS',
     occurredAt,
+    timestampPrecisionMs,
   };
   return { event, payloadHash: createHash('sha256').update(raw).digest('hex') };
 }
