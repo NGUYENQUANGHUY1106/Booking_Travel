@@ -30,6 +30,8 @@ import {
 
 const PAY_AT_HOTEL_INSTRUCTIONS =
   'Thanh toán trực tiếp tại quầy khách sạn khi nhận phòng.';
+// Leave time for connection acquisition and the HTTP response within SePay's 30s limit.
+const SEPAY_WEBHOOK_TRANSACTION_TIMEOUT_MS = 15_000;
 
 @Injectable()
 export class PaymentsService {
@@ -324,7 +326,7 @@ export class PaymentsService {
           occurredAt: event.occurredAt,
         }
       : {};
-    return this.prisma.$transaction(async (tx) => {
+    const process = async (tx: Prisma.TransactionClient) => {
       await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`${provider}:${event.eventId}`}))`;
       const initial = await tx.payment.findUnique({
         where: { merchantReference: event.merchantReference },
@@ -590,7 +592,12 @@ export class PaymentsService {
         },
       });
       return { outcome, accepted: true };
-    });
+    };
+
+    return this.prisma.$transaction(
+      process,
+      sepay ? { timeout: SEPAY_WEBHOOK_TRANSACTION_TIMEOUT_MS } : undefined,
+    );
   }
 
   private toInitResult(
