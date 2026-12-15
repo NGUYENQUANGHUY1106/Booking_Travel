@@ -49,6 +49,38 @@ describe('PaymentsService', () => {
     booking: { code: booking.code },
   };
 
+  it.each(['SEPAY_TEST', 'SEPAY'] as const)(
+    'allows extra time to confirm a %s webhook and issue its receipt',
+    async (provider) => {
+      const $transaction = jest
+        .fn()
+        .mockResolvedValue({ outcome: 'CONFIRMED', accepted: true });
+      const service = new PaymentsService(
+        { $transaction } as unknown as PrismaService,
+        {} as SimulatorSignature,
+      );
+
+      await service.sePayWebhook(
+        provider,
+        {
+          eventId: 'test-event',
+          merchantId: 'test-merchant',
+          merchantReference: 'BTSBXA1B2C3D4E5F6',
+          providerTxnId: 'test-transaction',
+          amount: '500000',
+          currency: 'VND',
+          status: 'SUCCESS',
+          occurredAt: new Date('2026-12-15T10:52:00Z'),
+        },
+        'test-payload-hash',
+      );
+
+      expect($transaction).toHaveBeenCalledWith(expect.any(Function), {
+        timeout: 15_000,
+      });
+    },
+  );
+
   function subject(options?: {
     booking?: typeof booking | null;
     repeated?: typeof payment | null;
