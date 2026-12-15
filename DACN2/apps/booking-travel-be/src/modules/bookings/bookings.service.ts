@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -43,6 +44,7 @@ import {
 
 const MILLISECONDS_PER_DAY = 86_400_000;
 const DEFAULT_HOLD_TTL_SECONDS = 900;
+const BOOKING_CREATE_TRANSACTION_TIMEOUT_MS = 15_000;
 const QR_ELIGIBLE_STATUSES: BookingStatus[] = [BookingStatus.CONFIRMED];
 const CANCELLABLE_BOOKING_STATUSES: BookingStatus[] = [
   BookingStatus.PENDING_PAYMENT,
@@ -51,6 +53,8 @@ const CANCELLABLE_BOOKING_STATUSES: BookingStatus[] = [
 
 @Injectable()
 export class BookingsService {
+  private readonly logger = new Logger(BookingsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly authorization: AuthorizationService,
@@ -324,7 +328,8 @@ export class BookingsService {
       throw new BadRequestException('Ngày trả phòng phải sau ngày nhận phòng.');
     }
 
-    return this.prisma.$transaction(
+    const startedAt = performance.now();
+    const bookingTransaction = this.prisma.$transaction(
       async (transaction) => {
         const configuredTtl = Number(
           process.env.BOOKING_HOLD_TTL_SECONDS ?? DEFAULT_HOLD_TTL_SECONDS,
@@ -644,8 +649,21 @@ export class BookingsService {
           },
         });
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        timeout: BOOKING_CREATE_TRANSACTION_TIMEOUT_MS,
+      },
     );
+    return bookingTransaction.catch((error: unknown) => {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        this.logger.error({
+          event: 'booking.create.transaction_failed',
+          code: error.code,
+          elapsedMs: Math.round(performance.now() - startedAt),
+        });
+      }
+      throw error;
+    });
   }
 
   async quote(
