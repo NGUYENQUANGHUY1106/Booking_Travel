@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Logger,
 } from '@nestjs/common';
 import { BookingStatus, Prisma, RoomStatus, UserRole } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
@@ -115,12 +116,11 @@ describe('BookingsService', () => {
       roomInventoryOverride: { findMany: jest.fn().mockResolvedValue([]) },
       roomPricingRule: { findMany: jest.fn().mockResolvedValue(pricingRules) },
     };
-    const prisma = {
-      $transaction: jest.fn(
-        (callback: (client: typeof transaction) => unknown) =>
-          Promise.resolve(callback(transaction)),
-      ),
-    } as unknown as PrismaService;
+    const runTransaction = jest.fn(
+      (callback: (client: typeof transaction) => unknown) =>
+        Promise.resolve(callback(transaction)),
+    );
+    const prisma = { $transaction: runTransaction } as unknown as PrismaService;
 
     return {
       service: new BookingsService(
@@ -130,6 +130,7 @@ describe('BookingsService', () => {
         new PricingService(prisma),
       ),
       transaction,
+      runTransaction,
       createdBooking,
       book: async (bookingInput: typeof input) => {
         const rates = await new PricingService(prisma).loadRates(
@@ -179,9 +180,14 @@ describe('BookingsService', () => {
   }
 
   it('tính tổng tiền từ giá phòng trên server', async () => {
-    const { book, createdBooking, getCapturedData } = createSubject(1);
+    const { book, createdBooking, getCapturedData, runTransaction } =
+      createSubject(1);
 
     await expect(book(input)).resolves.toEqual(createdBooking);
+    expect(runTransaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      timeout: 15_000,
+    });
     const data = getCapturedData();
 
     expect(data.nights).toBe(3);
@@ -195,6 +201,31 @@ describe('BookingsService', () => {
     expect(data.roomNameSnapshot).toBe('Deluxe Sea View');
     expect(data.roomTypeSnapshot).toBe('DLX-SEA');
     expect(data.status).toBe(BookingStatus.CONFIRMED);
+  });
+
+  it('ghi mã và thời gian lỗi transaction khi tạo đơn', async () => {
+    const { book, runTransaction } = createSubject(0);
+    const error = new Prisma.PrismaClientKnownRequestError(
+      'Transaction not found.',
+      { code: 'P2028', clientVersion: '6.19.3' },
+    );
+    runTransaction.mockImplementationOnce(() => {
+      jest.advanceTimersByTime(5_100);
+      return Promise.reject(error);
+    });
+    const logger = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+
+    try {
+      await expect(book(input)).rejects.toBe(error);
+      expect(logger).toHaveBeenCalledWith({
+        event: 'booking.create.transaction_failed',
+        code: 'P2028',
+        elapsedMs: 5_100,
+      });
+      expect(runTransaction).toHaveBeenCalledTimes(1);
+    } finally {
+      logger.mockRestore();
+    }
   });
 
   it('từ chối ngày nhận phòng trong quá khứ trước khi mở transaction', async () => {
