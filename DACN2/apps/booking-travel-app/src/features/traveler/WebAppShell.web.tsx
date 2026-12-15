@@ -37,7 +37,7 @@ export function WebAppShell({ children }: PropsWithChildren) {
         </Link>
         {desktop ? <View accessibilityLabel="Điều hướng khách hàng" style={styles.nav}>
           {items.map((item) => <Link key={item.section} href={item.href as Href} asChild>
-            <ControlPressable accessibilityRole="link" accessibilityState={{ selected: active === item.section }} aria-current={active === item.section ? 'page' : undefined} style={[styles.navItem, active === item.section && styles.navActive]}>
+            <ControlPressable accessibilityRole="link" accessibilityState={{ selected: active === item.section }} aria-current={active === item.section ? 'page' : undefined} style={StyleSheet.flatten([styles.navItem, active === item.section && styles.navActive])}>
               <Text style={[styles.navText, active === item.section && styles.navTextActive]}>{t(item.label)}</Text>
             </ControlPressable>
           </Link>)}
