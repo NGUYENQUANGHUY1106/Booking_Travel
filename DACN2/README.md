@@ -164,11 +164,15 @@ Endpoint công khai: `POST /api/auth/login`.
 }
 ```
 
-Backend so khớp bcrypt hash, kiểm tra trạng thái tài khoản, lấy role từ database và trả access token ngắn hạn cùng refresh token dài hạn. Refresh token chỉ được lưu dưới dạng SHA-256 hash trong bảng `AuthSession`; client không được gửi role.n Tài khoản chưa xác minh, bị tạm khóa hoặc vô hiệu hóa sẽ bị từ chối.
+Backend so khớp bcrypt hash, kiểm tra trạng thái tài khoản, lấy role từ database và trả access token ngắn hạn cùng refresh token dài hạn. Bảng `AuthSession` lưu bản băm SHA-256 của refresh token. Quyền của tài khoản do backend xác định. Tài khoản chưa xác minh, bị khóa hoặc vô hiệu hóa không thể đăng nhập.
 
-Tài khoản seed local: `traveler@bookingtravel.vn / traveler123`, `owner@bookingtravel.vn / owner123`, và `admin@bookingtravel.vn / admin123`.
-Email: admin@bookingtravel.vn
-Mật khẩu: admin123
+Các tài khoản dưới đây dùng với database local sau khi chạy seed. Trên website production, đăng nhập bằng tài khoản đã được cấp cho môi trường đó.
+
+| Vai trò | Email mẫu | Mật khẩu mẫu |
+| --- | --- | --- |
+| Khách du lịch | `traveler@bookingtravel.vn` | `traveler123` |
+| Chủ khách sạn | `owner@bookingtravel.vn` | `owner123` |
+| Quản trị viên | `admin@bookingtravel.vn` | `admin123` |
 
 ## ST-AUTH-04 - Làm mới access token
 
