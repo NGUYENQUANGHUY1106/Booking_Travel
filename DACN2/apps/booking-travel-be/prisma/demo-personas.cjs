@@ -227,6 +227,13 @@ async function seed() {
   for (const hotel of HOTELS) {
     const target = path.join(MEDIA_DIR, `demopersona${hotel.key}cover`);
     fs.copyFileSync(path.join(ASSET_DIR, hotel.asset), target);
+    for (let index = 0; index < 2; index++) {
+      const roomTarget = path.join(
+        MEDIA_DIR,
+        `demopersona${hotel.key}room${index + 1}`,
+      );
+      fs.copyFileSync(path.join(ASSET_DIR, hotel.asset), roomTarget);
+    }
   }
 
   await prisma.$transaction(
@@ -411,6 +418,20 @@ async function seed() {
             basePrice: money(hotel.base + index * 250000),
             status: 'ACTIVE',
             amenities: hotel.amenities,
+          });
+          const roomMediaId = `demopersona${hotel.key}room${index + 1}`;
+          await safeUpsert(tx.hotelMedia, roomMediaId, {
+            hotelId,
+            roomId,
+            ownerId: OWNER,
+            objectKey: `demo-personas/${hotel.key}/room-${index + 1}.png`,
+            mimeType: 'image/png',
+            expectedSize: fs.statSync(path.join(MEDIA_DIR, roomMediaId)).size,
+            status: 'READY',
+            sortOrder: 0,
+            isCover: true,
+            verifiedAt: day(asOf, -44),
+            deletedAt: null,
           });
           await safeUpsert(
             tx.roomPricingRule,
@@ -819,8 +840,12 @@ async function verify(asOf) {
     if (
       h.ownerId !== OWNER ||
       h.rooms.length !== 2 ||
-      h.media.length < 1 ||
-      h.rooms.some((r) => r.hotelId !== h.id)
+      h.media.length !== 3 ||
+      h.rooms.some(
+        (r) =>
+          r.hotelId !== h.id ||
+          !h.media.some((m) => m.roomId === r.id && m.status === 'READY'),
+      )
     )
       throw new Error(`hotel graph invalid: ${h.id}`);
     for (const m of h.media)
@@ -937,6 +962,7 @@ async function verify(asOf) {
     }),
   };
   count(counts.rooms, 8, 'rooms');
+  count(counts.hotelMedia, 12, 'hotel and room media');
   count(counts.payments, 5, 'payments');
   count(counts.refunds, 1, 'refunds');
   count(counts.reviews, 1, 'reviews');

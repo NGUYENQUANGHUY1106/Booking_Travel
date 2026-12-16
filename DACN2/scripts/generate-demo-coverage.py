@@ -49,6 +49,38 @@ FIXTURES = {
     'ST-ADM-04': ('Admin hỗ trợ', 'HotelSubmission,HotelSubmissionAudit'),
     'ST-ADM-09': ('Admin hỗ trợ', 'OwnerPromotion'),
 }
+FIXTURE_IDS = {
+    'User': 'demo-personas-v1-user-a/b',
+    'UserPreference': 'demo-personas-v1-preference-a/b',
+    'HotelSearchHistory': 'demo-personas-v1-search-a/b',
+    'Hotel': 'demo-personas-v1-hotel-danang/hoian/hue',
+    'Room': 'demo-personas-v1-room-danang-1',
+    'RoomInventoryBlock': 'demo-personas-v1-block-danang',
+    'Wishlist': 'demo-personas-v1-wishlist-a/b',
+    'Booking': 'demo-personas-v1-booking-a-completed/b-future',
+    'Payment': 'demo-personas-v1-payment-a-completed',
+    'RefundRequest': 'demo-personas-v1-refund-b-refunded',
+    'Conversation': 'demo-personas-v1-conversation-a/b',
+    'Message': 'demo-personas-v1-message-a-question',
+    'UserNotification': 'demo-personas-v1-notification-a/b',
+    'Review': 'demo-personas-v1-review-a-completed',
+    'ReviewReply': 'demo-personas-v1-reply-a-completed',
+    'HotelOwnerApplication': 'demo-personas-v1-application-owner',
+    'HotelMedia': 'demopersonadanangcover',
+    'HotelSubmission': 'demo-personas-v1-submission-pending',
+    'RoomPricingRule': 'demo-personas-v1-price-danang-1',
+    'OwnerPromotion': 'demo-personas-v1-promotion-danang',
+}
+CODE_FILES = {
+    'ST-AUTH-03': 'src/modules/auth/auth.controller.ts',
+    'ST-AUTH-08': 'src/modules/bookings/bookings.controller.ts',
+    'ST-HTL-06': 'src/modules/hotels/hotels.controller.ts',
+    'ST-BKG-07': 'src/modules/bookings/bookings.controller.ts',
+    'ST-OWN-11': 'src/modules/bookings/owner-bookings.controller.ts',
+    'ST-ADM-01': 'src/modules/admin/admin-dashboard.controller.ts',
+    'ST-ADM-06': 'src/modules/bookings/admin-bookings.controller.ts',
+    'ST-ADM-07': 'src/modules/bookings/refunds.controller.ts',
+}
 
 with zipfile.ZipFile(SOURCE) as archive:
     xml = archive.read('word/document.xml').decode('utf-8')
@@ -70,8 +102,8 @@ lines = [
     'As-of và số bản ghi thực tế: `.local-media/demo-personas-manifest.json` sau khi seed.',
     'Chỉ `IMPLEMENTED_DEMO` là endpoint đã trả HTTP thành công trong kiểm thử local. `PARTIAL` có fixture thật nhưng chưa kiểm tra trọn UI/AC. `NOT_DEMOABLE` nghĩa là seed này chưa cung cấp bằng chứng, **không kết luận code chưa triển khai**.',
     'Các route mô tả điểm vào; màn con dùng dynamic route của Expo. Không có dữ liệu thời tiết, AI, push, OAuth hoặc cổng thanh toán thật được ngụy tạo.',
-    '', '| ID | Chức năng | Đánh giá | Entity / fixture | Tài khoản | Màn / bằng chứng | Điều kiện & hạn chế |',
-    '|---|---|---|---|---|---|---|',
+    '', '| ID | Chức năng | Đánh giá | Entity | Fixture ID | Tài khoản | Màn / bằng chứng | Mã nguồn đã đối chiếu | Điều kiện & hạn chế |',
+    '|---|---|---|---|---|---|---|---|---|',
 ]
 statuses = Counter()
 for key in sorted(titles, key=lambda k: (k.startswith('TK-'), k.split('-')[1], int(k.split('-')[-1]))):
@@ -79,19 +111,24 @@ for key in sorted(titles, key=lambda k: (k.startswith('TK-'), k.split('-')[1], i
         account, route, evidence = API_PASS[key]
         status, entity, condition = 'IMPLEMENTED_DEMO', 'Demo namespace: User/Hotel/Booking', 'API local PASS; UI chưa kiểm thử trên thiết bị.'
         display = f'{route}; {evidence}'
+        fixture = 'demo-personas-v1-*'
+        code = f'apps/booking-travel-be/{CODE_FILES[key]}'
     elif key in FIXTURES:
         account, entity = FIXTURES[key]
         status, condition = 'PARTIAL', 'Fixture có trong DB; luồng UI/AC chưa được xác nhận end-to-end.'
         display = {'OWN': '/hotel-owner', 'ADM': '/admin', 'USR': '/user/profile', 'HTL': '/user/search', 'BKG': '/user/bookings', 'COM': '/user/messages', 'REV': '/user/bookings', 'NTF': '/hotel-owner/notifications'}.get(key.split('-')[1], 'N/A')
+        fixture = FIXTURE_IDS.get(entity.split(',')[0], 'demo-personas-v1-*')
+        code = 'apps/booking-travel-be/prisma/demo-personas.cjs (fixture)'
     else:
         account, entity, display = 'N/A', 'N/A', 'N/A'
+        fixture, code = 'N/A', 'Chưa đối chiếu theo Story'
         status = 'NOT_DEMOABLE'
         condition = 'Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done.'
         if key.startswith('TK-'):
             condition = 'Task kỹ thuật: đối chiếu CI/build/backup/provider riêng; dữ liệu seed không chứng minh hoàn thành.'
     statuses[status] += 1
     name = titles[key].replace('|', '/').replace('`', '')
-    lines.append(f'| {key} | {name} | {status} | {entity} | {account} | {display} | {condition} |')
+    lines.append(f'| {key} | {name} | {status} | {entity} | {fixture} | {account} | {display} | {code} | {condition} |')
 
 assert len(lines) - 9 == 102, 'Coverage row count mismatch'
 lines += ['', f'**Tổng:** 90 Story + 12 Task; {dict(statuses)}.',

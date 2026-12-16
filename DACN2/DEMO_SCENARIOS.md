@@ -48,7 +48,7 @@ Các thông tin trên đã được kiểm tra qua `POST /api/auth/login` với 
 
 | Bước | Account | Entity liên kết | Màn/API | Điều kiện |
 |---|---|---|---|---|
-| Khám phá 3 hotel đã duyệt | USER A/B | `demo-personas-v1-hotel-danang`, `-hoian`, `-hue` | `/user/search`, `GET /api/hotels` | Hotel APPROVED + visible, mỗi hotel 2 loại phòng, ảnh local signed URL. |
+| Khám phá 3 hotel đã duyệt | USER A/B | `demo-personas-v1-hotel-danang`, `-hoian`, `-hue` | `/user/search`, `GET /api/hotels` | Hotel APPROVED + visible, mỗi hotel 2 loại phòng, ảnh local signed URL. Ảnh loại phòng dùng lại asset demo của hotel làm placeholder, không phải ảnh cơ sở thật. |
 | Hotel chờ duyệt | Owner/Admin | `demo-personas-v1-hotel-pending` | `/hotel-owner/hotels`, `/admin/hotels` | PENDING + hidden; User mở trực tiếp nhận 403. |
 | Chuyến đi đã xong | USER A | `DEMO-A-COMPLETED`, `DEMO-PAY-A-COMPLETED` | `/user/bookings`, `/hotel-owner/bookings` | 2 đêm quá khứ, pay-at-hotel đã thu trong ledger fixture, lịch sử CHECK_IN/CHECK_OUT. |
 | Review và phản hồi | USER A/Owner | `demo-personas-v1-review-a-completed`, `demo-personas-v1-reply-a-completed` | Booking detail, reviews | Review chỉ gắn booking COMPLETED; Hotel rating aggregate 5/1. |
@@ -63,7 +63,7 @@ Các thông tin trên đã được kiểm tra qua `POST /api/auth/login` với 
 ## Kết quả local đã kiểm tra (2026-12-16)
 
 - Migration: 91 migration áp dụng trên database demo trống.
-- Seed chạy 2 lần, verify cùng số lượng: 4 user, 4 hotel, 8 room, 5 booking, 5 payment, 1 refund, 1 review, 4 message, 3 notification.
+- Seed chạy 2 lần, verify cùng số lượng: 4 user, 4 hotel, 8 room, 12 ảnh hotel/phòng, 5 booking, 5 payment, 1 refund, 1 review, 4 message, 3 notification.
 - Đăng nhập: 4/4 thành công. API: Hotel đã duyệt 200, hotel chờ duyệt 403; booking USER A 200 và USER B mở booking A 403; Owner bookings 200, Admin bookings/refunds/dashboard 200; QR booking tương lai 200, invoice booking hoàn thành 200, review 200, conversations 200.
 - Ảnh bìa hotel public: signed local URL trả `image/png` HTTP 200.
 - Chưa kiểm thử thủ công trên Expo iPhone/Android; không đánh dấu UI/AI/provider hay 90 Story là đã PASS. Ma trận chỉ ghi PASS cho endpoint đã đo.
