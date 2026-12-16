@@ -44,6 +44,24 @@ Các email thuộc miền hư cấu `example.com`; không gửi thư thật. 12 
 
 Ngoài ra có một hồ sơ chờ duyệt tại Đà Nẵng với hai phòng, không hiện trong tìm kiếm công khai. 60 booking khách phụ rolling qua khoảng năm tháng, mỗi khách sạn có mô tả/tiện nghi/giá và ba ảnh riêng. 36 JPEG được tạo tổng hợp; nguồn và cách dùng ở `apps/booking-travel-be/prisma/demo-personas-media/README.md`. Hotel pending dùng lại bộ ảnh Đà Nẵng và bị ẩn khỏi public.
 
+Đối chiếu trực tiếp từ database demo sau seed v3 (`Hotel` cùng số `Room`, `Booking`, `Review` liên kết):
+
+| Địa phương | Hotel public | Hotel chờ duyệt | Phòng | Booking | Review |
+|---|---:|---:|---:|---:|---:|
+| Hà Nội | 1 | 0 | 2 | 5 | 3 |
+| Hạ Long | 1 | 0 | 2 | 5 | 2 |
+| Ninh Bình | 1 | 0 | 2 | 5 | 3 |
+| Sa Pa | 1 | 0 | 2 | 5 | 2 |
+| Đà Nẵng | 1 | 1 | 4 | 8 | 4 |
+| Hội An | 1 | 0 | 2 | 7 | 3 |
+| Huế | 1 | 0 | 2 | 7 | 4 |
+| Quy Nhơn | 1 | 0 | 2 | 5 | 2 |
+| Nha Trang | 1 | 0 | 2 | 5 | 3 |
+| Đà Lạt | 1 | 0 | 2 | 5 | 2 |
+| TP. Hồ Chí Minh | 1 | 0 | 2 | 5 | 3 |
+| Cần Thơ | 1 | 0 | 2 | 5 | 2 |
+| **Tổng** | **12** | **1** | **26** | **67** | **33** |
+
 | Entity | Seed v2 | Seed v3 |
 |---|---:|---:|
 | Account | 4 | 18 (3 chính, 1 Admin, 14 phụ) |
