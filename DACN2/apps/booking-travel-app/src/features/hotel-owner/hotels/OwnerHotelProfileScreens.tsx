@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal } from '@/components/feedback';
 import { AppState, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SvgUri } from 'react-native-svg';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { invalidateOwnerDashboard } from '../dashboard/model';
 
 import { FieldCard, InfoCard, OwnerButton, OwnerScaffold, StatusPanel } from '../components/owner-ui';
@@ -103,6 +103,60 @@ function BackLink({ onPress }: { onPress: () => void }) {
   return <Pressable accessibilityRole="button" onPress={onPress} style={styles.back}><Text style={styles.backText}>‹  Quay lại</Text></Pressable>;
 }
 
+const starRatings = [0, 1, 2, 3, 4, 5];
+const starRatingLabel = (rating: number) => rating === 0 ? 'Chưa xếp hạng' : `${rating} sao`;
+
+function HotelStarRating({ hotel, userId }: { hotel: OwnerHotelProfile; userId: string }) {
+  const queryClient = useQueryClient();
+  const [selection, setSelection] = useState<{ rating: number; version: number }>();
+  const profileKey = ownerHotelKey(userId, hotel.id);
+  const editable = ['DRAFT', 'REJECTED', 'APPROVED'].includes(hotel.status);
+  const save = useMutation({
+    mutationFn: ({ rating, version }: { rating: number; version: number }) =>
+      ownerHotelApi.updateStarRating(hotel.id, version, rating),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(profileKey, updated);
+      setSelection(undefined);
+      const keys = [
+        ownerHotelListKey(userId),
+        ['public-hotel', hotel.id], ['public-hotel-discovery'], ['public-hotels'],
+        ['hotel-stay-search'], ['hotel-map-search'], ['nearby-hotel-search'], ['hotel-comparison'],
+      ];
+      return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+    },
+    onError: async (error) => {
+      if (isAxiosError(error) && error.response?.status === 409) {
+        setSelection(undefined);
+        await queryClient.invalidateQueries({ queryKey: profileKey });
+      }
+    },
+  });
+  const currentRating = hotel.starRating ?? 0;
+  const selectedRating = selection?.rating ?? currentRating;
+  const conflict = isAxiosError(save.error) && save.error.response?.status === 409;
+
+  return <InfoCard>
+    <Text style={styles.title}>Hạng sao</Text>
+    <Text style={styles.muted}>Hiện tại · {starRatingLabel(currentRating)}</Text>
+    {editable ? <>
+      <View accessibilityLabel="Chọn hạng sao" accessibilityRole="radiogroup" style={styles.starOptions}>
+        {starRatings.map((rating) => {
+          const checked = selectedRating === rating;
+          return <ControlPressable key={rating} accessibilityRole="radio" accessibilityState={{ checked, disabled: save.isPending }} disabled={save.isPending} onPress={() => {
+            save.reset();
+            setSelection({ rating, version: hotel.profileVersion });
+          }} style={[styles.starOption, checked && styles.typeTileSelected]}>
+            <Text style={[styles.typeLabel, checked && styles.typeLabelSelected]}>{starRatingLabel(rating)}</Text>
+          </ControlPressable>;
+        })}
+      </View>
+      <OwnerButton secondary label={save.isPending ? 'Đang lưu...' : 'Lưu hạng sao'} disabled={save.isPending || !selection || selectedRating === currentRating} onPress={() => { if (selection) save.mutate(selection); }} />
+      {save.isSuccess ? <Text accessibilityLiveRegion="polite" style={styles.done}>Đã lưu hạng sao.</Text> : null}
+      {save.isError ? <Text accessibilityLiveRegion="polite" style={styles.error}>{conflict ? 'Hồ sơ đã thay đổi. Hãy kiểm tra hạng sao hiện tại rồi chọn lại.' : 'Chưa lưu được hạng sao. Vui lòng thử lại.'}</Text> : null}
+    </> : null}
+  </InfoCard>;
+}
+
 export function HotelDetailScreen({ hotelId }: { hotelId?: string }) {
   const session = useOwnerSession();
   const queryClient = useQueryClient();
@@ -150,6 +204,7 @@ export function HotelDetailScreen({ hotelId }: { hotelId?: string }) {
       {profile.isError ? <ErrorPanel message="Không thể tải hồ sơ chỗ ở này." retry={() => void profile.refetch()} /> : null}
       {hotel ? <>
         <HotelPreview hotel={hotel} onImageError={() => void profile.refetch()} />
+        {session ? <HotelStarRating key={`${session.userId}:${hotel.id}`} hotel={hotel} userId={session.userId} /> : null}
         <HotelGallery images={hotel.gallery} onExpired={() => void profile.refetch()} />
         {hotel.latestRestriction ? <InfoCard><Text style={styles.title}>{hotel.latestRestriction.action === 'RESTORE' ? 'Khách sạn đã được khôi phục' : hotel.latestRestriction.action === 'HIDE' ? 'Khách sạn đang được ẩn' : 'Khách sạn bị đình chỉ'}</Text><Text style={styles.muted}>Lý do từ Admin: {hotel.latestRestriction.reason}</Text><Text style={styles.muted}>{hotel.latestRestriction.futureBookingCount} booking cần theo dõi sau quyết định này.</Text></InfoCard> : null}
         <View style={styles.visibilityRow}><Text style={hotel.status === 'APPROVED' && hotel.isVisible ? styles.visibleStatus : hotel.status === 'REJECTED' || hotel.status === 'SUSPENDED' ? styles.blockedStatus : styles.pending}>● {hotel.status === 'APPROVED' && !hotel.isVisible ? 'Đã duyệt · Đang ẩn' : statusText[hotel.status]}</Text><Text style={styles.typeChip}>{hotelTypes.find((item) => item.value === hotel.accommodationType)?.label ?? 'Chưa xác định'}</Text></View>
@@ -364,6 +419,8 @@ const styles = StyleSheet.create({
   typeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingTop: 4 },
   typeTile: { flexBasis: '47%', flexGrow: 1, minHeight: 70, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12, borderWidth: 1, borderColor: ownerColors.border, backgroundColor: ownerColors.surface },
   typeTileSelected: { borderColor: ownerColors.primary, backgroundColor: ownerColors.primarySoft },
+  starOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  starOption: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: ownerColors.border, backgroundColor: ownerColors.surface },
   typeLabel: { color: ownerColors.text, fontSize: 13, fontWeight: '600' },
   typeLabelSelected: { color: ownerColors.primaryDark },
   saveCard: { backgroundColor: ownerColors.surface, borderRadius: 12, padding: 14, gap: 6 },

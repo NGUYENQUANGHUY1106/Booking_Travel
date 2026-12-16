@@ -79,6 +79,17 @@ export class UpdateApprovedRefundRulesDto {
   refundRules!: RefundRuleDto[];
 }
 
+export class UpdateHotelStarRatingDto {
+  @IsInt()
+  @Min(1)
+  expectedVersion!: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(5)
+  starRating!: number;
+}
+
 export class UpdateOwnerHotelProfileDto {
   @IsInt()
   @Min(1)

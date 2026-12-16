@@ -20,6 +20,7 @@ import { UpdateHotelDto } from './dto/update-hotel.dto';
 import {
   CreateOwnerHotelDraftDto,
   UpdateApprovedRefundRulesDto,
+  UpdateHotelStarRatingDto,
   UpdateOwnerHotelProfileDto,
 } from './dto/owner-hotel-profile.dto';
 import { HotelMediaService } from './hotel-media.service';
@@ -1168,6 +1169,34 @@ export class HotelsService {
       }
       throw error;
     }
+  }
+
+  async updateOwnerStarRating(
+    id: string,
+    user: AuthenticatedUser,
+    input: UpdateHotelStarRatingDto,
+  ) {
+    await this.authorization.assertHotelOwner(id, user);
+    const updated = await this.prisma.hotel.updateMany({
+      where: {
+        id,
+        ownerId: user.id,
+        deletedAt: null,
+        profileVersion: input.expectedVersion,
+        status: {
+          in: [HotelStatus.DRAFT, HotelStatus.REJECTED, HotelStatus.APPROVED],
+        },
+      },
+      data: {
+        starRating: input.starRating,
+        profileVersion: { increment: 1 },
+      },
+    });
+    if (!updated.count)
+      throw new ConflictException(
+        'Hồ sơ đã thay đổi hoặc chưa cho phép sửa hạng sao. Hãy tải lại.',
+      );
+    return this.getOwnerProfile(id, user);
   }
 
   async updateApprovedRefundRules(

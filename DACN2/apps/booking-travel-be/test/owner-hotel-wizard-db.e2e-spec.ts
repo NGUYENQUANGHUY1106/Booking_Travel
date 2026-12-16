@@ -1100,9 +1100,57 @@ describeWithDatabase('ST-OWN-04 five-step owner hotel wizard', () => {
     expect(
       reviewQueueBody(afterApproval).items.some((row) => row.id === next.id),
     ).toBe(false);
+    const ownerProfile = profileBody(
+      await request(server)
+        .get(`/api/owner/hotels/${hotelId}`)
+        .set('Authorization', ownerA)
+        .expect(200),
+    );
+    const ratingPath = `/api/owner/hotels/${hotelId}/star-rating`;
+    const ratingChange = {
+      starRating: 5,
+      expectedVersion: ownerProfile.profileVersion,
+    };
+    await request(server)
+      .patch(ratingPath)
+      .set('Authorization', ownerB)
+      .send(ratingChange)
+      .expect(403);
+    await request(server)
+      .patch(ratingPath)
+      .set('Authorization', ownerA)
+      .send({ ...ratingChange, starRating: 6 })
+      .expect(400);
+    const cleared = await request(server)
+      .patch(ratingPath)
+      .set('Authorization', ownerA)
+      .send({ ...ratingChange, starRating: 0 })
+      .expect(200);
+    expect((cleared.body as { starRating: number }).starRating).toBe(0);
+    await request(server)
+      .patch(ratingPath)
+      .set('Authorization', ownerA)
+      .send(ratingChange)
+      .expect(409);
+    const rated = await request(server)
+      .patch(ratingPath)
+      .set('Authorization', ownerA)
+      .send({
+        ...ratingChange,
+        expectedVersion: profileBody(cleared).profileVersion,
+      })
+      .expect(200);
+    expect(rated.body).toMatchObject({ status: 'APPROVED', starRating: 5 });
+    const reopened = await request(server)
+      .get(`/api/owner/hotels/${hotelId}`)
+      .set('Authorization', ownerA)
+      .expect(200);
+    expect((reopened.body as { starRating: number }).starRating).toBe(5);
+
     const publicHotel = await request(server)
       .get(`/api/hotels/${hotelId}`)
       .expect(200);
+    expect((publicHotel.body as { starRating: number }).starRating).toBe(5);
     const approved = publicHotel.body as {
       gallery: { id: string; isCover: boolean; url: string }[];
       rooms: { id: string; images: { id: string; url: string }[] }[];
