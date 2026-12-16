@@ -27,7 +27,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas-smoke.
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -Action web
 ```
 
-Ứng dụng mở trên cổng Expo báo trong terminal (thường `http://localhost:8081`). API demo chạy `http://localhost:3012/api`. Trên điện thoại cần thay `localhost` trong `EXPO_PUBLIC_API_BASE_URL` bằng IPv4 LAN của máy chủ và kết nối cùng mạng; script `web` chỉ cấu hình cho trình duyệt trên máy local.
+Để đăng nhập bộ tài khoản demo trên điện thoại, giữ API demo ở bước 3 đang chạy và dùng terminal khác chạy Expo với IPv4 LAN hiện tại của máy tính:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -Action mobile -LanIp 192.168.1.145
+```
+
+Thay `192.168.1.145` bằng IP máy tính nếu mạng đã đổi; điện thoại phải truy cập được cổng `3012`. Ứng dụng mở trên cổng Expo báo trong terminal (thường `http://localhost:8081`). API demo chạy cổng `3012`. Lệnh thường `npm.cmd run dev:mobile` đọc `DACN2/.env` và hiện trỏ đến API cổng `3000`/database chính, nên không dùng để đăng nhập các tài khoản demo. Script `web` chỉ cấu hình cho trình duyệt trên máy local. Dừng Expo cũ trước khi quét QR mới để tránh mở nhầm bản đang chạy.
 
 Password ba nhân vật đã thống nhất được lưu tại `DACN2/.env.demo.personas` (Git ignore); password Admin hỗ trợ được tạo ngẫu nhiên. Tất cả được hash bằng `bcryptjs` 12 rounds. **Không commit/chụp ảnh/đưa file này lên PR.** Trên máy tạo demo, file được cấp quyền đọc cho tài khoản Windows `NITRO 5`. Người cần xem dùng `Get-Content .env.demo.personas` ở máy local. Trên máy khác, tạo file này với đủ bốn biến password trước khi chạy seed để dùng cùng mật khẩu demo; nếu không có file, seed sẽ sinh mật khẩu ngẫu nhiên. Seed lần sau dùng lại các password trong file đó; nếu làm mất file thì phải cấp/reset password lại trong database demo. Chỉ dùng trong môi trường local này; xóa database demo và file secret sau buổi trình bày.
 

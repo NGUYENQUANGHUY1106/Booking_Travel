@@ -1,7 +1,8 @@
 param(
-  [ValidateSet('migrate', 'dry-run', 'seed', 'verify', 'api', 'web')]
+  [ValidateSet('migrate', 'dry-run', 'seed', 'verify', 'api', 'web', 'mobile')]
   [string]$Action = 'dry-run',
-  [string]$AsOfDate = ''
+  [string]$AsOfDate = '',
+  [string]$LanIp = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,6 +36,18 @@ try {
     $env:EXPO_PUBLIC_SOCKET_URL = 'http://localhost:3012'
     npm.cmd run web
     if ($LASTEXITCODE -ne 0) { throw 'Demo web failed' }
+  } elseif ($Action -eq 'mobile') {
+    $parsedIp = $null
+    if (-not [System.Net.IPAddress]::TryParse($LanIp, [ref]$parsedIp) -or
+        $parsedIp.AddressFamily -ne [System.Net.Sockets.AddressFamily]::InterNetwork -or
+        [System.Net.IPAddress]::IsLoopback($parsedIp)) {
+      throw 'Mobile demo requires -LanIp with the computer LAN IPv4 address'
+    }
+    $env:EXPO_PUBLIC_API_BASE_URL = "http://${LanIp}:3012/api"
+    $env:EXPO_PUBLIC_SOCKET_URL = "http://${LanIp}:3012"
+    Write-Output "Demo Expo API: $env:EXPO_PUBLIC_API_BASE_URL"
+    npm.cmd run dev:mobile
+    if ($LASTEXITCODE -ne 0) { throw 'Demo mobile failed' }
   } else {
     node apps/booking-travel-be/prisma/demo-personas.cjs "--$Action"
     if ($LASTEXITCODE -ne 0) { throw "Demo $Action failed" }
