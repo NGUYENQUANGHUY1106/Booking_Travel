@@ -23,6 +23,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -A
 
 Expo mobile dùng `-Action mobile -LanIp <IPv4-LAN>` khi điện thoại truy cập được API cổng 3012. Dừng Expo cũ trước khi quét QR. Có thể cố định ngày bằng `-AsOfDate 2026-12-16` cho seed và verify. Manifest ở `.local-media/demo-personas-manifest.json` (Git ignore).
 
+## Bàn giao sau khi PR #107 và #108 được merge
+
+PR #107 bổ sung điều hướng web, bước ảnh phòng và `knowledge-seed.json` được backend đọc từ mã nguồn; không có bước import knowledge vào PostgreSQL riêng. PR #108 bổ sung seed demo và ảnh tổng hợp. Hai PR không sửa trùng file tại thời điểm bàn giao, nhưng người merge cần kiểm tra lại CI của `develop` sau từng lần merge.
+
+Git chỉ chuyển mã nguồn và 36 ảnh trong PR #108. Database PostgreSQL, file `.env`, `.env.demo.personas` và thư mục `.local-media` trên máy này bị Git ignore. Vì vậy, `git pull` và `npm.cmd run db:setup` trên máy khác **không** tạo bộ dữ liệu này. Có hai cách bàn giao:
+
+1. **Tái tạo từ seed (khuyến nghị):** sau khi cả hai PR đã được merge vào `develop`, chạy `git switch develop`, `git pull --ff-only origin develop`, rồi vào `DACN2` chạy `npm.cmd install`. Cấu hình `.env` cho PostgreSQL local và tạo database trống tên chính xác `booking_travel_demo_personas` bằng pgAdmin. Chuyển riêng file `.env.demo.personas` qua kênh kín nếu cần giữ nguyên bốn mật khẩu; không đưa file đó vào Git, PR hoặc ảnh chụp. Chạy các lệnh sau từ `DACN2`:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -Action migrate
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -Action dry-run -AsOfDate 2026-12-16
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -Action seed -AsOfDate 2026-12-16
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -Action verify -AsOfDate 2026-12-16
+   ```
+
+   Cùng ngày `AsOfDate` giữ các ngày booking và ID ổn định. Nếu không chuyển secret file, script tạo mật khẩu ngẫu nhiên mới cho người nhận; không thể dùng mật khẩu trên máy này. Seed chỉ nhận database demo local, không chạy vào `booking_travel` thông thường. Sau seed, mở API bằng `-Action api` và chạy `scripts/demo-personas-smoke.ps1` để đối chiếu quyền, ảnh và số liệu.
+
+2. **Chuyển đúng snapshot local, gồm cả thay đổi thủ công:** chuyển riêng file nén `.local-media/demo-personas-rich-2026-12-16-private.zip` trên máy nguồn qua kênh kín; file này bị Git ignore, không nằm trong PR. Giải nén, dùng pgAdmin Restore để khôi phục `.pgdump` vào **database trống** `booking_travel_demo_personas`, rồi chép thư mục `demo-personas` vào `DACN2/.local-media/demo-personas` trên máy nhận. Chuyển `.env.demo.personas` riêng nếu sau này sẽ chạy seed lại với cùng mật khẩu. Không restore lên database `booking_travel` đang dùng và không dùng tùy chọn xóa schema của database khác. Snapshot là bản chụp tại 2026-12-16; các thao tác phát sinh sau thời điểm đó sẽ không có trong file.
+
+Ở cả hai cách, chạy app ở chế độ API với cùng DB demo; tài khoản Admin mock `admin@bookingtravel.vn` không truy cập dữ liệu này. Không đưa dump hoặc secret vào commit: dump chứa toàn bộ nội dung và hash mật khẩu của DB demo. Các ảnh trong PR #108 sẽ được seed tự chép vào thư mục local; cách restore snapshot cần chép thư mục media như trên.
+
 Password được giữ trong `.env.demo.personas` (Git ignore), không in vào log hoặc PR. Trên máy đã seed, đọc file này trực tiếp khi cần đăng nhập. Trên máy khác, chuẩn bị bốn biến password trong file đó trước khi seed; nếu không có file, script tạo secret ngẫu nhiên. Ba tài khoản chính giữ nguyên ID và mật khẩu của seed v2. Email cũ không còn đăng nhập được sau khi cập nhật. Khi không cần trình bày nữa, xóa database và file secret riêng bằng thao tác có kiểm tra tên; **không xóa database `booking_travel`**.
 
 | Vai trò | Tên | Email mới | Email v2 | ID không đổi | Password |
