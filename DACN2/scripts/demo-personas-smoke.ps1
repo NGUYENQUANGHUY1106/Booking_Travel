@@ -8,16 +8,17 @@ Get-Content -LiteralPath (Join-Path $root '.env.demo.personas') | ForEach-Object
   $secrets[$parts[0]] = $parts[1]
 }
 $actors = @(
-  @('USER_A', 'demo.user.a@example.com', 'DEMO_USER_A_PASSWORD', 'USER'),
-  @('USER_B', 'demo.user.b@example.com', 'DEMO_USER_B_PASSWORD', 'USER'),
-  @('OWNER', 'demo.owner.a@example.com', 'DEMO_OWNER_PASSWORD', 'HOTEL_OWNER'),
-  @('ADMIN', 'demo.admin@example.com', 'DEMO_ADMIN_PASSWORD', 'ADMIN')
+  @('USER_A', 'mai.chi.phuoc.demo@example.com', 'DEMO_USER_A_PASSWORD', 'USER', 'demo-personas-v1-user-mai-chi-phuoc'),
+  @('USER_B', 'nguyen.quang.huy.demo@example.com', 'DEMO_USER_B_PASSWORD', 'USER', 'demo-personas-v1-user-nguyen-quang-huy'),
+  @('OWNER', 'tran.minh.quan.demo@example.com', 'DEMO_OWNER_PASSWORD', 'HOTEL_OWNER', 'demo-personas-v1-user-tran-minh-quan'),
+  @('ADMIN', 'demo.admin@example.com', 'DEMO_ADMIN_PASSWORD', 'ADMIN', 'demo-personas-v1-user-admin')
 )
 $tokens = @{}
 foreach ($actor in $actors) {
   $body = @{ identifier = $actor[1]; password = $secrets[$actor[2]] } | ConvertTo-Json -Compress
   $result = Invoke-RestMethod -Uri "$BaseUrl/api/auth/login" -Method Post -ContentType 'application/json' -Body $body
   if ($result.user.role -ne $actor[3]) { throw "Wrong role for $($actor[0])" }
+  if ($result.user.id -ne $actor[4]) { throw "Wrong identity for $($actor[0])" }
   $token = if ($result.accessToken) { $result.accessToken } else { $result.tokens.accessToken }
   if (-not $token) { throw "Missing token for $($actor[0])" }
   $tokens[$actor[0]] = $token

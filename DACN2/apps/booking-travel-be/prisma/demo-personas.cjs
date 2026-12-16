@@ -5,7 +5,7 @@ const { randomBytes } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const VERSION = 1;
+const VERSION = 2;
 const PREFIX = 'demo-personas-v1';
 const prisma = new PrismaClient();
 const ROOT = path.resolve(__dirname, '../../..');
@@ -25,10 +25,15 @@ const date = (value) => new Date(`${value}T00:00:00.000Z`);
 const day = (base, offset) => new Date(base.getTime() + offset * 86400000);
 const iso = (value) => value.toISOString().slice(0, 10);
 const money = (value) => String(value);
-const A = ids('user', 'a');
-const B = ids('user', 'b');
-const OWNER = ids('user', 'owner');
+const A = ids('user', 'mai-chi-phuoc');
+const B = ids('user', 'nguyen-quang-huy');
+const OWNER = ids('user', 'tran-minh-quan');
 const ADMIN = ids('user', 'admin');
+const PERSONAS = {
+  A: { email: 'mai.chi.phuoc.demo@example.com', name: 'Mai Chí Phước' },
+  B: { email: 'nguyen.quang.huy.demo@example.com', name: 'Nguyễn Quang Huy' },
+  OWNER: { email: 'tran.minh.quan.demo@example.com', name: 'Trần Minh Quân' },
+};
 const HOTELS = [
   {
     key: 'danang',
@@ -173,30 +178,50 @@ async function safeUpsert(model, id, data) {
   return model.upsert({ where: { id }, create: { id, ...data }, update: data });
 }
 
+async function migrateLegacyUserIds() {
+  const legacyUsers = [
+    [ids('user', 'a'), A, 'demo.user.a@example.com', 'USER'],
+    [ids('user', 'b'), B, 'demo.user.b@example.com', 'USER'],
+    [ids('user', 'owner'), OWNER, 'demo.owner.a@example.com', 'HOTEL_OWNER'],
+  ];
+  await prisma.$transaction(async (tx) => {
+    for (const [oldId, newId, oldEmail, role] of legacyUsers) {
+      const oldUser = await tx.user.findUnique({ where: { id: oldId } });
+      if (!oldUser) continue;
+      if (oldUser.email !== oldEmail || oldUser.role !== role)
+        throw new Error(`Unexpected legacy demo account: ${oldId}`);
+      if (await tx.user.findUnique({ where: { id: newId } }))
+        throw new Error(`Both legacy and new demo accounts exist: ${oldId}`);
+      await tx.user.update({ where: { id: oldId }, data: { id: newId } });
+    }
+  });
+}
+
 async function seed() {
   const asOf = asOfDate();
   const pw = credentials(true);
+  await migrateLegacyUserIds();
   const users = [
     [
       A,
-      'demo.user.a@example.com',
-      'Demo Khách A',
+      PERSONAS.A.email,
+      PERSONAS.A.name,
       'USER',
       pw.DEMO_USER_A_PASSWORD,
       '0900000101',
     ],
     [
       B,
-      'demo.user.b@example.com',
-      'Demo Khách B',
+      PERSONAS.B.email,
+      PERSONAS.B.name,
       'USER',
       pw.DEMO_USER_B_PASSWORD,
       '0900000102',
     ],
     [
       OWNER,
-      'demo.owner.a@example.com',
-      'Demo Chủ khách sạn A',
+      PERSONAS.OWNER.email,
+      PERSONAS.OWNER.name,
       'HOTEL_OWNER',
       pw.DEMO_OWNER_PASSWORD,
       '0900000103',
@@ -275,7 +300,7 @@ async function seed() {
         revision: 1,
         businessName: '[DEMO] Cụm chỗ ở miền Trung',
         businessAddress: '24 Võ Nguyên Giáp, Đà Nẵng',
-        representativeName: 'Demo Chủ khách sạn A',
+        representativeName: PERSONAS.OWNER.name,
         businessPhone: '0900000103',
         accommodationType: 'HOTEL',
         submittedAt: day(asOf, -60),
@@ -337,7 +362,7 @@ async function seed() {
           latitude: hotel.lat,
           longitude: hotel.lng,
           accommodationType: hotel.type,
-          contactEmail: 'demo.owner.a@example.com',
+          contactEmail: PERSONAS.OWNER.email,
           contactPhone: '0900000103',
           checkInTime: '14:00',
           checkOutTime: '12:00',
@@ -565,11 +590,8 @@ async function seed() {
           checkOutTimeSnapshot: '12:00',
           status: b.status,
           paymentMethod: b.method,
-          guestName: b.user === A ? 'Demo Khách A' : 'Demo Khách B',
-          guestEmail:
-            b.user === A
-              ? 'demo.user.a@example.com'
-              : 'demo.user.b@example.com',
+          guestName: b.user === A ? PERSONAS.A.name : PERSONAS.B.name,
+          guestEmail: b.user === A ? PERSONAS.A.email : PERSONAS.B.email,
           guestPhone: b.user === A ? '0900000101' : '0900000102',
           createdAt: day(asOf, b.start < 0 ? b.start - 8 : -3),
           cancelledAt: b.status === 'CANCELLED' ? day(asOf, -1) : null,
@@ -637,8 +659,8 @@ async function seed() {
         checkOutTimeSnapshot: '12:00',
         status: 'REFUNDED',
         paymentMethod: 'SIMULATOR',
-        guestName: 'Demo Khách B',
-        guestEmail: 'demo.user.b@example.com',
+        guestName: PERSONAS.B.name,
+        guestEmail: PERSONAS.B.email,
         guestPhone: '0900000102',
         cancelledAt: day(asOf, -1),
         cancellationReason: 'Đổi lịch demo',
@@ -809,7 +831,7 @@ async function seed() {
 async function verify(asOf) {
   const users = await prisma.user.findMany({
     where: { id: { startsWith: PREFIX } },
-    select: { id: true, role: true, status: true, isActive: true },
+    select: { id: true, email: true, fullName: true, role: true, status: true, isActive: true },
   });
   const hotels = await prisma.hotel.findMany({
     where: { id: { startsWith: PREFIX } },
@@ -824,6 +846,21 @@ async function verify(asOf) {
       throw new Error(`${name}: expected ${expected}, got ${actual}`);
   };
   count(users.length, 4, 'users');
+  for (const [id, email, fullName, role] of [
+    [A, PERSONAS.A.email, PERSONAS.A.name, 'USER'],
+    [B, PERSONAS.B.email, PERSONAS.B.name, 'USER'],
+    [OWNER, PERSONAS.OWNER.email, PERSONAS.OWNER.name, 'HOTEL_OWNER'],
+  ]) {
+    const user = users.find((item) => item.id === id);
+    if (!user || user.email !== email || user.fullName !== fullName || user.role !== role)
+      throw new Error(`demo persona invalid: ${id}`);
+  }
+  const ownerApplication = await prisma.hotelOwnerApplication.findUnique({
+    where: { id: ids('application', 'owner') },
+    select: { userId: true, representativeName: true },
+  });
+  if (ownerApplication?.userId !== OWNER || ownerApplication.representativeName !== PERSONAS.OWNER.name)
+    throw new Error('owner application persona invalid');
   count(hotels.length, 4, 'hotels');
   count(bookings.length, 5, 'bookings');
   count(
@@ -839,6 +876,7 @@ async function verify(asOf) {
   for (const h of hotels) {
     if (
       h.ownerId !== OWNER ||
+      h.contactEmail !== PERSONAS.OWNER.email ||
       h.rooms.length !== 2 ||
       h.media.length !== 3 ||
       h.rooms.some(
@@ -855,6 +893,8 @@ async function verify(asOf) {
   for (const b of bookings) {
     if (
       ![A, B].includes(b.userId) ||
+      b.guestName !== (b.userId === A ? PERSONAS.A.name : PERSONAS.B.name) ||
+      b.guestEmail !== (b.userId === A ? PERSONAS.A.email : PERSONAS.B.email) ||
       b.hotel.ownerId !== OWNER ||
       b.hotelId !== b.room.hotelId ||
       b.checkIn >= b.checkOut ||

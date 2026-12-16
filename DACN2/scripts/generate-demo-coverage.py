@@ -50,7 +50,7 @@ FIXTURES = {
     'ST-ADM-09': ('Admin hỗ trợ', 'OwnerPromotion'),
 }
 FIXTURE_IDS = {
-    'User': 'demo-personas-v1-user-a/b',
+    'User': 'demo-personas-v1-user-mai-chi-phuoc/nguyen-quang-huy',
     'UserPreference': 'demo-personas-v1-preference-a/b',
     'HotelSearchHistory': 'demo-personas-v1-search-a/b',
     'Hotel': 'demo-personas-v1-hotel-danang/hoian/hue',

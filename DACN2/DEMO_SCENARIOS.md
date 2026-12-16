@@ -1,6 +1,6 @@
 # Demo ba nhân vật liên kết
 
-Seed version `1`, namespace `demo-personas-v1`, múi giờ nghiệp vụ `Asia/Ho_Chi_Minh`. Chỉ chạy trên PostgreSQL **local** với database chính xác `booking_travel_demo_personas`. Script từ chối các host/database khác. Database `booking_travel` hiện có không bị sửa.
+Seed version `2`, namespace `demo-personas-v1`, múi giờ nghiệp vụ `Asia/Ho_Chi_Minh`. Chỉ chạy trên PostgreSQL **local** với database chính xác `booking_travel_demo_personas`. Script từ chối các host/database khác. Database `booking_travel` hiện có không bị sửa.
 
 ## Thiết lập và chạy lại
 
@@ -29,17 +29,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -A
 
 Ứng dụng mở trên cổng Expo báo trong terminal (thường `http://localhost:8081`). API demo chạy `http://localhost:3012/api`. Trên điện thoại cần thay `localhost` trong `EXPO_PUBLIC_API_BASE_URL` bằng IPv4 LAN của máy chủ và kết nối cùng mạng; script `web` chỉ cấu hình cho trình duyệt trên máy local.
 
-Password được tạo ngẫu nhiên một lần tại `DACN2/.env.demo.personas` (Git ignore) và được dùng để hash bằng `bcryptjs` 12 rounds. **Không commit/chụp ảnh/đưa file này lên PR.** Trên máy tạo demo, file được cấp quyền đọc cho tài khoản Windows `NITRO 5`. Người cần xem dùng `Get-Content .env.demo.personas` ở máy local. Seed lần sau dùng lại các password đó; nếu làm mất file thì phải cấp/reset password lại trong database demo, không chạy lại mù vì sẽ sinh mật khẩu mới. Chỉ dùng trong môi trường local này; xóa database demo và file secret sau buổi trình bày.
+Password ba nhân vật đã thống nhất được lưu tại `DACN2/.env.demo.personas` (Git ignore); password Admin hỗ trợ được tạo ngẫu nhiên. Tất cả được hash bằng `bcryptjs` 12 rounds. **Không commit/chụp ảnh/đưa file này lên PR.** Trên máy tạo demo, file được cấp quyền đọc cho tài khoản Windows `NITRO 5`. Người cần xem dùng `Get-Content .env.demo.personas` ở máy local. Trên máy khác, tạo file này với đủ bốn biến password trước khi chạy seed để dùng cùng mật khẩu demo; nếu không có file, seed sẽ sinh mật khẩu ngẫu nhiên. Seed lần sau dùng lại các password trong file đó; nếu làm mất file thì phải cấp/reset password lại trong database demo. Chỉ dùng trong môi trường local này; xóa database demo và file secret sau buổi trình bày.
 
-Để kiểm thử ngày cố định, truyền `-AsOfDate 2026-12-16` cho `seed`/`verify`. Không truyền thì script dùng ngày hiện tại tại Việt Nam và cập nhật các ID cũ; bản ghi không nhân đôi. Manifest thực tế (không có secret) nằm ở `.local-media/demo-personas-manifest.json`.
+Để kiểm thử ngày cố định, truyền `-AsOfDate 2026-12-16` cho `seed`/`verify`. Không truyền thì script dùng ngày hiện tại tại Việt Nam. Khi nâng cấp từ seed version 1, script đổi ba User ID cũ sang ID theo tên và cập nhật các liên kết; các lần chạy tiếp theo không nhân đôi bản ghi. Manifest thực tế (không có secret) nằm ở `.local-media/demo-personas-manifest.json`.
 
 ## Tài khoản
 
 | Nhân vật | Role | Đăng nhập | Biến password trong file secret | User ID | Trạng thái |
 |---|---|---|---|---|---|
-| USER A | USER | `demo.user.a@example.com` | `DEMO_USER_A_PASSWORD` | `demo-personas-v1-user-a` | ACTIVE, email verified |
-| USER B | USER | `demo.user.b@example.com` | `DEMO_USER_B_PASSWORD` | `demo-personas-v1-user-b` | ACTIVE, email verified |
-| Owner A | HOTEL_OWNER | `demo.owner.a@example.com` | `DEMO_OWNER_PASSWORD` | `demo-personas-v1-user-owner` | ACTIVE, Owner VERIFIED |
+| Mai Chí Phước (USER A) | USER | `mai.chi.phuoc.demo@example.com` | `DEMO_USER_A_PASSWORD` | `demo-personas-v1-user-mai-chi-phuoc` | ACTIVE, email verified |
+| Nguyễn Quang Huy (USER B) | USER | `nguyen.quang.huy.demo@example.com` | `DEMO_USER_B_PASSWORD` | `demo-personas-v1-user-nguyen-quang-huy` | ACTIVE, email verified |
+| Trần Minh Quân (Owner A) | HOTEL_OWNER | `tran.minh.quan.demo@example.com` | `DEMO_OWNER_PASSWORD` | `demo-personas-v1-user-tran-minh-quan` | ACTIVE, Owner VERIFIED |
 | Admin hỗ trợ | ADMIN | `demo.admin@example.com` | `DEMO_ADMIN_PASSWORD` | `demo-personas-v1-user-admin` | ACTIVE, chỉ trong DB demo |
 
 Các thông tin trên đã được kiểm tra qua `POST /api/auth/login` với password thực trong file local. Admin là actor hỗ trợ, không tính là nhân vật chính.
