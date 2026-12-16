@@ -34,6 +34,9 @@ export default () => ({
     ),
     otpMaxAttempts: Number(process.env.OTP_MAX_ATTEMPTS ?? 5),
     otpMaxSends: Number(process.env.OTP_MAX_SENDS ?? 5),
+    allowUnverifiedRegistration:
+      process.env.NODE_ENV === 'production' &&
+      process.env.AUTH_ALLOW_UNVERIFIED_REGISTRATION === 'true',
     exposeDevelopmentOtp:
       process.env.NODE_ENV !== 'production' &&
       process.env.AUTH_EXPOSE_DEVELOPMENT_OTP === 'true',

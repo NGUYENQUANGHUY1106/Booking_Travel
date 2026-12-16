@@ -71,12 +71,13 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({ id, resetSessionId, verificationEmail, verificationSessionId, otpDelivery }: AuthScreenProps) {
-  const { returnTo, bookingId, reviewAction, hotelId, reviewId } = useLocalSearchParams<{
+  const { returnTo, bookingId, reviewAction, hotelId, reviewId, registered } = useLocalSearchParams<{
     returnTo?: string;
     bookingId?: string;
     reviewAction?: string;
     reviewId?: string;
     hotelId?: string;
+    registered?: string;
   }>();
   const adminDemoEnabled = __DEV__ && isAdminDemoEnabled(process.env.EXPO_PUBLIC_ENABLE_ADMIN_DEMO);
   const login = useTravelerStore((state) => state.login);
@@ -170,6 +171,13 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
         acceptedTerms: accepted,
       });
       updateProfile({ name: normalizedName, email: normalizedEmail });
+      if (response.verification === null) {
+        router.replace({
+          pathname: '/auth/[id]',
+          params: { id: 'login', email: normalizedEmail, registered: registerAsOwner ? 'owner-requested' : '1' },
+        });
+        return;
+      }
       authRoute('otp', {
         email: normalizedEmail,
         verificationSessionId: response.verification.verificationSessionId,
@@ -324,13 +332,20 @@ export function AuthScreen({ id, resetSessionId, verificationEmail, verification
   if (id === 'login' || id === 'register' || id === 'forgot' || id === 'reset') {
     const description = {
       login: 'Dùng email hoặc số điện thoại đã đăng ký để tiếp tục.',
-      register: 'Tạo tài khoản và xác thực email để bắt đầu.',
+      register: 'Tạo tài khoản Booking Travel để bắt đầu.',
       forgot: 'Nhập email đã đăng ký để yêu cầu mã đặt lại mật khẩu.',
       reset: 'Nhập mã OTP dành cho ' + (verificationEmail ?? 'email của bạn') + ' và tạo mật khẩu mới.',
     }[id];
     const busy = loginBusy || registerBusy || forgotBusy || resetBusy;
     return (
       <AuthFrame title={TITLES[id]} photo description={description}>
+        {id === 'login' && (registered === '1' || registered === 'owner-requested') ? (
+          <View style={styles.notice}>
+            <T accessibilityLiveRegion="polite" style={styles.noticeText}>
+              {registered === 'owner-requested' ? 'Đã tạo tài khoản khách. Hồ sơ chủ khách sạn cần email hoặc số điện thoại đã xác minh.' : 'Đã tạo tài khoản. Bạn có thể đăng nhập ngay.'}
+            </T>
+          </View>
+        ) : null}
         {id === 'register' ? <Field autoComplete="name" error={fieldError('name')} label="Họ và tên" onChangeText={setName} placeholder="Nguyễn Minh Quang" value={name} /> : null}
         {id !== 'reset' ? <Field autoComplete={id === 'login' ? 'username' : 'email'} error={fieldError('email')} keyboardType={id === 'login' ? 'default' : 'email-address'} label={id === 'login' ? 'Email hoặc số điện thoại' : 'Email'} onChangeText={setEmail} placeholder={id === 'login' ? 'Email hoặc số điện thoại' : 'ban@example.com'} value={email} /> : null}
         {id === 'reset' ? (
