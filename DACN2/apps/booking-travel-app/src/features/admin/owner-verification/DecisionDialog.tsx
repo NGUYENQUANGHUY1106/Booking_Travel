@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View
 
 import { AdminText } from '../dashboard/components';
 import { AdminButton } from '../shared/ui';
+import { displayId } from '../shared/display-id';
 import type { OwnerReviewDetail } from './api';
 
 export function DecisionDialog({ application, decision, reason, setReason, error, busy, onCancel, onConfirm }: {
@@ -29,7 +30,7 @@ export function DecisionDialog({ application, decision, reason, setReason, error
           <AdminText>{decision === 'APPROVE' ? 'Bạn có chắc muốn phê duyệt hồ sơ này? Người đăng ký sẽ được cấp quyền Chủ khách sạn sau khi xác minh thành công.' : 'Vui lòng cung cấp lý do rõ ràng để người đăng ký có thể chỉnh sửa và gửi lại hồ sơ.'}</AdminText>
           <View style={styles.summary}>
             <AdminText weight="semibold">{application.user.fullName} · {application.businessName}</AdminText>
-            <AdminText style={styles.muted}>Mã hồ sơ: {application.id} · Chờ duyệt · Phiên bản {application.version}</AdminText>
+            <AdminText style={styles.muted}>Mã hồ sơ: {displayId(application.id)} · Chờ duyệt · Phiên bản {application.version}</AdminText>
           </View>
           <AdminText weight="semibold">{decision === 'REJECT' ? 'Lý do từ chối (bắt buộc)' : 'Ghi chú xét duyệt (không bắt buộc)'}</AdminText>
           <TextInput {...focusHandlers} accessibilityLabel="Lý do xét duyệt" multiline textAlignVertical="top" maxLength={500} value={reason} onChangeText={setReason} placeholder="Ghi chú về thông tin hồ sơ" placeholderTextColor={color.muted} style={[styles.input, error && styles.inputError, ring]} />

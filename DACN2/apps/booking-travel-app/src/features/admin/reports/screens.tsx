@@ -1,5 +1,6 @@
 import { color, space, typography } from "@/theme";
 import { ReviewSummaryCard } from "@/features/ai-review-summary/ReviewSummaryCard";
+import { displayId } from "@/features/admin/shared/display-id";
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { ActivityIndicator } from '@/components/feedback';
@@ -434,7 +435,7 @@ function ModerationQueue() {
                   <AdminRow
                     key={`${item.targetType}:${item.id}`}
                     title={`${labels[item.targetType]} · ${item.targetName}`}
-                    subtitle={`${item.id} · ${labels[item.reason] ?? item.reason} · ${new Date(item.createdAt).toLocaleString("vi-VN")} · ${item.assigneeId ? `Admin ${item.assigneeId}` : "Chưa nhận"}`}
+                    subtitle={`${displayId(item.id)} · ${labels[item.reason] ?? item.reason} · ${new Date(item.createdAt).toLocaleString("vi-VN")} · ${item.assigneeId ? `Admin ${displayId(item.assigneeId)}` : "Chưa nhận"}`}
                     status={labels[item.status]}
                     tone={item.status === "RESOLVED" ? "success" : item.status === "REJECTED" ? "danger" : item.status === "OPEN" ? "warning" : "info"}
                     onPress={() =>
@@ -590,7 +591,7 @@ function ModerationReportDetail({ id }: { id: string }) {
         <>
           <AdminCard title={`${labels[row.targetType]} · ${row.targetName}`}>
             <AdminText>
-              Mã: {row.id} · {labels[row.status]}
+              Mã: {displayId(row.id)} · {labels[row.status]}
             </AdminText>
             <AdminText>
               Lý do báo cáo: {labels[row.reason] ?? row.reason}
@@ -635,7 +636,7 @@ function ModerationReportDetail({ id }: { id: string }) {
             {row.related.length ? (
               row.related.map((item) => (
                 <AdminText key={item.id}>
-                  {item.id} · {labels[item.status]}
+                  {displayId(item.id)} · {labels[item.status]}
                 </AdminText>
               ))
             ) : (

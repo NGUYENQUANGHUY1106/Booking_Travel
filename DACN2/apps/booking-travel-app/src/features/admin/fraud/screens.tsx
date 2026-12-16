@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ActivityIndicator } from '@/components/feedback';
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { useTravelerStore } from "@/features/traveler/store";
+import { displayId } from "@/features/admin/shared/display-id";
 import { AdminText } from "../dashboard/components";
 import {
   AdminButton,
@@ -196,7 +197,7 @@ function AlertRow({ flag }: { flag: FraudList["items"][number] }) {
           Phát hiện {time(flag.generatedAt)} · {flag.evidenceCount} bản ghi nguồn
         </AdminText>
         <AdminText style={styles.muted}>
-          Mã {flag.id} · {flag.readByMeAt ? "Bạn đã xem" : "Bạn chưa xem"} · {flag.assignedAdmin ? "Phụ trách · " + flag.assignedAdmin.name : "Chưa có người nhận"}
+          Mã {displayId(flag.id)} · {flag.readByMeAt ? "Bạn đã xem" : "Bạn chưa xem"} · {flag.assignedAdmin ? "Phụ trách · " + flag.assignedAdmin.name : "Chưa có người nhận"}
         </AdminText>
       </View>
       <View style={[styles.alertStatus, compact && styles.alertStatusCompact]}>
@@ -736,17 +737,17 @@ export function FraudDetailScreen({ id }: { id: string }) {
           </AdminCard>
           <AdminCard title="Khách và người liên quan giao dịch">
             {flag.parties.customer ? <>
-              <AdminText>{flag.parties.customer.fullName} · {flag.parties.customer.id} · Tài khoản {flag.parties.customer.status}</AdminText>
+              <AdminText>{flag.parties.customer.fullName} · {displayId(flag.parties.customer.id)} · Tài khoản {flag.parties.customer.status}</AdminText>
               <AdminButton label="Mở hồ sơ khách" variant="outline" onPress={() => openAdminDetail('users', flag.parties.customer!.id)} />
             </> : <AdminText>Chưa xác định khách từ bản ghi nguồn.</AdminText>}
-            {flag.parties.payer && flag.parties.payer.id !== flag.parties.customer?.id ? <AdminText>Người gắn với thanh toán: {flag.parties.payer.fullName} · {flag.parties.payer.id}. Chưa khẳng định đây là người thực trả.</AdminText> : null}
+            {flag.parties.payer && flag.parties.payer.id !== flag.parties.customer?.id ? <AdminText>Người gắn với thanh toán: {flag.parties.payer.fullName} · {displayId(flag.parties.payer.id)}. Chưa khẳng định đây là người thực trả.</AdminText> : null}
           </AdminCard>
           <AdminCard title="Khách sạn và chủ sở hữu">
             {flag.parties.hotel ? <>
-              <AdminText>{flag.parties.hotel.name} · {flag.parties.hotel.id}</AdminText>
+              <AdminText>{flag.parties.hotel.name}</AdminText>
               <AdminButton label="Mở hồ sơ khách sạn" variant="outline" onPress={() => openAdminDetail('hotels', flag.parties.hotel!.id)} />
               {flag.parties.owner ? <>
-                <AdminText>Chủ hiện tại: {flag.parties.owner.fullName} · {flag.parties.owner.id}</AdminText>
+                <AdminText>Chủ hiện tại: {flag.parties.owner.fullName} · {displayId(flag.parties.owner.id)}</AdminText>
                 <AdminButton label="Mở hồ sơ chủ" variant="outline" onPress={() => openAdminDetail('users', flag.parties.owner!.id)} />
               </> : <AdminText>Chưa xác định chủ hiện tại.</AdminText>}
             </> : <AdminText>Không áp dụng: case này không gắn với một khách sạn duy nhất.</AdminText>}
@@ -758,12 +759,12 @@ export function FraudDetailScreen({ id }: { id: string }) {
               <AdminButton label="Mở booking nguồn" variant="outline" onPress={() => openAdminDetail('bookings', flag.transaction.booking!.id)} />
             </> : <AdminText>Không có booking liên kết trực tiếp với case này.</AdminText>}
             {flag.transaction.payment ? <>
-              <AdminText>Payment {flag.transaction.payment.id} · {flag.transaction.payment.status} · Ghi nhận {money(flag.transaction.payment.amount, flag.transaction.payment.currency)} · Cập nhật {time(flag.transaction.payment.updatedAt)}</AdminText>
+              <AdminText>Payment {displayId(flag.transaction.payment.id)} · {flag.transaction.payment.status} · Ghi nhận {money(flag.transaction.payment.amount, flag.transaction.payment.currency)} · Cập nhật {time(flag.transaction.payment.updatedAt)}</AdminText>
               <AdminButton label="Mở giao dịch nguồn" variant="outline" onPress={() => openAdminDetail('payments', flag.transaction.payment!.id)} />
               {flag.detectorId === 'PAYMENT_AMOUNT_MISMATCH' && flag.transaction.booking ? <AdminText>Chênh lệch theo dữ liệu hiện tại: {money(String(Number(flag.transaction.payment.amount) - Number(flag.transaction.booking.totalAmount)), flag.transaction.payment.currency)}. Số ghi lúc phát hiện nằm ở mục Lý do và số liệu; kiểm tra nguồn trước khi kết luận.</AdminText> : null}
               {flag.transaction.payment.status === 'PENDING' && flag.transaction.booking?.paymentMethod === 'PAY_AT_HOTEL' ? <AdminText>Chờ thu tại khách sạn là trạng thái bình thường; riêng trạng thái này không chứng minh sai phạm.</AdminText> : null}
             </> : <AdminText>Không có payment liên kết trực tiếp với case này.</AdminText>}
-            {flag.transaction.refunds.map((refund) => <AdminRow key={refund.id} title={`Hoàn tiền ${refund.id} · ${refund.status}`} subtitle={money(refund.amount, refund.currency)} onPress={() => openAdminDetail('refunds', refund.id)} />)}
+            {flag.transaction.refunds.map((refund) => <AdminRow key={refund.id} title={`Hoàn tiền ${displayId(refund.id)} · ${refund.status}`} subtitle={money(refund.amount, refund.currency)} onPress={() => openAdminDetail('refunds', refund.id)} />)}
           </AdminCard>
           <AdminCard title="Lý do phát hiện">
             {flag.reasonCodes.map((code) => (

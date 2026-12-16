@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/services/api-client";
 import { bookingApiError } from "@/features/traveler/booking-quote-api";
 import { useTravelerStore } from "@/features/traveler/store";
+import { displayId } from "@/features/admin/shared/display-id";
 import { AdminText } from "../dashboard/components";
 import {
   AdminButton,
@@ -401,7 +402,7 @@ export function PaymentsScreen() {
               <AdminRow
                 key={item.id}
                 title={`${item.bookingCode} · ${item.hotelName}`}
-                subtitle={`${item.id} · ${money(item.amount, item.currency)} · ${item.provider} · ${date(item.createdAt)}`}
+                subtitle={`${displayId(item.id)} · ${money(item.amount, item.currency)} · ${item.provider} · ${date(item.createdAt)}`}
                 status={REFUND_STATUS[item.status] ?? item.status}
                 tone={refundTone[item.status]}
                 onPress={() => openAdminDetail("refunds", item.id)}
@@ -411,7 +412,7 @@ export function PaymentsScreen() {
               <AdminRow
                 key={item.id}
                 title={`${item.bookingCode} · ${item.hotelName}`}
-                subtitle={`${item.id} · ${item.guest} · ${money(item.amount, item.currency)} · ${item.method === 'PAY_AT_HOTEL' ? 'Thu tại khách sạn' : item.provider ?? 'Chưa có cổng'} · ${date(item.paidAt ?? item.createdAt)}`}
+                subtitle={`${displayId(item.id)} · ${item.guest} · ${money(item.amount, item.currency)} · ${item.method === 'PAY_AT_HOTEL' ? 'Thu tại khách sạn' : item.provider ?? 'Chưa có cổng'} · ${date(item.paidAt ?? item.createdAt)}`}
                 status={
                   item.reconciliationRequired
                     ? "Cần tra soát"
@@ -525,7 +526,7 @@ export function PaymentDetailScreen({ id }: { id: string }) {
               item.attempts.map((attempt) => (
                 <AdminRow
                   key={attempt.id}
-                  title={`${attempt.id} · ${PAYMENT_STATUS[attempt.status] ?? attempt.status}`}
+                  title={`${displayId(attempt.id)} · ${PAYMENT_STATUS[attempt.status] ?? attempt.status}`}
                   subtitle={`${money(attempt.amount, attempt.currency)} · ${attempt.providerTxnId ?? "Chưa có mã cổng"} · ${date(attempt.createdAt)}`}
                 />
               ))
@@ -553,7 +554,7 @@ export function PaymentDetailScreen({ id }: { id: string }) {
               item.refunds.map((refund) => (
                 <AdminRow
                   key={refund.id}
-                  title={`${refund.id} · ${REFUND_STATUS[refund.status] ?? refund.status}`}
+                  title={`${displayId(refund.id)} · ${REFUND_STATUS[refund.status] ?? refund.status}`}
                   subtitle={`${money(refund.amount, refund.currency)} · ${refund.providerRefundRef ?? "Chưa có tham chiếu hoàn"}`}
                   onPress={() => openAdminDetail("refunds", refund.id)}
                 />

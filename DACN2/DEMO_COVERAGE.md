@@ -1,7 +1,7 @@
 # Ma trận dữ liệu demo liên kết
 
 Nguồn ID/tên: `BOOKING_TRAVEL_JIRA_NHOM_2_NGUOI.docx` (assert 90 Story + 12 Task).
-As-of và số bản ghi thực tế: `.local-media/demo-personas-manifest.json` sau khi seed.
+Seed v3: 18 account, 13 hotel (12 public/1 pending), 26 room, 67 booking, 33 review, 14 conversation, 2 report. As-of và số bản ghi thực tế: `.local-media/demo-personas-manifest.json` sau khi seed.
 Chỉ `IMPLEMENTED_DEMO` là endpoint đã trả HTTP thành công trong kiểm thử local. `PARTIAL` có fixture thật nhưng chưa kiểm tra trọn UI/AC. `NOT_DEMOABLE` nghĩa là seed này chưa cung cấp bằng chứng, **không kết luận code chưa triển khai**.
 Các route mô tả điểm vào; màn con dùng dynamic route của Expo. Không có dữ liệu thời tiết, AI, push, OAuth hoặc cổng thanh toán thật được ngụy tạo.
 
@@ -14,9 +14,9 @@ Các route mô tả điểm vào; màn con dùng dynamic route của Expo. Khôn
 | ST-ADM-05 | Ẩn, đình chỉ và khôi phục khách sạn | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
 | ST-ADM-06 | Giám sát booking | IMPLEMENTED_DEMO | Demo namespace: User/Hotel/Booking | demo-personas-v1-* | Admin hỗ trợ | /admin/bookings; GET /api/admin/bookings: 200 | apps/booking-travel-be/src/modules/bookings/admin-bookings.controller.ts | API local PASS; UI chưa kiểm thử trên thiết bị. |
 | ST-ADM-07 | Giám sát thanh toán và hoàn tiền | IMPLEMENTED_DEMO | Demo namespace: User/Hotel/Booking | demo-personas-v1-* | Admin hỗ trợ | /admin/payments; GET /api/admin/refunds: 200 | apps/booking-travel-be/src/modules/bookings/refunds.controller.ts | API local PASS; UI chưa kiểm thử trên thiết bị. |
-| ST-ADM-08 | Quản lý Report và kiểm duyệt Review | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
+| ST-ADM-08 | Quản lý Report và kiểm duyệt Review | PARTIAL | HotelReport,ReviewReport | demo-personas-v1-report-hotel-open | User B/Admin | /admin | apps/booking-travel-be/prisma/demo-personas.cjs (fixture) | GET /api/admin/hotel-reports và /api/admin/content-reports: 200; chưa thử quyết định kiểm duyệt. |
 | ST-ADM-09 | Khuyến mãi/Voucher toàn nền tảng | PARTIAL | OwnerPromotion | demo-personas-v1-promotion-danang | Admin hỗ trợ | /admin | apps/booking-travel-be/prisma/demo-personas.cjs (fixture) | Fixture có trong DB; luồng UI/AC chưa được xác nhận end-to-end. |
-| ST-ADM-10 | System Analytics, Audit Log và AI Fraud Flags | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
+| ST-ADM-10 | System Analytics, Audit Log và AI Fraud Flags | PARTIAL | Booking,Payment,Review,HotelReport | demo-personas-v1-booking-a-completed/b-future | Admin hỗ trợ | /admin | apps/booking-travel-be/prisma/demo-personas.cjs (fixture) | GET /api/admin/analytics: 200; chưa đối chiếu toàn bộ chart/audit UI. |
 | ST-AI-01 | AI Travel Assistant | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
 | ST-AI-02 | AI Smart Search | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
 | ST-AI-03 | Gợi ý khách sạn cá nhân hóa | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
@@ -30,10 +30,10 @@ Các route mô tả điểm vào; màn con dùng dynamic route của Expo. Khôn
 | ST-AI-11 | Dự báo Occupancy và Revenue cho Owner | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
 | ST-AI-12 | AI Customer Support Assistant cho khách sạn | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
 | ST-AI-13 | Phát hiện bất thường/gian lận | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
-| ST-AI-14 | RAG/Embedding pipeline cho dữ liệu khách sạn | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
+| ST-AI-14 | RAG/Embedding pipeline cho dữ liệu khách sạn | PARTIAL | Hotel,Room,Review | demo-personas-v1-hotel-danang/hoian/hue | User A/B | N/A | apps/booking-travel-be/prisma/demo-personas.cjs (fixture) | Có nguồn Hotel/Room/Review; worker embedding tắt vì chưa cấu hình provider. Chưa kiểm tra RAG. |
 | ST-AUTH-01 | Đăng ký tài khoản người dùng | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
 | ST-AUTH-02 | Xác minh OTP / email | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
-| ST-AUTH-03 | Đăng nhập | IMPLEMENTED_DEMO | Demo namespace: User/Hotel/Booking | demo-personas-v1-* | User/Owner/Admin | /auth/login; POST /api/auth/login: 4/4 | apps/booking-travel-be/src/modules/auth/auth.controller.ts | API local PASS; UI chưa kiểm thử trên thiết bị. |
+| ST-AUTH-03 | Đăng nhập | IMPLEMENTED_DEMO | Demo namespace: User/Hotel/Booking | demo-personas-v1-* | User/Owner/Admin | /auth/login; POST /api/auth/login: 4/4; email cũ 401 | apps/booking-travel-be/src/modules/auth/auth.controller.ts | API local PASS; UI chưa kiểm thử trên thiết bị. |
 | ST-AUTH-04 | Làm mới access token | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
 | ST-AUTH-05 | Quên mật khẩu / đặt lại mật khẩu | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
 | ST-AUTH-06 | Đăng xuất và quản lý phiên | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Chưa có fixture/kiểm chứng riêng; cần kiểm tra code, provider hoặc môi trường theo AC. Không tự đánh dấu Done. |
@@ -110,5 +110,5 @@ Các route mô tả điểm vào; màn con dùng dynamic route của Expo. Khôn
 | TK-11 | Bàn giao full scope và build mobile | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Task kỹ thuật: đối chiếu CI/build/backup/provider riêng; dữ liệu seed không chứng minh hoàn thành. |
 | TK-12 | Spike payment push Google và LLM provider | NOT_DEMOABLE | N/A | N/A | N/A | N/A | Chưa đối chiếu theo Story | Task kỹ thuật: đối chiếu CI/build/backup/provider riêng; dữ liệu seed không chứng minh hoàn thành. |
 
-**Tổng:** 90 Story + 12 Task; {'IMPLEMENTED_DEMO': 8, 'NOT_DEMOABLE': 56, 'PARTIAL': 38}.
+**Tổng:** 90 Story + 12 Task; {'IMPLEMENTED_DEMO': 8, 'NOT_DEMOABLE': 53, 'PARTIAL': 41}.
 Các trạng thái là đánh giá phạm vi **demo đã kiểm tra**, không thay thế trạng thái Jira hoặc nghiệm thu sản phẩm.

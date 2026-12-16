@@ -11,7 +11,7 @@ TARGET = ROOT / 'DEMO_COVERAGE.md'
 GROUPS = {'AUTH': 8, 'USR': 5, 'HTL': 14, 'BKG': 12, 'COM': 4, 'NTF': 2,
           'REV': 5, 'OWN': 14, 'ADM': 10, 'AI': 14, 'TRV': 2}
 API_PASS = {
-    'ST-AUTH-03': ('User/Owner/Admin', '/auth/login', 'POST /api/auth/login: 4/4'),
+    'ST-AUTH-03': ('User/Owner/Admin', '/auth/login', 'POST /api/auth/login: 4/4; email cũ 401'),
     'ST-AUTH-08': ('User A/B', '/user/bookings', 'GET booking khác chủ: 403'),
     'ST-HTL-06': ('User A', '/user/search', 'GET hotel APPROVED: 200, PENDING: 403'),
     'ST-BKG-07': ('User A', '/user/bookings', 'GET booking cùng chủ: 200'),
@@ -48,6 +48,9 @@ FIXTURES = {
     'ST-ADM-03': ('Admin hỗ trợ', 'HotelOwnerApplication,OwnerApplicationAudit'),
     'ST-ADM-04': ('Admin hỗ trợ', 'HotelSubmission,HotelSubmissionAudit'),
     'ST-ADM-09': ('Admin hỗ trợ', 'OwnerPromotion'),
+    'ST-ADM-08': ('User B/Admin', 'HotelReport,ReviewReport'),
+    'ST-ADM-10': ('Admin hỗ trợ', 'Booking,Payment,Review,HotelReport'),
+    'ST-AI-14': ('User A/B', 'Hotel,Room,Review'),
 }
 FIXTURE_IDS = {
     'User': 'demo-personas-v1-user-mai-chi-phuoc/nguyen-quang-huy',
@@ -70,6 +73,8 @@ FIXTURE_IDS = {
     'HotelSubmission': 'demo-personas-v1-submission-pending',
     'RoomPricingRule': 'demo-personas-v1-price-danang-1',
     'OwnerPromotion': 'demo-personas-v1-promotion-danang',
+    'HotelReport': 'demo-personas-v1-report-hotel-open',
+    'ReviewReport': 'demo-personas-v1-report-review-open',
 }
 CODE_FILES = {
     'ST-AUTH-03': 'src/modules/auth/auth.controller.ts',
@@ -99,7 +104,7 @@ assert set(titles) == expected, f'Missing: {expected - set(titles)}; extra: {set
 lines = [
     '# Ma trận dữ liệu demo liên kết', '',
     'Nguồn ID/tên: `BOOKING_TRAVEL_JIRA_NHOM_2_NGUOI.docx` (assert 90 Story + 12 Task).',
-    'As-of và số bản ghi thực tế: `.local-media/demo-personas-manifest.json` sau khi seed.',
+    'Seed v3: 18 account, 13 hotel (12 public/1 pending), 26 room, 67 booking, 33 review, 14 conversation, 2 report. As-of và số bản ghi thực tế: `.local-media/demo-personas-manifest.json` sau khi seed.',
     'Chỉ `IMPLEMENTED_DEMO` là endpoint đã trả HTTP thành công trong kiểm thử local. `PARTIAL` có fixture thật nhưng chưa kiểm tra trọn UI/AC. `NOT_DEMOABLE` nghĩa là seed này chưa cung cấp bằng chứng, **không kết luận code chưa triển khai**.',
     'Các route mô tả điểm vào; màn con dùng dynamic route của Expo. Không có dữ liệu thời tiết, AI, push, OAuth hoặc cổng thanh toán thật được ngụy tạo.',
     '', '| ID | Chức năng | Đánh giá | Entity | Fixture ID | Tài khoản | Màn / bằng chứng | Mã nguồn đã đối chiếu | Điều kiện & hạn chế |',
@@ -116,6 +121,12 @@ for key in sorted(titles, key=lambda k: (k.startswith('TK-'), k.split('-')[1], i
     elif key in FIXTURES:
         account, entity = FIXTURES[key]
         status, condition = 'PARTIAL', 'Fixture có trong DB; luồng UI/AC chưa được xác nhận end-to-end.'
+        if key == 'ST-ADM-08':
+            condition = 'GET /api/admin/hotel-reports và /api/admin/content-reports: 200; chưa thử quyết định kiểm duyệt.'
+        if key == 'ST-ADM-10':
+            condition = 'GET /api/admin/analytics: 200; chưa đối chiếu toàn bộ chart/audit UI.'
+        if key == 'ST-AI-14':
+            condition = 'Có nguồn Hotel/Room/Review; worker embedding tắt vì chưa cấu hình provider. Chưa kiểm tra RAG.'
         display = {'OWN': '/hotel-owner', 'ADM': '/admin', 'USR': '/user/profile', 'HTL': '/user/search', 'BKG': '/user/bookings', 'COM': '/user/messages', 'REV': '/user/bookings', 'NTF': '/hotel-owner/notifications'}.get(key.split('-')[1], 'N/A')
         fixture = FIXTURE_IDS.get(entity.split(',')[0], 'demo-personas-v1-*')
         code = 'apps/booking-travel-be/prisma/demo-personas.cjs (fixture)'

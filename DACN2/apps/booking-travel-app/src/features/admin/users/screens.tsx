@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { useTravelerStore } from "@/features/traveler/store";
+import { displayId } from "@/features/admin/shared/display-id";
 import { AdminText } from "../dashboard/components";
 import {
   AdminButton,
@@ -470,7 +471,7 @@ function RealUserDetailScreen({ id }: { id: string }) {
               </AdminText>
             </View>
             <AdminText style={styles.secondary}>
-              Mã người dùng: {user.id}
+              Mã người dùng: {displayId(user.id)}
             </AdminText>
             <AdminText>Email: {user.email ?? "Chưa có"}</AdminText>
             <AdminText>Điện thoại: {user.phone ?? "Chưa có"}</AdminText>

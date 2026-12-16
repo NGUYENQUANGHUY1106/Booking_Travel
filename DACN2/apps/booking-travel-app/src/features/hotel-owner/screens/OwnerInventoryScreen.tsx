@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { color, radius, semantic, space, typography } from "@/theme";
 import { useQueryClient } from "@tanstack/react-query";
+import { displayId } from "@/features/admin/shared/display-id";
 import { isAxiosError } from "axios";
 import { useTravelerStore } from "@/features/traveler/store";
 import { InfoCard, OwnerButton, OwnerScaffold } from "../components/owner-ui";
@@ -699,7 +700,7 @@ export function OwnerInventoryScreen({
                     {fmt(block.endDateExclusive.slice(0, 10))} (không tính ngày
                     cuối) · {block.reason}
                   </Text>
-                  <Text style={styles.small}>Mã: {block.id}</Text>
+                  <Text style={styles.small}>Mã: {displayId(block.id)}</Text>
                   <View style={styles.actions}>
                     <View style={styles.flex}>
                       <OwnerButton

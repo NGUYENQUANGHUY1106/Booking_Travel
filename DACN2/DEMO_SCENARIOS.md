@@ -1,11 +1,10 @@
-# Demo ba nhân vật liên kết
+# Bộ dữ liệu trình bày ba vai trò
 
-Seed version `2`, namespace `demo-personas-v1`, múi giờ nghiệp vụ `Asia/Ho_Chi_Minh`. Chỉ chạy trên PostgreSQL **local** với database chính xác `booking_travel_demo_personas`. Script từ chối các host/database khác. Database `booking_travel` hiện có không bị sửa.
+Seed version `3`, namespace nội bộ `demo-personas-v1`, ngày nghiệp vụ theo `Asia/Ho_Chi_Minh`. Script chỉ chấp nhận PostgreSQL local và database tên chính xác `booking_travel_demo_personas`; không dùng `db:setup` cho database này. Ảnh, giao dịch, review và tên cơ sở đều là dữ liệu tổng hợp. Khoản thanh toán tại chỗ và hoàn qua SIMULATOR chỉ là ledger local, không chứng minh ngân hàng hoặc webhook đã chạy.
 
-## Thiết lập và chạy lại
+## Chạy trên máy local
 
-1. Dùng pgAdmin tạo database trống tên `booking_travel_demo_personas` trên cùng local PostgreSQL đã khai báo trong `DACN2/.env`. Không chạy `db:setup` trong database này vì đó là seed cũ khác bộ demo.
-2. Từ `DACN2` chạy lần lượt:
+Tạo database trống `booking_travel_demo_personas` bằng pgAdmin; giữ `DACN2/.env` trỏ đến PostgreSQL local. Từ `DACN2`:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -Action migrate
@@ -14,64 +13,61 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -A
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -Action verify
 ```
 
-3. Ở terminal riêng chạy API demo, sau đó chạy smoke test:
+Trong các terminal khác, chạy API, smoke và Expo web:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -Action api
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas-smoke.ps1
-```
-
-4. Terminal khác chạy Expo web demo:
-
-```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -Action web
 ```
 
-Để đăng nhập bộ tài khoản demo trên điện thoại, giữ API demo ở bước 3 đang chạy và dùng terminal khác chạy Expo với IPv4 LAN hiện tại của máy tính:
+Expo mobile dùng `-Action mobile -LanIp <IPv4-LAN>` khi điện thoại truy cập được API cổng 3012. Dừng Expo cũ trước khi quét QR. Có thể cố định ngày bằng `-AsOfDate 2026-12-16` cho seed và verify. Manifest ở `.local-media/demo-personas-manifest.json` (Git ignore).
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo-personas.ps1 -Action mobile -LanIp 192.168.1.145
-```
+Password được giữ trong `.env.demo.personas` (Git ignore), không in vào log hoặc PR. Trên máy đã seed, đọc file này trực tiếp khi cần đăng nhập. Trên máy khác, chuẩn bị bốn biến password trong file đó trước khi seed; nếu không có file, script tạo secret ngẫu nhiên. Ba tài khoản chính giữ nguyên ID và mật khẩu của seed v2. Email cũ không còn đăng nhập được sau khi cập nhật. Khi không cần trình bày nữa, xóa database và file secret riêng bằng thao tác có kiểm tra tên; **không xóa database `booking_travel`**.
 
-Thay `192.168.1.145` bằng IP máy tính nếu mạng đã đổi; điện thoại phải truy cập được cổng `3012`. Ứng dụng mở trên cổng Expo báo trong terminal (thường `http://localhost:8081`). API demo chạy cổng `3012`. Lệnh thường `npm.cmd run dev:mobile` đọc `DACN2/.env` và hiện trỏ đến API cổng `3000`/database chính, nên không dùng để đăng nhập các tài khoản demo. Script `web` chỉ cấu hình cho trình duyệt trên máy local. Dừng Expo cũ trước khi quét QR mới để tránh mở nhầm bản đang chạy.
-
-Password ba nhân vật đã thống nhất được lưu tại `DACN2/.env.demo.personas` (Git ignore); password Admin hỗ trợ được tạo ngẫu nhiên. Tất cả được hash bằng `bcryptjs` 12 rounds. **Không commit/chụp ảnh/đưa file này lên PR.** Trên máy tạo demo, file được cấp quyền đọc cho tài khoản Windows `NITRO 5`. Người cần xem dùng `Get-Content .env.demo.personas` ở máy local. Trên máy khác, tạo file này với đủ bốn biến password trước khi chạy seed để dùng cùng mật khẩu demo; nếu không có file, seed sẽ sinh mật khẩu ngẫu nhiên. Seed lần sau dùng lại các password trong file đó; nếu làm mất file thì phải cấp/reset password lại trong database demo. Chỉ dùng trong môi trường local này; xóa database demo và file secret sau buổi trình bày.
-
-Để kiểm thử ngày cố định, truyền `-AsOfDate 2026-12-16` cho `seed`/`verify`. Không truyền thì script dùng ngày hiện tại tại Việt Nam. Khi nâng cấp từ seed version 1, script đổi ba User ID cũ sang ID theo tên và cập nhật các liên kết; các lần chạy tiếp theo không nhân đôi bản ghi. Manifest thực tế (không có secret) nằm ở `.local-media/demo-personas-manifest.json`.
-
-## Tài khoản
-
-| Nhân vật | Role | Đăng nhập | Biến password trong file secret | User ID | Trạng thái |
+| Vai trò | Tên | Email mới | Email v2 | ID không đổi | Password |
 |---|---|---|---|---|---|
-| Mai Chí Phước (USER A) | USER | `mai.chi.phuoc.demo@example.com` | `DEMO_USER_A_PASSWORD` | `demo-personas-v1-user-mai-chi-phuoc` | ACTIVE, email verified |
-| Nguyễn Quang Huy (USER B) | USER | `nguyen.quang.huy.demo@example.com` | `DEMO_USER_B_PASSWORD` | `demo-personas-v1-user-nguyen-quang-huy` | ACTIVE, email verified |
-| Trần Minh Quân (Owner A) | HOTEL_OWNER | `tran.minh.quan.demo@example.com` | `DEMO_OWNER_PASSWORD` | `demo-personas-v1-user-tran-minh-quan` | ACTIVE, Owner VERIFIED |
-| Admin hỗ trợ | ADMIN | `demo.admin@example.com` | `DEMO_ADMIN_PASSWORD` | `demo-personas-v1-user-admin` | ACTIVE, chỉ trong DB demo |
+| User A | Mai Chí Phước | `mai.chi.phuoc.booking@example.com` | `mai.chi.phuoc.demo@example.com` | `demo-personas-v1-user-mai-chi-phuoc` | `DEMO_USER_A_PASSWORD` trong file local |
+| User B | Nguyễn Quang Huy | `nguyen.quang.huy.booking@example.com` | `nguyen.quang.huy.demo@example.com` | `demo-personas-v1-user-nguyen-quang-huy` | `DEMO_USER_B_PASSWORD` trong file local |
+| Owner | Trần Minh Quân | `tran.minh.quan.booking@example.com` | `tran.minh.quan.demo@example.com` | `demo-personas-v1-user-tran-minh-quan` | `DEMO_OWNER_PASSWORD` trong file local |
+| Admin hỗ trợ | Ngọc Anh Quản trị | `quantri.booking@example.com` | `demo.admin@example.com` | `demo-personas-v1-user-admin` | `DEMO_ADMIN_PASSWORD` trong file local |
 
-Các thông tin trên đã được kiểm tra qua `POST /api/auth/login` với password thực trong file local. Admin là actor hỗ trợ, không tính là nhân vật chính.
+Các email thuộc miền hư cấu `example.com`; không gửi thư thật. 12 khách phụ và hai Owner phụ có password ngẫu nhiên không được phân phát; chỉ phục vụ lịch sử và phân quyền.
 
-## Hành trình dữ liệu
+## Phân bố dữ liệu
 
-| Bước | Account | Entity liên kết | Màn/API | Điều kiện |
-|---|---|---|---|---|
-| Khám phá 3 hotel đã duyệt | USER A/B | `demo-personas-v1-hotel-danang`, `-hoian`, `-hue` | `/user/search`, `GET /api/hotels` | Hotel APPROVED + visible, mỗi hotel 2 loại phòng, ảnh local signed URL. Ảnh loại phòng dùng lại asset demo của hotel làm placeholder, không phải ảnh cơ sở thật. |
-| Hotel chờ duyệt | Owner/Admin | `demo-personas-v1-hotel-pending` | `/hotel-owner/hotels`, `/admin/hotels` | PENDING + hidden; User mở trực tiếp nhận 403. |
-| Chuyến đi đã xong | USER A | `DEMO-A-COMPLETED`, `DEMO-PAY-A-COMPLETED` | `/user/bookings`, `/hotel-owner/bookings` | 2 đêm quá khứ, pay-at-hotel đã thu trong ledger fixture, lịch sử CHECK_IN/CHECK_OUT. |
-| Review và phản hồi | USER A/Owner | `demo-personas-v1-review-a-completed`, `demo-personas-v1-reply-a-completed` | Booking detail, reviews | Review chỉ gắn booking COMPLETED; Hotel rating aggregate 5/1. |
-| Booking tương lai + QR | USER A | `DEMO-A-FUTURE` | Booking detail / confirmation | CONFIRMED, QR được API phát động; không lưu QR cũ cố định. |
-| Booking đang diễn ra | USER B | `DEMO-B-FUTURE` | Booking detail / Owner bookings | CONFIRMED, PAY_AT_HOTEL payment PENDING là trạng thái bình thường. |
-| Hủy chưa thu tiền | USER B | `DEMO-B-CANCELLED` | Booking detail | CANCELLED, payment CANCELLED, không sinh refund giả. |
-| Hủy đã hoàn tiền | USER B/Admin | `DEMO-B-REFUNDED`, refund `demo-personas-v1-refund-b-refunded` | `GET /api/admin/refunds`, booking detail | SIMULATOR ledger fixture, thu 1.800.000đ/hoàn 1.800.000đ, trước check-in hơn 48h. Không tạo webhook giả. |
-| Chat và thông báo | USER A/B/Owner | `demo-personas-v1-conversation-a/b` | `/user/messages`, `/hotel-owner/messages` | User/Owner đúng quan hệ, 2 tin nhắn mỗi hội thoại. |
+| Khu vực | Địa phương | Hotel public | Phòng |
+|---|---|---:|---:|
+| Bắc | Hà Nội, Hạ Long, Ninh Bình, Sa Pa | 4 | 8 |
+| Trung | Đà Nẵng, Hội An, Huế, Quy Nhơn | 4 | 8 |
+| Nam | Nha Trang, Đà Lạt, TP. Hồ Chí Minh, Cần Thơ | 4 | 8 |
 
-`DEMO_B_REFUNDED` và các trạng thái lịch sử là **fixture database cô lập**, không chứng minh callback thanh toán thực đã chạy. Quote được API tạo theo thời điểm yêu cầu, không có bảng quote lưu bền trong schema hiện tại; seed không giả một quote đã hết hạn. AI, thời tiết, Google OAuth, push thật, gateway thật cần provider riêng; ma trận chi tiết ở [DEMO_COVERAGE.md](DEMO_COVERAGE.md).
+Ngoài ra có một hồ sơ chờ duyệt tại Đà Nẵng với hai phòng, không hiện trong tìm kiếm công khai. 60 booking khách phụ rolling qua khoảng năm tháng, mỗi khách sạn có mô tả/tiện nghi/giá và ba ảnh riêng. 36 JPEG được tạo tổng hợp; nguồn và cách dùng ở `apps/booking-travel-be/prisma/demo-personas-media/README.md`. Hotel pending dùng lại bộ ảnh Đà Nẵng và bị ẩn khỏi public.
 
-## Kết quả local đã kiểm tra (2026-12-16)
+| Entity | Seed v2 | Seed v3 |
+|---|---:|---:|
+| Account | 4 | 18 (3 chính, 1 Admin, 14 phụ) |
+| Hotel | 4 | 13 (12 public, 1 pending) |
+| Room | 8 | 26 |
+| Hotel/room media | 12 | 39 |
+| Booking/payment | 5/5 | 67/67 |
+| Refund | 1 | 1 |
+| Review/reply | 1/1 | 33/12 |
+| Conversation/message | 2/4 | 14/28 |
+| Notification | 3 | 15 |
+| Hotel/review report | 0/0 | 1/1 |
 
-- Migration: 91 migration áp dụng trên database demo trống.
-- Seed chạy 2 lần, verify cùng số lượng: 4 user, 4 hotel, 8 room, 12 ảnh hotel/phòng, 5 booking, 5 payment, 1 refund, 1 review, 4 message, 3 notification.
-- Đăng nhập: 4/4 thành công. API: Hotel đã duyệt 200, hotel chờ duyệt 403; booking USER A 200 và USER B mở booking A 403; Owner bookings 200, Admin bookings/refunds/dashboard 200; QR booking tương lai 200, invoice booking hoàn thành 200, review 200, conversations 200.
-- Ảnh bìa hotel public: signed local URL trả `image/png` HTTP 200.
-- Chưa kiểm thử thủ công trên Expo iPhone/Android; không đánh dấu UI/AI/provider hay 90 Story là đã PASS. Ma trận chỉ ghi PASS cho endpoint đã đo.
+## Hành trình liên kết
 
-Không có cleanup tự động vì xóa cả database là hành động phá hủy. Sau demo, xác nhận đúng tên DB `booking_travel_demo_personas`, rồi xóa bằng pgAdmin; xóa file secret riêng sau khi không cần login nữa. **Không xóa database `booking_travel`.**
+1. User A mở **Mây Gió Mỹ An** (`demo-personas-v1-hotel-danang`). Booking lịch sử `BT-000001` (`demo-personas-v1-booking-a-completed`) có payment `PAY-BT-000001`, đã thu tại khách sạn, check-in/out và review 5 sao. Booking `BT-000002` ở Hội An đã hoàn tất và có review. Booking tương lai `BT-000004` ở Huế có confirmation/QR; chat với Owner của hotel Đà Nẵng. Search history còn Hội An, Huế, Nha Trang.
+2. Owner Trần Minh Quân thấy các hotel Trung Bộ thuộc mình, booking `BT-000001` và `BT-000004`, lịch giá, khóa phòng, khuyến mãi `MAYGIO10`, phản hồi review, chat; hồ sơ **Hiên Mộc Mỹ Khê** đang chờ Admin. Hai Owner phụ sở hữu các hotel Bắc và Nam; Owner chính không được xem/sửa tài nguyên của họ.
+3. Admin Ngọc Anh xem cùng booking `BT-000001`, payment `PAY-BT-000001`, review và hotel pending; màn hoàn tiền có booking `BT-000067` của User B với ledger SIMULATOR 1.800.000đ đã hoàn đúng bằng số thu. Có một hotel report và một review report đang chờ xử lý. Không có fraud flag bịa: fixture này không tạo tín hiệu gian lận xác thực theo detector hiện hành.
+
+User B có booking Huế hoàn tất `BT-000003`, Hội An tương lai `BT-000005`, một booking hủy trước khi thu `BT-000006`, một booking đã hoàn `BT-000067`, review/chat/thông báo. Review chỉ gắn booking `COMPLETED`. Booking và các tài nguyên liên quan giữ ID kỹ thuật namespace để seed lặp an toàn; màn trình bày dùng mã booking `BT-xxxxxx` và tên tự nhiên.
+
+## Kết quả và giới hạn kiểm chứng
+
+- Local 2026-12-16: seed v3 chạy lặp và đổi `-AsOfDate` sang ngày kế rồi quay lại, verify cùng số lượng và không overbook 185 ngày quá khứ đến 45 ngày tương lai. Smoke API xác nhận 4 login mới, ba email cũ 401, 12 hotel public/12 thành phố, tìm kiếm có ngày ở Hà Nội/Cần Thơ, quote tương lai 200, pending 403, USER B không đọc booking A, Owner không đọc hotel Owner khác, Admin bookings/refunds/dashboard/analytics/reports trả 200. Ảnh bìa qua media endpoint trả JPEG 200.
+- `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` đều PASS; Jest: 101 suite và 517 test PASS (5 suite/11 test skip sẵn có). `npm.cmd run build:web` PASS với `EXPO_PUBLIC_API_BASE_URL=https://api.example.com/api` và `EXPO_PUBLIC_SOCKET_URL=https://api.example.com` dùng làm placeholder chỉ để kiểm tra export. Chạy không có hai URL public HTTPS thì script từ chối đúng cấu hình. Hai lần smoke chạy sát nhau có HTTP 429 ở login theo giới hạn 10 lần/phút; chạy lại sau khi hết cửa sổ giới hạn thì PASS.
+- UI Expo iOS/Android, AI/LLM, weather, OAuth, push, cổng thanh toán thực, fraud scan và toàn bộ AC của 90 Story chưa được xác nhận chỉ từ seed. Ma trận [DEMO_COVERAGE.md](DEMO_COVERAGE.md) phân biệt endpoint đã đo với fixture chưa qua UI. Không dùng số liệu này để khẳng định giao dịch hoặc review là thật.
+- Ảnh/nội dung API public không dùng chữ “demo”; tên script, namespace, biến secret, database và ID kỹ thuật vẫn giữ dấu nhận diện. Các màn mock riêng của app vẫn ghi rõ mô phỏng để không đánh lừa người dùng; luồng API demo sử dụng dữ liệu seed.

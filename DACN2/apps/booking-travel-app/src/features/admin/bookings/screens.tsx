@@ -7,6 +7,7 @@ import { ActivityIndicator } from '@/components/feedback';
 import { View } from "react-native";
 
 import { useTravelerStore } from "@/features/traveler/store";
+import { displayId } from "@/features/admin/shared/display-id";
 import { AdminText } from "../dashboard/components";
 import {
   AdminButton,
@@ -565,7 +566,7 @@ export function BookingDetailScreen({ id }: { id: string }) {
               Tổng cộng {money(booking.totalAmount, booking.currency)}
             </AdminText>
             <AdminText style={muted}>
-              ID: {booking.id} · Tạo {instant(booking.createdAt)}
+              Mã đặt phòng: {booking.code} · Tạo {instant(booking.createdAt)}
             </AdminText>
           </AdminCard>
           <AdminCard title="Khách sạn và khách">
@@ -659,11 +660,11 @@ export function BookingDetailScreen({ id }: { id: string }) {
                   title={`${PAYMENT_STATUS[payment.status] ?? payment.status} · ${money(payment.amount, payment.currency)}`}
                   subtitle={[
                     payment.method === 'PAY_AT_HOTEL' ? `Thu tại khách sạn · ${payment.propertyCollectionMethod === 'CASH' ? 'Tiền mặt' : payment.propertyCollectionMethod === 'BANK_TRANSFER' ? 'Chuyển khoản tại quầy' : 'Chưa xác nhận'}` : `Provider: ${payment.provider || 'Không có'}`,
-                    payment.collectedById && `Người xác nhận: ${payment.collectedById}`,
+                    payment.collectedById && `Người xác nhận: ${displayId(payment.collectedById)}`,
                     payment.reference && `Ref: ${payment.reference}`,
                     payment.merchantReference && `Merchant ref: ${payment.merchantReference}`,
                     payment.providerTxnId && `Provider txn: ${payment.providerTxnId}`,
-                    `ID ${payment.id}`,
+                    `ID ${displayId(payment.id)}`,
                   ].filter(Boolean).join(' · ')}
                   onPress={() => openAdminDetail("payments", payment.id)}
                 />
@@ -679,7 +680,7 @@ export function BookingDetailScreen({ id }: { id: string }) {
                 <AdminRow
                   key={refund.id}
                   title={`${REFUND_STATUS[refund.status] ?? refund.status} · ${refund.amount ? money(refund.amount, refund.currency) : "Chờ xử lý thủ công"}`}
-                  subtitle={`Ref: ${refund.providerRefundRef || "Chưa có"} · ${refund.reason} · ID ${refund.id}`}
+                  subtitle={`Ref: ${refund.providerRefundRef || "Chưa có"} · ${refund.reason} · ID ${displayId(refund.id)}`}
                   onPress={() => openAdminDetail("refunds", refund.id)}
                 />
               ))
