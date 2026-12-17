@@ -80,7 +80,7 @@ export class GeminiTravelTransport {
   }
 
   async complete<T>(
-    stage: 'plan' | 'compose',
+    stage: 'plan' | 'compose' | 'advice',
     schema: z.ZodType<T>,
     prompt: string,
     input: object,
@@ -96,7 +96,7 @@ export class GeminiTravelTransport {
     )
       return null;
 
-    const signal = AbortSignal.timeout(8_000);
+    const signal = AbortSignal.timeout(stage === 'advice' ? 18_000 : 8_000);
     let reason = 'NETWORK';
     try {
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -125,7 +125,9 @@ export class GeminiTravelTransport {
               generationConfig: {
                 responseMimeType: 'application/json',
                 responseJsonSchema: providerSchema(z.toJSONSchema(schema)),
-                maxOutputTokens: stage === 'plan' ? 900 : 420,
+                maxOutputTokens: { plan: 900, compose: 420, advice: 1200 }[
+                  stage
+                ],
                 temperature: 0,
                 ...(model.startsWith('gemini-3')
                   ? { thinkingConfig: { thinkingLevel: 'minimal' } }

@@ -38,12 +38,72 @@ export type StaySlots = {
   >;
 };
 
+// Accent folding would otherwise turn "Hải Phòng" into a request for two rooms.
+export function foldStay(message: string) {
+  return fold(message.normalize('NFC').replace(/hải\s+phòng/giu, 'haiphong'))
+    .replace(/\bhai phong(?= co gi| an gi| di dau| noi tieng)/g, 'haiphong')
+    .replace(/\b(o|tai|den|du lich) hai phong\b/g, '$1 haiphong');
+}
+
 const places: [RegExp, string][] = [
+  [/\bhaiphong\b/, 'Hải Phòng'],
   [/\b(da nang|danang|dn)\b/, 'Đà Nẵng'],
   [/\b(hoi an|hoian)\b/, 'Hội An'],
   [/\b(hue|thua thien)\b/, 'Huế'],
   [/\b(ha noi|hanoi|hn)\b/, 'Hà Nội'],
   [/\b(ho chi minh|sai gon|saigon|sg|hcm)\b/, 'Hồ Chí Minh'],
+  // Recognize current provinces and common visitor destinations without loading the full address catalog.
+  ...[
+    'Quảng Trị',
+    'Quảng Bình',
+    'Quảng Nam',
+    'Quảng Ngãi',
+    'Quảng Ninh',
+    'Hạ Long',
+    'Ninh Bình',
+    'Hà Giang',
+    'Cao Bằng',
+    'Bắc Ninh',
+    'Điện Biên',
+    'Lai Châu',
+    'Lạng Sơn',
+    'Lào Cai',
+    'Sơn La',
+    'Sa Pa',
+    'Tuyên Quang',
+    'Thái Nguyên',
+    'Phú Thọ',
+    'Hưng Yên',
+    'Thanh Hóa',
+    'Nghệ An',
+    'Hà Tĩnh',
+    'Gia Lai',
+    'Khánh Hòa',
+    'Đắk Lắk',
+    'Lâm Đồng',
+    'Đà Lạt',
+    'Nha Trang',
+    'Quy Nhơn',
+    'Phú Yên',
+    'Cần Thơ',
+    'Phú Quốc',
+    'Đồng Nai',
+    'Tây Ninh',
+    'Đồng Tháp',
+    'Vĩnh Long',
+    'An Giang',
+    'Cà Mau',
+    'Vũng Tàu',
+    'Côn Đảo',
+    'Mũi Né',
+    'Nhật Bản',
+    'Hàn Quốc',
+    'Thái Lan',
+    'Singapore',
+  ].map((name): [RegExp, string] => [
+    new RegExp('\\b' + fold(name) + '\\b'),
+    name,
+  ]),
 ];
 const numbers: Record<string, number | undefined> = {
   mot: 1,
@@ -54,7 +114,7 @@ const numbers: Record<string, number | undefined> = {
 };
 
 export function isDestinationOnly(message: string) {
-  const text = fold(message)
+  const text = foldStay(message)
     .replace(/[.!?,]+$/, '')
     .trimEnd();
   return places.some(([pattern]) => pattern.exec(text)?.[0] === text);
@@ -93,7 +153,7 @@ export function extractStay(
   prior: StaySlots = {},
   today = todayInVietnam(),
 ) {
-  const text = fold(message);
+  const text = foldStay(message);
   const destination = places.find(([pattern]) => pattern.test(text))?.[1];
   const parts = [
     ...text.matchAll(
@@ -147,7 +207,7 @@ export function extractStay(
   const children = people(
     /\b(\d{1,2}|mot|hai|ba|bon|nam)\s*(?:tre em|tre|be)\b/,
   );
-  const rooms = people(/\b(\d{1,2}|mot|hai|ba|bon|nam)\s*phong\b/);
+  const rooms = people(/\b(\d{1,2}|mot|hai(?=\s)|ba|bon|nam)\s*phong\b/);
   const relativeAdults = text.match(
     /\b(them|bot|tang|giam)\s+(\d{1,2}|mot|hai|ba|bon|nam)\s*(?:nguoi|khach)(?!\s*(?:em|nho))\b/,
   );

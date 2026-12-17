@@ -178,14 +178,18 @@ export function validateProductionEnvironment(env: NodeJS.ProcessEnv) {
       invalid.add('AI_TRAVEL_CHAT_CLOUDFLARE_API_TOKEN');
   }
   if (env.AI_TRAVEL_CHAT_PROVIDER === 'gemini') {
-    for (const key of [
-      'AI_TRAVEL_CHAT_GEMINI_API_KEY',
-      'AI_TRAVEL_CHAT_GEMINI_ALLOWED_USER_IDS',
-    ]) {
-      if (!env[key]?.split(',').some((value) => value.trim())) invalid.add(key);
+    if (!env.AI_TRAVEL_CHAT_GEMINI_API_KEY?.trim())
+      invalid.add('AI_TRAVEL_CHAT_GEMINI_API_KEY');
+    if (env.AI_TRAVEL_CHAT_GEMINI_PUBLIC_ADVICE !== 'true') {
+      if (
+        !env.AI_TRAVEL_CHAT_GEMINI_ALLOWED_USER_IDS?.split(',').some((id) =>
+          id.trim(),
+        )
+      )
+        invalid.add('AI_TRAVEL_CHAT_GEMINI_ALLOWED_USER_IDS');
+      if (env.AI_TRAVEL_CHAT_GEMINI_PUBLIC_PILOT !== 'true')
+        invalid.add('AI_TRAVEL_CHAT_GEMINI_PUBLIC_PILOT');
     }
-    if (env.AI_TRAVEL_CHAT_GEMINI_PUBLIC_PILOT !== 'true')
-      invalid.add('AI_TRAVEL_CHAT_GEMINI_PUBLIC_PILOT');
     for (const key of [
       'AI_TRAVEL_CHAT_GEMINI_RPM',
       'AI_TRAVEL_CHAT_GEMINI_RPD',

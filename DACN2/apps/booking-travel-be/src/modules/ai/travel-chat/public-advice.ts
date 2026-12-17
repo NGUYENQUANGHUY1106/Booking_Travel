@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { safeGeneratedText } from './conversation-plan';
 import { fold } from './intent';
 import { knowledge } from './knowledge';
-import { extractStay } from './slots';
+import { extractStay, foldStay, isDestinationOnly } from './slots';
 
 const categories = {
   TRIP_PLANNER: 'sight',
@@ -27,7 +27,7 @@ function topicFor(text: string, intent?: string): Topic | undefined {
   if (/\b(?:mon an|mon gi ngon|quan an|an o dau|an ngon|nha hang)\b/.test(text))
     return 'FOOD_ADVICE';
   if (
-    /\b(?:di dau|nen di|di choi|du lich|diem den|danh lam|kham pha|diem check in|phuot)\b/.test(
+    /\b(?:di dau|nen di|di choi|du lich|diem den|danh lam|kham pha|diem check in|phuot|co gi dep|canh dep|mua nao dep|thang nao dep|thang may dep|kinh nghiem di|di tich|bai bien|hanh ly|may bay|mang gi khi di|le hoi|cam trai)\b/.test(
       text,
     )
   )
@@ -37,7 +37,7 @@ function topicFor(text: string, intent?: string): Topic | undefined {
 }
 
 // Matching the city alone is insufficient when the guest names a specific attraction or constraint.
-function genericQuery(text: string) {
+export function genericQuery(text: string) {
   return !text
     .replace(
       /\b(?:da nang|danang|dn|hoi an|hoian|hue|ha noi|hanoi|hn|ho chi minh|sai gon|saigon|sg|hcm)\b/g,
@@ -45,7 +45,7 @@ function genericQuery(text: string) {
     )
     .replace(/\b\d+(?:[.,]\d+)?\s*(?:ngay|dem|nguoi|trieu|nghin|vnd|k)\b/g, ' ')
     .replace(
-      /\b(?:lap ke hoach|lich trinh|hanh trinh|ngan sach|du lich|tham quan|dia diem|diem den|di choi|co gi choi|cho nao dep|dac san|mon ngon|mon gi ngon|mon an|am thuc|an gi|goi y|di chuyen|phuong tien|kham pha|cho minh|cho toi|o do|o day)\b/g,
+      /\b(?:lap ke hoach|lich trinh|hanh trinh|ngan sach|du lich|tham quan|dia diem|diem den|di choi|co gi choi|co gi dep|co gi hay|cho nao dep|dac san|mon ngon|mon gi ngon|mon an|am thuc|an gi|goi y|di chuyen|phuong tien|kham pha|cho minh|cho toi|o do|o day)\b/g,
       ' ',
     )
     .replace(
@@ -53,6 +53,12 @@ function genericQuery(text: string) {
       ' ',
     )
     .replace(/[^a-z0-9]/g, '');
+}
+
+export function isBookingQuestion(text: string) {
+  return /\b(?:khach san|homestay|booking|dat cho|don hang|phong|cho o|o dau va an|luu tru|thanh toan|chuyen khoan|hoan tien|tien coc|tai khoan|hoa don|ma qr|huy don|gan do|sepay|dang nhap|dang ky|mat khau|xac minh|ma don|don cua|gia thue|ma giam gia|voucher|nhan phong|danh gia khach san|ho so|giao dich|check out|checkin|checkout|bt-[a-z0-9]+|btpay[a-z0-9]+)\b/.test(
+    text,
+  );
 }
 
 export function publicAdviceRequest(
@@ -63,9 +69,7 @@ export function publicAdviceRequest(
   const text = fold(message);
   // Keep mixed searches, private records and actions on the existing tool path.
   if (
-    /\b(?:khach san|homestay|booking|dat cho|don hang|phong|cho o|o dau va an|luu tru|thanh toan|chuyen khoan|hoan tien|tien coc|tai khoan|hoa don|ma qr|huy don|gan do)\b/.test(
-      text.replace(/\bhai phong\b/g, ''),
-    )
+    isBookingQuestion(foldStay(message).replace(/\bphong (?:canh|nha)\b/g, ''))
   )
     return;
   const named = knowledge.find(
@@ -77,14 +81,29 @@ export function publicAdviceRequest(
   );
   const namedTopic =
     named && !intent ? topicByCategory[named.category] : undefined;
-  const topic = topicFor(text, intent) ?? namedTopic;
-  if (!topic) return;
   const extracted = extractStay(message);
-  const generic = !named && genericQuery(text);
+  const destinationQuestion =
+    !intent &&
+    extracted.destination &&
+    /\b(?:co gi hay|co gi thu vi|noi tieng|co gi dac biet|nen ghe|can chuan bi|dep nhat|nen den|nen choi|nen an|goi y|gioi thieu)\b/.test(
+      text,
+    );
+  const topic =
+    topicFor(text, intent) ??
+    namedTopic ??
+    (destinationQuestion ? 'TRAVEL_ADVICE' : undefined);
+  if (!topic) return;
+  const generic =
+    !named &&
+    genericQuery(
+      extracted.destination
+        ? text.replace(fold(extracted.destination), ' ')
+        : text,
+    );
   const destination =
     extracted.destination ??
     named?.destination ??
-    (generic ? prior : undefined);
+    (generic && prior && isDestinationOnly(prior) ? prior : undefined);
   const days = Number(text.match(/\b(\d{1,2})\s*ngay\b/)?.[1] ?? 3);
   const itinerary = topic === 'TRIP_PLANNER' || topic === 'BUDGET_PLANNER';
   const sources = knowledge.filter(

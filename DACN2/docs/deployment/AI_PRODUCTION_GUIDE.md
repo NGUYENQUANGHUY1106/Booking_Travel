@@ -5,9 +5,22 @@ BTIM TypeScript, `intent-model.json`, 45 bản ghi trong `knowledge-seed.json`, 
 ## Local và hosted
 
 - **Local.** `AI_TRAVEL_CHAT_PROVIDER=ollama`, `AI_TRAVEL_CHAT_OLLAMA_URL=http://127.0.0.1:11435`, `AI_TRAVEL_CHAT_OLLAMA_MODEL=qwen3:1.7b`. Chạy Qwen trên máy phát triển. `npm run ai:evaluate` kiểm parity, benchmark BTIM và lexical RAG. `npm run ai:test` thêm smoke cần stack fixture đang chạy đúng guide dự án. [AI deployment local](../AI/DEPLOYMENT.md).
-- **Hosted pilot.** Dùng key mới của project có billing tắt, chọn `gemini-3.1-flash-lite` khi AI Studio xác nhận Free Tier ở region và quota đủ. Bật cờ public pilot và khai báo đúng ID tài khoản thử nghiệm người lớn đã được duyệt. API dùng `generateContent` HTTPS, validation JSON theo Zod ở cả hai stage, giới hạn input, output, RPM và RPD, timeout 8 giây mỗi stage, một retry trên 502/503 trong timeout và không retry trực tiếp khi 429. Nhà cung cấp dùng quota project làm lớp bảo vệ qua restart. [Gemini Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.1-flash-lite), [Giá](https://aistudio.google.com/docs/pricing), [Rate limits](https://aistudio.google.com/docs/rate-limits), [Structured output](https://aistudio.google.com/docs/structured-output).
-- Giới hạn pilot ở dữ liệu du lịch công khai hoặc prompt tổng hợp. Backend chặn các dạng PII và secret phổ biến, không chuyển ID người dùng, lịch sử chat, dữ liệu account/booking/payment hoặc tool credential. Gemini chỉ nhận message hiện tại đã qua kiểm tra, một số slot du lịch và danh mục tool. Compose chỉ nhận đúng bản ghi công khai của seed được nhúng. Text guard là một lớp bổ sung. Vẫn cần chủ dự án rà soát điều khoản và giới hạn quyền truy cập vào nhóm pilot vì các mẫu nhận diện không bao phủ mọi dữ liệu cá nhân. Google có thể dùng nội dung Free Tier để cải thiện dịch vụ và điều khoản giới hạn truy cập theo tuổi. Giữ hosted tắt cho khách ngoài pilot cho tới khi có phương án dữ liệu được duyệt. [Gemini Additional Terms](https://aistudio.google.com/docs/terms).
-- Theo dõi `hosted_llm`, `local_llm` và `engineStatus`. Khi provider hết quota hoặc trả JSON không hợp lệ, UI hiện degraded và tra cứu an toàn vẫn chạy theo dữ liệu. Không bật Google grounding, context caching trả phí hay chuyển sang model trả phí. Cache trong scope hiện tại là replay theo request id đã có và truy xuất corpus công khai cục bộ. Không lưu cache lên provider. Tắt phụ trợ `GEMINI_REVIEW_ENABLED`, `GEMINI_TRAVEL_PLANNER_ENABLED`, `GEMINI_COMPARISON_ENABLED` và để `AI_PROVIDER`/credentials liên quan trống trước khi thực hiện review dữ liệu riêng cho các tính năng đó.
+## Gemini cho tư vấn du lịch trên web và Expo
+
+Cấu hình trên backend `booking-travel-api` sau khi triển khai phiên bản hỗ trợ tư vấn công khai. Giữ khóa trên máy chủ, không đưa vào biến `EXPO_PUBLIC_*` hoặc Git.
+
+| Biến môi trường | Giá trị |
+| --- | --- |
+| `AI_TRAVEL_CHAT_PROVIDER` | `gemini` |
+| `AI_TRAVEL_CHAT_GEMINI_API_KEY` | Khóa dành riêng cho trợ lý, lưu trong Environment trên Render |
+| `AI_TRAVEL_CHAT_GEMINI_MODEL` | Mặc định `gemini-3.1-flash-lite` |
+| `AI_TRAVEL_CHAT_GEMINI_PUBLIC_ADVICE` | Mặc định `false`. Đặt `true` để cả khách chưa đăng nhập có thể hỏi về du lịch. |
+
+Nếu chỉ thử nghiệm với một nhóm, giữ `AI_TRAVEL_CHAT_GEMINI_PUBLIC_ADVICE` tắt, đặt `AI_TRAVEL_CHAT_GEMINI_PUBLIC_PILOT=true` và khai báo `AI_TRAVEL_CHAT_GEMINI_ALLOWED_USER_IDS` cách nhau bằng dấu phẩy. Trước khi mở cho khách, rà soát [điều khoản Gemini](https://ai.google.dev/gemini-api/terms), thông báo về xử lý dữ liệu và hạn mức của dự án. Bộ lọc chỉ nhận diện một số dạng thông tin cá nhân phổ biến.
+
+- Backend xử lý phòng, giá, đơn và thanh toán bằng dữ liệu nội bộ. Câu ngoài phạm vi nhận thông báo giới hạn hỗ trợ.
+- Với câu tư vấn du lịch phù hợp, Gemini nhận câu hỏi hiện tại và điểm đến nếu có. Backend không đính kèm lịch sử, ID tài khoản hay bản ghi đặt phòng. Mỗi tiến trình lưu tối đa 64 gợi ý hợp lệ trong RAM trong một giờ. Câu hỏi cần dữ liệu trực tiếp như thời tiết hay giá vé được trả lời bằng thông báo giới hạn dữ liệu.
+- Mặc định mỗi tiến trình giới hạn 6 lượt/phút và 60 lượt/ngày qua `AI_TRAVEL_CHAT_GEMINI_RPM` và `AI_TRAVEL_CHAT_GEMINI_RPD`. Khi nhà cung cấp lỗi, trợ lý dùng nguồn phù hợp trong kho nếu có. Kiểm tra `engineStatus` và sự kiện `travel-chat.gemini-fallback`. Bản Blueprint hiện đặt nhà cung cấp là `disabled`, cần kiểm tra lại nếu áp dụng Blueprint.
 
 ## Embedding và backfill
 
