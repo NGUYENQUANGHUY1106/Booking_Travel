@@ -76,6 +76,14 @@ npm.cmd run dev:mobile
 
 Mở route `/address-demo` để thử component địa chỉ. Khi chạy Expo ở chế độ LAN trên điện thoại thật, app tự thay `localhost` bằng host của Expo; điện thoại và máy tính cần cùng mạng. Nếu dùng tunnel hoặc mạng đặc biệt, đặt `EXPO_PUBLIC_API_BASE_URL` thành IP/URL mà điện thoại truy cập được.
 
+## Tìm khách sạn trên thiết bị
+
+Mở trang chủ khi có mạng để tải danh sách khách sạn công khai. Chọn biểu tượng robot **Booking Travel AI** rồi chọn **Tìm trên thiết bị · Không cần mạng**. Thử nhập “Tìm khách sạn 4 sao ở Đà Nẵng dưới 2 triệu”. Nếu chưa có khách sạn phù hợp, thử tên một thành phố đang có trên trang chủ.
+
+Expo chạy mô hình phân loại ý định `btim-1` trên thiết bị. Bộ lọc đọc điểm đến, hạng sao và mức giá mỗi đêm bằng VND. Tối đa 5 gợi ý được xếp theo giá tăng dần. Chế độ này không gửi câu tìm kiếm tới API. Chế độ trò chuyện trực tuyến và thao tác xem chi tiết vẫn cần mạng.
+
+Ứng dụng lưu tối đa 250 khách sạn từ danh sách công khai không lọc, tách theo địa chỉ API và chỉ sử dụng dữ liệu trong 7 ngày. Giá lưu trên máy chỉ để tham khảo. Máy chủ kiểm tra lại giá và phòng trống trước khi đặt. Khi thử bằng Expo Go, hãy mở ứng dụng trước khi ngắt mạng để thiết bị tải xong mã ứng dụng từ Metro.
+
 ## Cập nhật dữ liệu hành chính
 
 Snapshot đã được lưu trong repository nên cài đặt bình thường chỉ cần validate và import:

@@ -52,7 +52,7 @@
     "ios": "node --env-file=../../.env ../../node_modules/expo/bin/cli start --ios",
     "web": "node --env-file=../../.env ../../node_modules/expo/bin/cli start --web",
     "build:web": "node scripts/export-web.cjs",
-    "test:traveler": "node --experimental-strip-types --test test/traveler-logic.test.mjs test/hotel-discovery.test.mjs test/hotel-map.test.mjs test/nearby-search.test.mjs test/nearby-places.test.mjs test/room-list.test.mjs test/booking-model.test.mjs test/booking-history.test.mjs test/payment-model.test.mjs test/payment-state.test.mjs test/stay-context.test.mjs test/favorites.test.mjs",
+    "test:traveler": "node --experimental-strip-types --test test/traveler-logic.test.mjs test/hotel-discovery.test.mjs test/hotel-map.test.mjs test/nearby-search.test.mjs test/nearby-places.test.mjs test/room-list.test.mjs test/booking-model.test.mjs test/booking-history.test.mjs test/payment-model.test.mjs test/payment-state.test.mjs test/stay-context.test.mjs test/favorites.test.mjs test/device-hotel-search.test.mjs",
     "test:owner-dashboard": "node --experimental-strip-types --test test/owner-dashboard.test.mjs",
     "test:admin": "node --experimental-strip-types --test test/admin-dashboard.test.mjs test/admin-modules.test.mjs",
     "test:design-system": "node --experimental-strip-types --test test/design-system.test.mjs",

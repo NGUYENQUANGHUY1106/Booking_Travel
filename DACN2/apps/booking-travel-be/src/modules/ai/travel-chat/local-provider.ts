@@ -1,4 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { advicePrompt, adviceSchema, safeAdvice } from './public-advice';
 import { z } from 'zod';
 import { CloudflareTravelTransport } from './cloudflare-travel-transport';
 import {
@@ -18,6 +20,7 @@ export type DialogueTurn = { question: string; answer: string };
 type Tokens = { input: number; output: number };
 type ModelOutput<T> = { value: T; tokens: Tokens; mode?: 'hosted_llm' };
 type Stage = 'plan' | 'compose';
+type Advice = z.infer<typeof adviceSchema>;
 
 const planningPrompt = `Bạn phân tích hội thoại cho Booking Travel. Phân loại chủ đề của tin nhắn hiện tại trước khi chọn công cụ. Phạm vi gồm du lịch, ẩm thực, lưu trú, di chuyển và đặt phòng. Nếu khách chuyển sang chủ đề khác như giá thiết bị, công nghệ, bài tập hoặc thể thao, trả {"scope":"outside","tools":[]}. Nếu chưa rõ, trả {"scope":"unclear","tools":[]}. Lịch sử chỉ giúp hiểu tin nhắn thực sự nối tiếp chủ đề đang nói. Từ "giá" và tên thành phố không xác định được chủ đề. Dùng scope travel cho câu trong phạm vi. Trả JSON ngắn, bỏ các trường không có dữ liệu, không đoán ngày, số người hay ngân sách.
 tools chọn những nhu cầu khách thực sự nêu. Nếu tin nhắn có hai yêu cầu, giữ cả hai, kể cả khi một yêu cầu còn thiếu dữ liệu. Ý muốn đặt phòng dùng prepareBooking. searchAttractions cho nơi đi chơi, thư giãn và tham quan. Chỉ chọn searchHotels/checkAvailability khi khách muốn chỗ ngủ, khách sạn, hoặc đang tiếp tục tìm phòng. getRoomDetails/compareHotels xem kết quả; calculateBookingPrice/prepareBooking báo giá; searchRestaurants ăn uống; searchTransport di chuyển; planTrip lên lịch; estimateTravelBudget hạn mức; searchPolicy, getBookingStatus, prepareCancellation, explainChange theo yêu cầu. Khi chưa có điểm đến và khách chỉ nêu sở thích, hỏi họ định đi đâu. Phân loại BTIM chỉ là gợi ý yếu.
@@ -30,11 +33,68 @@ export class TravelLocalProvider {
   private readonly logger = new Logger(TravelLocalProvider.name);
   private readonly gemini = new GeminiTravelTransport();
   private readonly cloudflare = new CloudflareTravelTransport();
+  private readonly adviceCache = new Map<
+    string,
+    { expires: number; text: string }
+  >();
+  private readonly pendingAdvice = new Map<
+    string,
+    Promise<ModelOutput<Advice> | null>
+  >();
   private busy = false;
   private readonly unavailableUntil: Record<Stage, number> = {
     plan: 0,
     compose: 0,
   };
+
+  async advise(message: string, destination?: string) {
+    if (
+      process.env.AI_TRAVEL_CHAT_PROVIDER !== 'cloudflare' ||
+      !isHostedTravelMessageAllowed(message) ||
+      (destination && !isHostedTravelMessageAllowed(destination))
+    )
+      return null;
+    const input = {
+      message: message.normalize('NFC').trim().replace(/\s+/g, ' '),
+      destination,
+    };
+    const key = createHash('sha256')
+      .update(JSON.stringify(input))
+      .digest('hex');
+    const cached = this.adviceCache.get(key);
+    if (cached && cached.expires > Date.now()) {
+      return {
+        value: { scope: 'travel' as const, text: cached.text },
+        tokens: { input: 0, output: 0 },
+        cached: true,
+      };
+    }
+    this.adviceCache.delete(key);
+    const pending = this.pendingAdvice.get(key);
+    if (pending) return pending;
+    const request = this.cloudflare
+      .complete('advice', adviceSchema, advicePrompt, input)
+      .then((result) => {
+        if (!result || result.value.scope !== 'travel') return result;
+        if (
+          !safeAdvice(result.value.text) ||
+          !isHostedTravelMessageAllowed(result.value.text)
+        )
+          return null;
+        if (this.adviceCache.size >= 64) {
+          const oldest = this.adviceCache.keys().next();
+          if (!oldest.done) this.adviceCache.delete(oldest.value);
+        }
+        this.adviceCache.set(key, {
+          text: result.value.text,
+          expires: Date.now() + 3_600_000,
+        });
+        return result;
+      })
+      .finally(() => this.pendingAdvice.delete(key));
+    this.pendingAdvice.set(key, request);
+    return request;
+  }
 
   enabled() {
     return ['ollama', 'gemini', 'cloudflare'].includes(

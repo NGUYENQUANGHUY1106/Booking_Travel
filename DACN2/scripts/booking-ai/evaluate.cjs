@@ -12,8 +12,8 @@ function loadTs(file, imports) {
     (id) => Object.hasOwn(imports, id) ? imports[id] : require(id), module, module.exports, dir);
   return module.exports;
 }
-const artifact = require(path.join(dir, 'intent-model.json'));
-const intent = loadTs('intent.ts', { './intent-model.json': artifact });
+const inference = loadTs('intent-inference.ts', {});
+const intent = loadTs('intent.ts', { './intent-inference': inference });
 const metrics = require(path.join(root, 'docs/AI/evidence/intent-metrics.json'));
 const cases = require(path.join(root, 'docs/AI/evidence/intent-parity.json'));
 let maxError = 0;
@@ -29,7 +29,7 @@ for (const item of cases) {
 assert(maxError < 1e-5);
 assert.equal(intent.predictIntent('').label, 'AMBIGUOUS');
 for (const readFileSync of [() => '{invalid', () => { throw Error('missing'); }]) {
-  const fallback = loadTs('intent.ts', { 'node:fs': { readFileSync } });
+  const fallback = loadTs('intent.ts', { './intent-inference': inference, 'node:fs': { readFileSync } });
   assert.deepEqual(fallback.predictIntent('xin chao'), { label: 'AMBIGUOUS', confidence: 0 });
 }
 const { extractStay, validStay } = loadTs('slots.ts', { './intent': intent, '../../rooms/inventory': { todayInVietnam: () => '2026-12-13' } });
