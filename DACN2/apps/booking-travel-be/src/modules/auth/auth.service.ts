@@ -107,10 +107,13 @@ export class AuthService {
     }
 
     const now = new Date();
-    const otpContext = this.createOtpContext(now);
+    const allowUnverified = this.config.get<boolean>(
+      'auth.allowUnverifiedRegistration',
+    );
+    const otpContext = allowUnverified ? null : this.createOtpContext(now);
     const channel = email ? VerificationChannel.EMAIL : VerificationChannel.SMS;
     const target = email ?? phone!;
-    this.otpEmail.requireAvailable(channel, target);
+    if (otpContext) this.otpEmail.requireAvailable(channel, target);
     const passwordHash = await hash(input.password, PASSWORD_HASH_ROUNDS);
 
     try {
@@ -133,8 +136,10 @@ export class AuthService {
               passwordHash,
               fullName: input.fullName.trim(),
               role: UserRole.USER,
-              status: UserStatus.PENDING_VERIFICATION,
-              isActive: false,
+              status: allowUnverified
+                ? UserStatus.ACTIVE
+                : UserStatus.PENDING_VERIFICATION,
+              isActive: Boolean(allowUnverified),
               termsAcceptedAt: now,
             },
             select: {
@@ -146,6 +151,8 @@ export class AuthService {
               status: true,
             },
           });
+
+          if (!otpContext) return { user, verification: null };
 
           const verification = await transaction.verificationCode.create({
             data: {
@@ -176,6 +183,14 @@ export class AuthService {
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
+
+      if (!otpContext || !result.verification) {
+        return {
+          message: 'Đăng ký thành công. Bạn có thể đăng nhập ngay.',
+          user: result.user,
+          verification: null,
+        };
+      }
 
       const deliveryStatus = await this.deliverOtp(
         result.verification.sessionId,

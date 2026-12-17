@@ -122,9 +122,11 @@ Endpoint công khai: `POST /api/auth/register`.
 }
 ```
 
-Chỉ cần gửi ít nhất một trong hai trường `email` hoặc `phone`. Backend luôn gán role `USER`, tạo tài khoản ở trạng thái `PENDING_VERIFICATION` và tạo mã OTP có thời hạn trong bảng `VerificationCode`. Client không được gửi trường `role`.
+Chỉ cần gửi ít nhất một trong hai trường `email` hoặc `phone`. Backend gán role `USER`. Mặc định tài khoản ở trạng thái `PENDING_VERIFICATION` và có mã OTP trong bảng `VerificationCode`. Client không được gửi trường `role`.
 
 Khi chưa kết nối nhà cung cấp email/SMS, có thể đặt `AUTH_EXPOSE_DEVELOPMENT_OTP=true` trong file `.env` để API trả thêm `developmentOtp` và in OTP trên terminal backend khi chạy local. Không bật tùy chọn này trên production.
+
+Để cho phép đăng ký tài khoản khách trực tiếp trên Render, triển khai backend và frontend có hỗ trợ trước, sau đó đặt `AUTH_ALLOW_UNVERIFIED_REGISTRATION=true` ở Environment của backend. API trả `verification: null` và tạo tài khoản `ACTIVE` mà không đánh dấu email hay số điện thoại đã xác minh. Tài khoản này có thể đăng nhập bằng mật khẩu. Khôi phục mật khẩu qua email và hồ sơ chủ khách sạn vẫn yêu cầu thông tin liên hệ đã xác minh.
 
 ## ST-AUTH-02 - Xác minh và gửi lại OTP
 

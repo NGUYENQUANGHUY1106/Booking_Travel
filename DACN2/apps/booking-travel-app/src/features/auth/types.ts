@@ -47,7 +47,7 @@ export interface LoginResponse {
 export interface RegisterResponse {
   message: string;
   user: AuthUser;
-  verification: VerificationSession;
+  verification: VerificationSession | null;
   developmentOtp?: string;
 }
 

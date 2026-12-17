@@ -12,6 +12,7 @@ import { hash } from 'bcryptjs';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
+import { OtpEmailProvider } from './otp-email-provider';
 
 jest.mock('bcryptjs', () => ({
   hash: jest.fn().mockResolvedValue('$2b$12$hashed-password'),
@@ -115,6 +116,7 @@ describe('AuthService', () => {
 
   afterEach(() => {
     configValues['auth.exposeDevelopmentOtp'] = false;
+    delete configValues['auth.allowUnverifiedRegistration'];
     jest.restoreAllMocks();
   });
 
@@ -152,10 +154,51 @@ describe('AuthService', () => {
     expect(hash).toHaveBeenCalledWith('Demo1234', 12);
     expect(response).not.toHaveProperty('developmentOtp');
     expect(response.user).not.toHaveProperty('passwordHash');
-    expect(response.verification.verificationSessionId).toEqual(
+    expect(response.verification?.verificationSessionId).toEqual(
       expect.any(String),
     );
-    expect(response.verification.target).toBe('an***@example.com');
+    expect(response.verification?.target).toBe('an***@example.com');
+  });
+
+  it('creates an active traveler without issuing or delivering an OTP when enabled', async () => {
+    configValues['auth.allowUnverifiedRegistration'] = true;
+    const provider = new OtpEmailProvider();
+    const availability = jest.spyOn(provider, 'requireAvailable');
+    const delivery = jest.spyOn(provider, 'send');
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    service = new AuthService(prisma, config, jwt, provider);
+    transaction.user.create.mockImplementationOnce(async ({ data }) =>
+      Promise.resolve({
+        id: 'user-1',
+        fullName: data.fullName,
+        email: data.email,
+        role: data.role,
+        status: data.status,
+      }),
+    );
+
+    const response = await service.register({
+      fullName: 'Nguyễn Văn An',
+      email: 'an@example.com',
+      password: 'Demo1234',
+      confirmPassword: 'Demo1234',
+      acceptedTerms: true,
+    });
+
+    const { data } = transaction.user.create.mock.calls[0][0];
+    expect(data).toMatchObject({
+      role: UserRole.USER,
+      status: UserStatus.ACTIVE,
+      isActive: true,
+    });
+    expect(data).not.toHaveProperty('emailVerifiedAt');
+    expect(data).not.toHaveProperty('phoneVerifiedAt');
+    expect(response.verification).toBeNull();
+    expect(response).not.toHaveProperty('developmentOtp');
+    expect(transaction.verificationCode.create).not.toHaveBeenCalled();
+    expect(availability).not.toHaveBeenCalled();
+    expect(delivery).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('normalizes a Vietnamese phone number before storing it', async () => {
