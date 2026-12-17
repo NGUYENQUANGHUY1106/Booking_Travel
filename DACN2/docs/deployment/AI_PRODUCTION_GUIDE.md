@@ -44,6 +44,16 @@ Chọn Workers Free và giữ tắt billing trả phí. Adapter gọi Qwen 3.8 2
 
 Backend giới hạn sáu lần gọi mỗi phút và 40 lần mỗi ngày cho mỗi tiến trình. Quota của tài khoản Cloudflare là giới hạn cuối khi service restart. Một lượt chat có thể dùng hai lần gọi, còn lượt tra cứu trực tiếp có thể không dùng model. Khi timeout, hết quota hoặc kết quả không đúng cấu trúc, hệ thống chuyển sang xử lý dự phòng. Không bật lưu hội thoại ở Cloudflare.
 
-Sau khi deploy, mở trình duyệt ẩn danh và hỏi về một địa điểm tham quan. Xác nhận giao diện hiện trạng thái hội thoại AI. Thử thêm câu hỏi ngoài phạm vi và kiểm tra thao tác tạo booking vẫn yêu cầu đăng nhập. Nếu có lỗi, xem dòng `travel-chat.cloudflare-fallback` trong Render Logs. Không chia sẻ token hoặc nội dung cấu hình.
+Với `AI_TRAVEL_CHAT_PROVIDER=cloudflare`, backend kiểm tra kho tri thức trước cho các câu hỏi du lịch rõ ý. Khi thiếu nguồn, bước `advice` gửi câu hỏi hiện tại và điểm đến nếu có. Phản hồi được ghi rõ là gợi ý tham khảo. Mỗi tiến trình lưu tối đa 64 câu trả lời hợp lệ trong RAM trong một giờ. Câu hỏi phức tạp có thể cần thêm bước `plan`. Nếu áp dụng lại Blueprint, hãy kiểm tra giá trị trên Render vì `render.yaml` mặc định đặt nhà cung cấp AI là `disabled`.
+
+Sau khi deploy, mở hội thoại mới và kiểm tra các trường hợp sau.
+
+| Câu hỏi | Kết quả mong đợi |
+| --- | --- |
+| Đà Nẵng có gì chơi? | Hiện thẻ nguồn, log có `mode=retrieval_only`. |
+| Lịch trình đi Hà Nội 3 ngày 2 đêm | Với kho hiện tại, khi Cloudflare khả dụng, hiện gợi ý tham khảo, `mode=hosted_llm`. Hỏi lại cùng câu trong một giờ trên cùng tiến trình để kiểm tra `usage` bằng 0. |
+| Cách lập trình Python? | Trợ lý nhắc lại phạm vi hỗ trợ. |
+
+Nếu có lỗi, xem `stage` và `reason` của sự kiện `travel-chat.cloudflare-fallback` trong Render Logs. Không chia sẻ token hoặc nội dung cấu hình.
 
 [Workers AI REST API](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) · [Hạn mức](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Chính sách dữ liệu](https://developers.cloudflare.com/workers-ai/platform/data-usage/)

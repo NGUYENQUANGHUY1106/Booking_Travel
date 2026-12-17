@@ -59,7 +59,7 @@ export class CloudflareTravelTransport {
   }
 
   async complete<T>(
-    stage: 'plan' | 'compose',
+    stage: 'plan' | 'compose' | 'advice',
     schema: z.ZodType<T>,
     prompt: string,
     input: object,
@@ -67,14 +67,22 @@ export class CloudflareTravelTransport {
     const accountId = process.env.AI_TRAVEL_CHAT_CLOUDFLARE_ACCOUNT_ID?.trim();
     const token = process.env.AI_TRAVEL_CHAT_CLOUDFLARE_API_TOKEN?.trim();
     const text = JSON.stringify(input);
-    if (
-      !accountId ||
-      !/^[a-f0-9]{32}$/i.test(accountId) ||
-      !token ||
-      text.length > 4_000 ||
-      !this.takeRequest(Date.now())
-    )
+    if (!accountId || !/^[a-f0-9]{32}$/i.test(accountId) || !token) {
+      this.logger.warn({
+        event: 'travel-chat.cloudflare-fallback',
+        stage,
+        reason: 'CONFIGURATION',
+      });
       return null;
+    }
+    if (text.length > 4_000 || !this.takeRequest(Date.now())) {
+      this.logger.warn({
+        event: 'travel-chat.cloudflare-fallback',
+        stage,
+        reason: text.length > 4_000 ? 'INPUT_SIZE' : 'RATE_LIMIT_OR_BACKOFF',
+      });
+      return null;
+    }
 
     if (!/^[\x21-\x7e]+$/.test(token)) {
       this.retryAt = Date.now() + 30_000;
@@ -97,7 +105,7 @@ export class CloudflareTravelTransport {
             Authorization: 'Bearer ' + token,
             'Content-Type': 'application/json',
           },
-          signal: AbortSignal.timeout(10_000),
+          signal: AbortSignal.timeout(stage === 'advice' ? 20_000 : 10_000),
           body: JSON.stringify({
             model: MODEL,
             messages: [
@@ -110,7 +118,9 @@ export class CloudflareTravelTransport {
               { role: 'user', content: text },
             ],
             response_format: { type: 'json_object' },
-            max_completion_tokens: stage === 'plan' ? 480 : 280,
+            max_completion_tokens: { plan: 480, compose: 280, advice: 1100 }[
+              stage
+            ],
             reasoning_effort: 'low',
             temperature: 0,
             store: false,

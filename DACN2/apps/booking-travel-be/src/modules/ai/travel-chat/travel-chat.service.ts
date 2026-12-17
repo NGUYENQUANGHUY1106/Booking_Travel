@@ -30,6 +30,7 @@ import {
 import { fold, predictIntent } from './intent';
 import { knowledge, retrieve, type Knowledge } from './knowledge';
 import { TravelLocalProvider, type DialogueTurn } from './local-provider';
+import { liveFacts, publicAdviceRequest } from './public-advice';
 import {
   extractStay,
   isDestinationOnly,
@@ -133,7 +134,7 @@ export function guardedIntent(message: string) {
     return 'PROTECTED';
   if (
     isElectronicsShopping(text) ||
-    /\b(?:viet (?:code|chuong trinh)|giai (?:bai toan|phuong trinh)|phuong trinh bac|chung khoan|viet java)\b/.test(
+    /\b(?:viet (?:code|chuong trinh)|giai (?:bai toan|phuong trinh)|phuong trinh bac|chung khoan|viet java|lap trinh (?:python|java|javascript))\b/.test(
       text,
     )
   )
@@ -184,6 +185,8 @@ export function guardedIntent(message: string) {
     return 'SEARCH_HOTEL';
   if (/\b(?:con phong|phong con lai|phong trong|het phong)\b/.test(text))
     return 'CHECK_AVAILABILITY';
+  if (/\b(?:thanh toan|chuyen khoan|sepay|ma giao dich)\b/.test(text))
+    return 'PAYMENT_HELP';
   if (
     /\b(?:chinh sach|hoan tien|phi huy|huy mien phi|giay to|cccd|nhan lai tien coc)\b/.test(
       text,
@@ -283,8 +286,26 @@ export class TravelChatService {
       explicitIntent === 'PROTECTED' || explicitIntent === 'OUT_OF_SCOPE';
     const direct =
       !guarded && (stay !== undefined || simpleHotelLookup(message));
+    const preferKnowledge =
+      process.env.AI_TRAVEL_CHAT_PROVIDER === 'cloudflare';
+    const advice =
+      preferKnowledge && !guarded && !direct
+        ? publicAdviceRequest(
+            message,
+            context.slots.destination,
+            explicitIntent,
+          )
+        : undefined;
+    const localOnly =
+      preferKnowledge &&
+      (explicitIntent === 'GREETING_HELP' ||
+        explicitIntent === 'BOOKING_STATUS' ||
+        explicitIntent === 'CANCEL_BOOKING' ||
+        explicitIntent === 'PAYMENT_HELP' ||
+        explicitIntent === 'FAQ_POLICY' ||
+        (!explicitIntent && liveFacts.test(fold(message))));
     const planned =
-      guarded || direct
+      guarded || direct || advice || localOnly
         ? null
         : await this.local.plan(
             {
@@ -301,27 +322,48 @@ export class TravelChatService {
             },
             user?.id,
           );
+    // Let the planner recognize unusual wording, but never replace a mixed tool call with free text.
+    const adviceRequest =
+      advice ??
+      (preferKnowledge &&
+      planned?.value.scope === 'travel' &&
+      planned.value.tools.length === 1 &&
+      !planned.value.conflict &&
+      !planned.value.question
+        ? publicAdviceRequest(
+            message,
+            context.slots.destination,
+            toolsToIntents[planned.value.tools[0]],
+          )
+        : undefined);
     const turn = direct
       ? await this.directSearch(message, context.slots, stay)
-      : planned
-        ? await this.agentTurn(
+      : adviceRequest
+        ? await this.adviceTurn(
             message,
             context,
-            planned.value,
-            planned.tokens,
-            user,
-            planned.mode ?? 'local_llm',
+            adviceRequest,
+            planned?.tokens,
           )
-        : await this.fallbackTurn(
-            message,
-            context,
-            explicitIntent ?? model.label,
-            explicitIntent,
-            user,
-          );
+        : planned
+          ? await this.agentTurn(
+              message,
+              context,
+              planned.value,
+              planned.tokens,
+              user,
+              planned.mode ?? 'local_llm',
+            )
+          : await this.fallbackTurn(
+              message,
+              context,
+              explicitIntent ?? model.label,
+              explicitIntent,
+              user,
+            );
     const { intent, slots, rooms, searching, response } = turn;
     if (guarded || intent === 'OUT_OF_SCOPE') response.engineStatus = 'guarded';
-    else response.engineStatus ??= 'degraded';
+    else response.engineStatus ??= localOnly ? 'ready' : 'degraded';
     const dialogue =
       guarded || intent === 'OUT_OF_SCOPE'
         ? context.dialogue
@@ -420,6 +462,81 @@ export class TravelChatService {
       rooms: response.rooms ?? [],
       searching: true,
     };
+  }
+
+  private async adviceTurn(
+    message: string,
+    context: Context,
+    request: NonNullable<ReturnType<typeof publicAdviceRequest>>,
+    planning?: Reply['usage'],
+  ) {
+    const { topic, destination, itinerary, days, sources, extracted } = request;
+    const finish = (response: Reply, intent: string = topic) => {
+      const changed =
+        intent !== 'OUT_OF_SCOPE' && destination !== context.slots.destination;
+      return {
+        intent,
+        slots: changed ? { ...context.slots, destination } : context.slots,
+        rooms: changed ? [] : context.rooms,
+        searching: false,
+        response,
+      };
+    };
+    if (liveFacts.test(fold(message)))
+      return finish({
+        text: 'Mình chưa có dữ liệu trực tiếp về thông tin này. Hãy kiểm tra với đơn vị vận hành trước khi đi.',
+        engineStatus: 'guarded',
+      });
+    if (request.generic && !destination)
+      return finish({
+        text: 'Bạn muốn đi đâu để mình gợi ý cho phù hợp?',
+        engineStatus: 'ready',
+      });
+    const fromCatalog = () =>
+      this.fromSources(
+        itinerary,
+        days,
+        extracted.tripBudget ?? extracted.pendingBudget ?? null,
+        sources.slice(0, itinerary ? days : 5),
+      );
+    if (request.enough)
+      return finish({
+        ...fromCatalog(),
+        engineStatus: 'ready',
+        usage: planning,
+      });
+
+    const result = await this.local.advise(message, destination);
+    if (!result) {
+      if (sources.length && days > 0)
+        return finish({ ...fromCatalog(), engineStatus: 'degraded' });
+      return finish({
+        text: 'Kho tri thức chưa đủ thông tin và chưa lấy được gợi ý từ AI trực tuyến. Bạn có thể thử lại sau.',
+        engineStatus: 'degraded',
+      });
+    }
+    if (result.value.scope === 'outside')
+      return finish({ text: SUPPORT_SCOPE }, 'OUT_OF_SCOPE');
+    if (result.value.scope === 'unclear')
+      return finish(
+        {
+          text: 'Bạn cho biết thêm điểm đến và điều muốn tìm hiểu nhé.',
+          engineStatus: 'ready',
+        },
+        'CLARIFY',
+      );
+    return finish({
+      text:
+        'Gợi ý tham khảo từ AI, chưa được đối chiếu với nguồn cập nhật.\n\n' +
+        result.value.text,
+      mode: 'hosted_llm',
+      generated: true,
+      engineStatus: 'ready',
+      usage: {
+        input: (planning?.input ?? 0) + result.tokens.input,
+        output: (planning?.output ?? 0) + result.tokens.output,
+      },
+    });
   }
 
   private async fallbackTurn(
@@ -1006,32 +1123,48 @@ export class TravelChatService {
           slots.tripBudget ??
           slots.pendingBudget ??
           (planned ? null : (slots.maxStay ?? null));
-        const itinerary = sources.slice(0, days).map((source, index) => ({
-          day: index + 1,
-          source,
-          planningBudgetVnd:
-            cap === null
-              ? null
-              : Math.floor(cap / days) + (index < cap % days ? 1 : 0),
-        }));
-        return {
-          text:
-            itinerary.length < days
-              ? 'Kho tri thức hiện chỉ có đủ điểm cho một phần lịch trình. Khoản phân bổ là hạn mức dự kiến.'
-              : 'Lịch trình tham khảo theo nguồn. Khoản phân bổ là hạn mức cho cả nhóm mỗi ngày. Giá vé và lưu trú cần kiểm tra riêng.',
-          itinerary,
-          sources,
-          mode: 'retrieval_only',
-        };
+        return this.fromSources(true, days, cap, sources);
       }
+      return this.fromSources(false, 0, null, sources);
+    }
+    return {
+      text: 'Mình có thể gợi ý điểm đến, tìm phòng hoặc xem đơn. Bạn muốn đi đâu, vào ngày nào?',
+    };
+  }
+
+  private fromSources(
+    withPlan: boolean,
+    days: number,
+    cap: number | null,
+    sources: Knowledge[],
+  ): Reply {
+    if (withPlan) {
+      const itinerary = sources.slice(0, days).map((source, index) => ({
+        day: index + 1,
+        source,
+        planningBudgetVnd:
+          cap === null
+            ? null
+            : Math.floor(cap / days) + (index < cap % days ? 1 : 0),
+      }));
       return {
-        text: 'Đây là các mục phù hợp trong kho tri thức Booking Travel.',
+        text:
+          (itinerary.length < days
+            ? 'Kho tri thức hiện chỉ có đủ điểm cho một phần lịch trình.'
+            : 'Lịch trình tham khảo theo nguồn.') +
+          (cap === null
+            ? ''
+            : ' Khoản phân bổ là hạn mức dự kiến cho cả nhóm mỗi ngày.') +
+          ' Giá vé và lưu trú cần kiểm tra riêng.',
+        itinerary,
         sources,
         mode: 'retrieval_only',
       };
     }
     return {
-      text: 'Mình có thể gợi ý điểm đến, tìm phòng hoặc xem đơn. Bạn muốn đi đâu, vào ngày nào?',
+      text: 'Đây là các mục phù hợp trong kho tri thức Booking Travel.',
+      sources,
+      mode: 'retrieval_only',
     };
   }
 
