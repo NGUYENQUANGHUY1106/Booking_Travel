@@ -1,9 +1,13 @@
 import { create, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { isLocalWebOrigin, isRenderService } from './local-web.cjs';
 import { productionServiceUrl } from './production-url.cjs';
 
 const DEFAULT_API_BASE_URL = 'http://localhost:3000/api';
+
+const localWebOrigin = __DEV__ && Platform.OS === 'web' && typeof window !== 'undefined' &&
+  isLocalWebOrigin(window.location.origin) ? window.location.origin : undefined;
 
 function resolveDevelopmentUrl(configuredUrl: string) {
   if (Platform.OS === 'web') return configuredUrl;
@@ -27,13 +31,19 @@ export function isBookingAiPreview() {
 
 export function resolveApiBaseUrl() {
   const configured = process.env.EXPO_PUBLIC_API_BASE_URL;
+  if (localWebOrigin && isRenderService(configured, 'api')) return localWebOrigin + '/api';
   return __DEV__ || isBookingAiPreview()
     ? resolveDevelopmentUrl(configured || DEFAULT_API_BASE_URL)
     : productionServiceUrl(configured, 'api');
 }
 
+// Metro's HTTP middleware forwards Socket.IO polling, not WebSocket upgrades.
+const useLocalPolling = !!localWebOrigin && isRenderService(process.env.EXPO_PUBLIC_SOCKET_URL, 'socket');
+export const socketTransport = useLocalPolling ? 'polling' : 'websocket';
+
 export function resolveSocketUrl() {
   const configured = process.env.EXPO_PUBLIC_SOCKET_URL;
+  if (localWebOrigin && useLocalPolling) return localWebOrigin;
   return __DEV__ || isBookingAiPreview()
     ? resolveDevelopmentUrl(configured || 'http://localhost:3000').replace(/\/api\/?$|\/$/, '')
     : productionServiceUrl(configured, 'socket');

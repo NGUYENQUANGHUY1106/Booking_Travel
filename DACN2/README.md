@@ -74,6 +74,15 @@ Terminal 2 – Expo:
 npm.cmd run dev:mobile
 ```
 
+Nếu dùng API Render, chỉ cần chạy Expo. Đặt hai biến sau trong `DACN2/.env` rồi khởi động lại Expo sau khi đổi cấu hình.
+
+```dotenv
+EXPO_PUBLIC_API_BASE_URL=https://booking-travel-api.onrender.com/api
+EXPO_PUBLIC_SOCKET_URL=https://booking-travel-api.onrender.com
+```
+
+Nhấn `w` và mở địa chỉ `http://localhost:8081` (hoặc cổng Metro hiển thị). Khi phát triển trên web, Metro chuyển tiếp yêu cầu API và Socket.IO từ trình duyệt trên cùng máy đến Render. Expo Go trên điện thoại gọi thẳng Render. Cả hai dùng dữ liệu thật, kể cả khi đặt phòng và thanh toán. Để kiểm tra kết nối, mở `/api/health` trên địa chỉ web của Metro và kiểm tra phản hồi JSON `{"status":"ok"}`.
+
 Mở route `/address-demo` để thử component địa chỉ. Khi chạy Expo ở chế độ LAN trên điện thoại thật, app tự thay `localhost` bằng host của Expo; điện thoại và máy tính cần cùng mạng. Nếu dùng tunnel hoặc mạng đặc biệt, đặt `EXPO_PUBLIC_API_BASE_URL` thành IP/URL mà điện thoại truy cập được.
 
 ## Tìm khách sạn trên thiết bị

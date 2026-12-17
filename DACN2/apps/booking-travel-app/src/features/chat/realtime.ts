@@ -3,7 +3,7 @@ import { io, type Socket } from "socket.io-client";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { refreshApiSession, useTravelerStore } from "@/features/traveler/store";
-import { resolveSocketUrl } from "@/services/api-client";
+import { resolveSocketUrl, socketTransport } from "@/services/api-client";
 import type { AttachmentInput, ChatMessage } from "./api";
 
 export type ReadReceipt = {
@@ -38,7 +38,7 @@ export function useConversationRealtime(
 
     const socket = io(`${resolveSocketUrl()}/chat`, {
       auth: { token: accessToken },
-      transports: ["websocket"],
+      transports: [socketTransport],
     });
     socketRef.current = socket;
     let refreshing = false;
