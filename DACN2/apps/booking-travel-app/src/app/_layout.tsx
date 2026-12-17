@@ -12,6 +12,11 @@ import { useTravelerStore } from "@/features/traveler/store";
 import { clearOwnerDashboardCache } from "@/features/hotel-owner/dashboard/model";
 import { registerPushDeviceToken } from "@/features/notifications";
 
+const ScreenLogger = __DEV__
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Keep the source map out of release bundles.
+  ? (require("@/dev/ScreenLogger") as typeof import("@/dev/ScreenLogger")).ScreenLogger
+  : null;
+
 export default function RootLayout() {
   const pathname = usePathname();
   const reducedMotion = useReducedMotion();
@@ -63,6 +68,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
+        {ScreenLogger && <ScreenLogger live={!!apiSession} />}
         <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? "none" : undefined, contentStyle: { backgroundColor: color.background } }} />
         <StatusBar style="auto" />
       </SafeAreaProvider>
