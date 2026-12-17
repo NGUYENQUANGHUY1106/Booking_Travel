@@ -1,8 +1,10 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { apiClient } from "@/services/api-client";
 import { absoluteMediaUrl } from "@/services/media-url";
 import { validStaySearch } from "./hotel-discovery";
+import { hotelSnapshotKey, makeSnapshot } from "./hotel-snapshot";
 import { todayInVietnam } from './stay-dates';
 import type { HotelMapBounds } from './hotel-map';
 
@@ -361,6 +363,12 @@ async function fetchPublicHotels(
   const response = await apiClient.get<PublicHotel[]>("/hotels", {
     params: { search: search.trim() || undefined, checkIn, checkOut, rooms, adults, children },
   });
+  if (!search.trim() && !checkIn && !checkOut && !rooms && !adults && !children) {
+    const key = hotelSnapshotKey(apiClient.defaults.baseURL ?? '');
+    void AsyncStorage.setItem(key, JSON.stringify(makeSnapshot(response.data))).catch(() => {
+      // Storage can be unavailable. Online discovery should still work.
+    });
+  }
   return response.data;
 }
 

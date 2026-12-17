@@ -8,6 +8,7 @@ import { apiClient, isBookingAiPreview } from '@/services/api-client';
 import { color, radius, space } from '@/theme';
 import { bookingApiError, createServerBooking, type ServerBookingQuote } from './booking-quote-api';
 import { dateLabel } from './data';
+import { DeviceHotelSearch } from './DeviceHotelSearch';
 import { availablePaymentMethods, initServerPayment, latestBookingPayment } from './payment-api';
 import { StayCalendar } from './StayCalendar';
 import { todayInVietnam, validStayDates } from './stay-context';
@@ -62,6 +63,7 @@ function Chat() {
   const profile = useTravelerStore((state) => state.profile);
   const query = useQueryClient();
   const [message, setMessage] = useState('');
+  const [deviceSearch, setDeviceSearch] = useState(false);
   const [showStayForm, setShowStayForm] = useState(false);
   const [calendarField, setCalendarField] = useState<DateField>();
   const [stay, setStay] = useState(emptyStay);
@@ -77,7 +79,7 @@ function Chat() {
   const methods = useQuery({
     queryKey: ['payment-methods', session?.mode === 'api' ? session.userId : null, quote?.hotel.id],
     queryFn: () => availablePaymentMethods(quote?.hotel.id),
-    enabled: Boolean(quote && session?.mode === 'api'),
+    enabled: !deviceSearch && Boolean(quote && session?.mode === 'api'),
   });
   const [guestName, setGuestName] = useState(profile.name);
   const [guestEmail, setGuestEmail] = useState(profile.email);
@@ -240,7 +242,10 @@ function Chat() {
     </Card>;
   }
 
+  if (deviceSearch) return <DeviceHotelSearch initialText={message || failed?.message || ''} close={() => setDeviceSearch(false)} />;
+
   return <TravelerScaffold title="Booking Travel AI" editorial wide back>
+    {!failed && <Button secondary compact label="Tìm trên thiết bị · Không cần mạng" disabled={!!busy} onPress={() => setDeviceSearch(true)} />}
     {isBookingAiPreview() && <T style={styles.muted}>Demo · Chỉ dùng dữ liệu thử nghiệm</T>}
     {!history.length && <Card>
       <T weight="bold">Bạn muốn lên kế hoạch đi đâu?</T>
@@ -308,6 +313,7 @@ function Chat() {
     </View> : null}
     {!!error && <T role="alert" style={styles.error}>{error}</T>}
     {failed && <Button secondary label="Gửi lại câu hỏi" disabled={!!busy} onPress={() => void send(failed)} />}
+    {failed && <Button secondary label="Thử tìm ngoại tuyến" disabled={!!busy} onPress={() => setDeviceSearch(true)} />}
     {showStayForm && <Card>
       <Field label="Điểm đến" placeholder="Đà Nẵng, Hội An hoặc Huế" value={stay.city}
         onChangeText={(city) => setStay({ ...stay, city })} maxLength={80} editable={!busy} />
