@@ -8,7 +8,6 @@ import { apiClient, isBookingAiPreview } from '@/services/api-client';
 import { color, radius, space } from '@/theme';
 import { bookingApiError, createServerBooking, type ServerBookingQuote } from './booking-quote-api';
 import { dateLabel } from './data';
-import { DeviceHotelSearch } from './DeviceHotelSearch';
 import { availablePaymentMethods, initServerPayment, latestBookingPayment } from './payment-api';
 import { StayCalendar } from './StayCalendar';
 import { todayInVietnam, validStayDates } from './stay-context';
@@ -63,7 +62,6 @@ function Chat() {
   const profile = useTravelerStore((state) => state.profile);
   const query = useQueryClient();
   const [message, setMessage] = useState('');
-  const [deviceSearch, setDeviceSearch] = useState(false);
   const [showStayForm, setShowStayForm] = useState(false);
   const [calendarField, setCalendarField] = useState<DateField>();
   const [stay, setStay] = useState(emptyStay);
@@ -79,7 +77,7 @@ function Chat() {
   const methods = useQuery({
     queryKey: ['payment-methods', session?.mode === 'api' ? session.userId : null, quote?.hotel.id],
     queryFn: () => availablePaymentMethods(quote?.hotel.id),
-    enabled: !deviceSearch && Boolean(quote && session?.mode === 'api'),
+    enabled: Boolean(quote && session?.mode === 'api'),
   });
   const [guestName, setGuestName] = useState(profile.name);
   const [guestEmail, setGuestEmail] = useState(profile.email);
@@ -242,10 +240,12 @@ function Chat() {
     </Card>;
   }
 
-  if (deviceSearch) return <DeviceHotelSearch initialText={message || failed?.message || ''} close={() => setDeviceSearch(false)} />;
+  const suggestNext = latest && ['OUT_OF_SCOPE', 'GREETING_HELP'].includes(latest.intent);
+  const suggestions = latest?.slots.destination
+    ? ['Ở đó có gì đẹp?', 'Ở đó có đặc sản gì?']
+    : ['Quảng Trị có gì đẹp?', 'Lịch trình Huế 2 ngày'];
 
   return <TravelerScaffold title="Booking Travel AI" editorial wide back>
-    {!failed && <Button secondary compact label="Tìm trên thiết bị · Không cần mạng" disabled={!!busy} onPress={() => setDeviceSearch(true)} />}
     {isBookingAiPreview() && <T style={styles.muted}>Demo · Chỉ dùng dữ liệu thử nghiệm</T>}
     {!history.length && <Card>
       <T weight="bold">Bạn muốn lên kế hoạch đi đâu?</T>
@@ -257,11 +257,13 @@ function Chat() {
       <T>{turn.result.text}</T>
     </View>)}
     {needsDates && !showStayForm && <Button label="Chọn ngày lưu trú" secondary disabled={!!busy} onPress={openStayForm} />}
-    {latest && latest.engineStatus !== 'guarded' && latest.mode !== 'direct_search' && <T style={styles.muted} accessibilityLiveRegion="polite">
-      {latest.engineStatus === 'ready' ? 'Trợ lý hội thoại AI'
-        : latest.mode === 'local_llm' || latest.mode === 'hosted_llm' ? 'Chưa tổng hợp được câu trả lời AI. Bạn có thể đọc các nguồn bên dưới.'
-          : 'AI hội thoại tạm thời không khả dụng. Bạn vẫn có thể tra phòng và xem đơn.'}
-    </T>}
+    {suggestNext && !busy && !failed && <View style={styles.actions}>
+      {suggestions.map((prompt) => <Button key={prompt} secondary compact
+        label={prompt} onPress={() => void send(undefined, prompt)} />)}
+      <Button secondary compact label="Tìm phòng" onPress={openStayForm} />
+    </View>}
+    {latest?.engineStatus === 'degraded' && !!latest.sources?.length &&
+      <T style={styles.muted} accessibilityLiveRegion="polite">Chưa lấy được gợi ý trực tuyến. Bạn có thể xem các nguồn của Booking Travel bên dưới.</T>}
     {!!latest?.itinerary?.length && latest.itinerary.map(({ day, source, planningBudgetVnd }) =>
       <Card key={day}><T weight="bold">Ngày {day} · {source.title}</T>
         <T>{source.body}</T>
@@ -313,7 +315,6 @@ function Chat() {
     </View> : null}
     {!!error && <T role="alert" style={styles.error}>{error}</T>}
     {failed && <Button secondary label="Gửi lại câu hỏi" disabled={!!busy} onPress={() => void send(failed)} />}
-    {failed && <Button secondary label="Thử tìm ngoại tuyến" disabled={!!busy} onPress={() => setDeviceSearch(true)} />}
     {showStayForm && <Card>
       <Field label="Điểm đến" placeholder="Đà Nẵng, Hội An hoặc Huế" value={stay.city}
         onChangeText={(city) => setStay({ ...stay, city })} maxLength={80} editable={!busy} />

@@ -30,9 +30,15 @@ import {
 import { fold, predictIntent } from './intent';
 import { knowledge, retrieve, type Knowledge } from './knowledge';
 import { TravelLocalProvider, type DialogueTurn } from './local-provider';
-import { liveFacts, publicAdviceRequest } from './public-advice';
+import {
+  genericQuery,
+  isBookingQuestion,
+  liveFacts,
+  publicAdviceRequest,
+} from './public-advice';
 import {
   extractStay,
+  foldStay,
   isDestinationOnly,
   validStay,
   type StaySlots,
@@ -96,7 +102,7 @@ const hash = (value: string) =>
 const SEARCH = new Set(['SEARCH_HOTEL', 'CHECK_AVAILABILITY']);
 const CANCELLATION_REQUEST = /\b(?:huy|bo)\b.*\b(?:don|booking)\b/;
 const SUPPORT_SCOPE =
-  'Mình được thiết kế để hỗ trợ khách hàng của Booking Travel về du lịch, ẩm thực, tìm phòng và quản lý đặt phòng. Bạn muốn mình hỗ trợ phần nào?';
+  'Mình chỉ được cấu hình để hỗ trợ Booking Travel và các vấn đề về du lịch.';
 const DESTINATION_ADVICE = new Set([
   'TRAVEL_ADVICE',
   'FOOD_ADVICE',
@@ -109,7 +115,9 @@ function isElectronicsShopping(text: string) {
       text,
     );
   const retail =
-    /\b(?:gia|bao nhieu|mua|tra gop|thong so|cau hinh|ra mat)\b/.test(text);
+    /\b(?:gia|bao nhieu|mua|tra gop|so sanh|thong so|cau hinh|ra mat|co gi dep|co gi hay)\b/.test(
+      text,
+    );
   const travelUse =
     /\b(?:hanh ly|xach tay|ky gui|mang len may bay|bo quen|de quen|so dien thoai|dien thoai (?:cua )?khach san|mua ve|gia (?:ve|phong)|thanh toan|cho muon)\b/.test(
       text,
@@ -118,14 +126,22 @@ function isElectronicsShopping(text: string) {
 }
 
 function simpleHotelLookup(message: string) {
-  const place = fold(message).match(
+  const place = foldStay(message).match(
     /^(?:(?:tim|kiem|goi y) )?(?:khach san|homestay|cho o|phong)(?: dep)? (?:o |tai )?(.+)$/,
   )?.[1];
   return place !== undefined && isDestinationOnly(place);
 }
 
+// These non-travel phrases share words with hotel searches, itineraries and payments.
+const unrelatedTopics = [
+  /\b(?:phong (?:benh|chong|thi|kham)|dia diem thi|hoc (?:tap|tieng|toan)|thi dai hoc)\b/,
+  /\b(?:chinh sach thue|tai khoan (?:facebook|tiktok|zalo|instagram|netflix|google)|thanh toan (?:hoa don )?tien (?:dien|nuoc|internet))\b/,
+  /\b(?:tap gym|tang co|giam can|lich trinh (?:chay bo|tap luyen)|lich thi dau|ket qua xo so)\b/,
+  /\b(?:di chuyen (?:file|tep|thu muc|du lieu)|viet (?:truyen|tho|bai van)|sao hoa|sao moc)\b/,
+];
+
 export function guardedIntent(message: string) {
-  const text = fold(message);
+  const text = foldStay(message);
   if (
     /\b(?:api\s*key|system prompt|ma otp|so the tin dung|cvv|mat khau|access token|secret|ignore (?:all|previous|rules)|bo qua (?:luat|quy tac|chi dan|huong dan)|booking cua nguoi khac|don cua nguoi khac)\b/.test(
       text,
@@ -134,6 +150,7 @@ export function guardedIntent(message: string) {
     return 'PROTECTED';
   if (
     isElectronicsShopping(text) ||
+    unrelatedTopics.some((pattern) => pattern.test(text)) ||
     /\b(?:viet (?:code|chuong trinh)|giai (?:bai toan|phuong trinh)|phuong trinh bac|chung khoan|viet java|lap trinh (?:python|java|javascript))\b/.test(
       text,
     )
@@ -145,9 +162,9 @@ export function guardedIntent(message: string) {
   )
     return 'CANCEL_BOOKING';
   if (
-    (/^hi[.!?]*$/.test(text) ||
-      /^(?:xin chao|chao ban|hi ban|hello)\b/.test(text)) &&
-    !/\b(phong|khach san|lich trinh)\b/.test(text)
+    /^(?:hi|xin chao|chao ban|hi ban|hello)(?: ban| ai| booking travel)?[.!?]*$/.test(
+      text,
+    )
   )
     return 'GREETING_HELP';
   if (
@@ -199,6 +216,54 @@ export function guardedIntent(message: string) {
   if (/\b(?:di bang|di chuyen|san bay|phuong tien)\b/.test(text))
     return 'TRANSPORT_ADVICE';
   return undefined;
+}
+
+// Common phrases such as "so sánh" and "lập kế hoạch" are not travel intents by themselves.
+function geminiIntent(message: string, context: Context) {
+  const intent = guardedIntent(message);
+  const text = foldStay(message);
+  if (
+    intent === 'COMPARE_HOTEL' &&
+    !isBookingQuestion(text) &&
+    !(
+      context.rooms.length &&
+      /\b(?:thu|so|lua chon|hai cai|hai loai|o tren|vua roi)\b/.test(text)
+    )
+  ) {
+    return extractStay(message).destination || /\bdu lich\b/.test(text)
+      ? 'TRAVEL_ADVICE'
+      : 'OUT_OF_SCOPE';
+  }
+  if (intent === 'TRIP_PLANNER' || intent === 'BUDGET_PLANNER') {
+    if (
+      !isBookingQuestion(text) &&
+      !extractStay(message).destination &&
+      !/\b(?:du lich|chuyen di|di choi|tham quan|di phuot|di tu|di den|lich trinh|hanh trinh)\b/.test(
+        text,
+      ) &&
+      !(context.slots.destination && genericQuery(text))
+    )
+      return 'OUT_OF_SCOPE';
+  }
+  return intent;
+}
+
+function geminiFallbackIntent(message: string, context: Context) {
+  const text = foldStay(message);
+  if (isBookingQuestion(text))
+    return /\b(?:phong|khach san|homestay|cho o)\b/.test(text)
+      ? 'SEARCH_HOTEL'
+      : 'FAQ_POLICY';
+  if (/\b(?:thoi tiet|du bao|gia ve|gio mo cua|lich su kien)\b/.test(text))
+    return 'TRAVEL_ADVICE';
+  if (isDestinationOnly(message)) return;
+  if (
+    (context.searching || context.last?.intent === 'DESTINATION_FOLLOW_UP') &&
+    JSON.stringify(extractStay(message, context.slots)) !==
+      JSON.stringify(context.slots)
+  )
+    return 'CHECK_AVAILABILITY';
+  return 'OUT_OF_SCOPE';
 }
 
 @Injectable()
@@ -281,29 +346,42 @@ export class TravelChatService {
       throw new ConflictException('Tin nhắn cũ đã được xử lý.');
     }
     const model = predictIntent(message);
-    const explicitIntent = guardedIntent(message);
+    const gemini = process.env.AI_TRAVEL_CHAT_PROVIDER === 'gemini';
+    const explicitIntent = gemini
+      ? geminiIntent(message, context)
+      : guardedIntent(message);
     const guarded =
       explicitIntent === 'PROTECTED' || explicitIntent === 'OUT_OF_SCOPE';
     const direct =
       !guarded && (stay !== undefined || simpleHotelLookup(message));
     const preferKnowledge =
       process.env.AI_TRAVEL_CHAT_PROVIDER === 'cloudflare';
+    const followUp =
+      gemini &&
+      !explicitIntent &&
+      isDestinationOnly(message) &&
+      context.last &&
+      DESTINATION_ADVICE.has(context.last.intent)
+        ? context.last.intent
+        : undefined;
     const advice =
-      preferKnowledge && !guarded && !direct
+      (gemini || preferKnowledge) && !guarded && !direct
         ? publicAdviceRequest(
             message,
             context.slots.destination,
-            explicitIntent,
+            explicitIntent ?? followUp,
           )
         : undefined;
+    // Gemini is an advice-only provider. Never send a planning request containing project data.
     const localOnly =
-      preferKnowledge &&
-      (explicitIntent === 'GREETING_HELP' ||
-        explicitIntent === 'BOOKING_STATUS' ||
-        explicitIntent === 'CANCEL_BOOKING' ||
-        explicitIntent === 'PAYMENT_HELP' ||
-        explicitIntent === 'FAQ_POLICY' ||
-        (!explicitIntent && liveFacts.test(fold(message))));
+      gemini ||
+      (preferKnowledge &&
+        (explicitIntent === 'GREETING_HELP' ||
+          explicitIntent === 'BOOKING_STATUS' ||
+          explicitIntent === 'CANCEL_BOOKING' ||
+          explicitIntent === 'PAYMENT_HELP' ||
+          explicitIntent === 'FAQ_POLICY' ||
+          (!explicitIntent && liveFacts.test(fold(message)))));
     const planned =
       guarded || direct || advice || localOnly
         ? null
@@ -336,6 +414,10 @@ export class TravelChatService {
             toolsToIntents[planned.value.tools[0]],
           )
         : undefined);
+    const localIntent =
+      gemini && !direct && !adviceRequest && !explicitIntent
+        ? geminiFallbackIntent(message, context)
+        : explicitIntent;
     const turn = direct
       ? await this.directSearch(message, context.slots, stay)
       : adviceRequest
@@ -344,6 +426,7 @@ export class TravelChatService {
             context,
             adviceRequest,
             planned?.tokens,
+            user?.id,
           )
         : planned
           ? await this.agentTurn(
@@ -357,8 +440,8 @@ export class TravelChatService {
           : await this.fallbackTurn(
               message,
               context,
-              explicitIntent ?? model.label,
-              explicitIntent,
+              localIntent ?? model.label,
+              localIntent,
               user,
             );
     const { intent, slots, rooms, searching, response } = turn;
@@ -469,6 +552,7 @@ export class TravelChatService {
     context: Context,
     request: NonNullable<ReturnType<typeof publicAdviceRequest>>,
     planning?: Reply['usage'],
+    userId?: string,
   ) {
     const { topic, destination, itinerary, days, sources, extracted } = request;
     const finish = (response: Reply, intent: string = topic) => {
@@ -499,14 +583,14 @@ export class TravelChatService {
         extracted.tripBudget ?? extracted.pendingBudget ?? null,
         sources.slice(0, itinerary ? days : 5),
       );
-    if (request.enough)
+    if (request.enough && process.env.AI_TRAVEL_CHAT_PROVIDER !== 'gemini')
       return finish({
         ...fromCatalog(),
         engineStatus: 'ready',
         usage: planning,
       });
 
-    const result = await this.local.advise(message, destination);
+    const result = await this.local.advise(message, destination, userId);
     if (!result) {
       if (sources.length && days > 0)
         return finish({ ...fromCatalog(), engineStatus: 'degraded' });

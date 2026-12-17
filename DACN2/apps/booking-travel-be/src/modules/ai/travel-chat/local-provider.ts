@@ -47,9 +47,14 @@ export class TravelLocalProvider {
     compose: 0,
   };
 
-  async advise(message: string, destination?: string) {
+  async advise(message: string, destination?: string, userId?: string) {
+    const hosted = this.hostedProvider();
+    // Public access applies only to travel advice, never to plan/compose or booking tools.
     if (
-      process.env.AI_TRAVEL_CHAT_PROVIDER !== 'cloudflare' ||
+      !hosted ||
+      (hosted === this.gemini &&
+        process.env.AI_TRAVEL_CHAT_GEMINI_PUBLIC_ADVICE !== 'true' &&
+        !this.gemini.permits(userId)) ||
       !isHostedTravelMessageAllowed(message) ||
       (destination && !isHostedTravelMessageAllowed(destination))
     )
@@ -59,7 +64,7 @@ export class TravelLocalProvider {
       destination,
     };
     const key = createHash('sha256')
-      .update(JSON.stringify(input))
+      .update(JSON.stringify([process.env.AI_TRAVEL_CHAT_PROVIDER, input]))
       .digest('hex');
     const cached = this.adviceCache.get(key);
     if (cached && cached.expires > Date.now()) {
@@ -72,7 +77,7 @@ export class TravelLocalProvider {
     this.adviceCache.delete(key);
     const pending = this.pendingAdvice.get(key);
     if (pending) return pending;
-    const request = this.cloudflare
+    const request = hosted
       .complete('advice', adviceSchema, advicePrompt, input)
       .then((result) => {
         if (!result || result.value.scope !== 'travel') return result;

@@ -21,6 +21,32 @@ function productionEnv(): NodeJS.ProcessEnv {
 }
 
 describe('Production runtime configuration', () => {
+  it('requires a backend key and explicit public advice or a restricted Gemini pilot', () => {
+    const env = {
+      ...productionEnv(),
+      AI_TRAVEL_CHAT_PROVIDER: 'gemini',
+      AI_TRAVEL_CHAT_GEMINI_PUBLIC_ADVICE: 'true',
+    };
+    expect(() => validateProductionEnvironment(env)).toThrow(
+      /AI_TRAVEL_CHAT_GEMINI_API_KEY/,
+    );
+    const configured = { ...env, AI_TRAVEL_CHAT_GEMINI_API_KEY: 'fixture' };
+    expect(validateProductionEnvironment(configured)).toBe(configured);
+    const restricted = {
+      ...configured,
+      AI_TRAVEL_CHAT_GEMINI_PUBLIC_ADVICE: 'false',
+    };
+    expect(() => validateProductionEnvironment(restricted)).toThrow(
+      /AI_TRAVEL_CHAT_GEMINI_ALLOWED_USER_IDS/,
+    );
+    const pilot = {
+      ...restricted,
+      AI_TRAVEL_CHAT_GEMINI_PUBLIC_PILOT: 'true',
+      AI_TRAVEL_CHAT_GEMINI_ALLOWED_USER_IDS: 'pilot',
+    };
+    expect(validateProductionEnvironment(pilot)).toBe(pilot);
+  });
+
   it('prefers Render PORT in production and keeps API_PORT for local use', () => {
     const env = productionEnv();
     expect(validateProductionEnvironment(env)).toBe(env);

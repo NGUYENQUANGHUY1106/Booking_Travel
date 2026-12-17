@@ -10,6 +10,10 @@ import { plusDays } from './slots';
 import { TravelChatService } from './travel-chat.service';
 
 describe('Travel chat tool execution', () => {
+  const env = process.env;
+  afterEach(() => {
+    process.env = env;
+  });
   const hotels = { search: jest.fn() };
   const bookings = { quote: jest.fn() };
   const plan = jest.fn();
@@ -23,6 +27,8 @@ describe('Travel chat tool execution', () => {
   let service: TravelChatService;
 
   beforeEach(async () => {
+    // The mocked plan/compose tools exercise the planner, independent of the developer's chat provider.
+    process.env = { ...env, AI_TRAVEL_CHAT_PROVIDER: 'ollama' };
     jest.resetAllMocks();
     create.mockResolvedValue({ id: 'guest-conversation' });
     updateMany.mockResolvedValue({ count: 1 });
@@ -68,7 +74,7 @@ describe('Travel chat tool execution', () => {
         slots: context.slots,
       });
       expect(answer.text).toContain(
-        'Mình được thiết kế để hỗ trợ khách hàng của Booking Travel',
+        'Mình chỉ được cấu hình để hỗ trợ Booking Travel',
       );
       expect(answer.sources).toBeUndefined();
       expect(plan).not.toHaveBeenCalled();
@@ -98,7 +104,7 @@ describe('Travel chat tool execution', () => {
       expect(answer.slots).toEqual({});
       expect(answer.sources).toBeUndefined();
       expect(answer.text).toContain(
-        'Mình được thiết kế để hỗ trợ khách hàng của Booking Travel',
+        'Mình chỉ được cấu hình để hỗ trợ Booking Travel',
       );
       expect(compose).not.toHaveBeenCalled();
     },
